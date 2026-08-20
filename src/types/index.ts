@@ -1,0 +1,219 @@
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  phone?: string;
+  avatar?: string;
+  avatar_url?: string;
+  is_active?: boolean;
+}
+
+export interface Series {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  cover_image?: string;
+  accent_color: string;
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  image?: string;
+  parent_id?: number | null;
+}
+
+export interface ProductImage {
+  id: number;
+  url: string;
+  alt_text?: string;
+  is_primary?: boolean;
+  sort_order: number;
+}
+
+export interface ProductTag {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  slug: string;
+  short_description: string;
+  description: string;
+  series_id?: number | null;
+  series?: Series;
+  category_id?: number | null;
+  category?: Category;
+  price: number;
+  compare_price: number | null;
+  sku?: string;
+  weight_kg?: number;
+  height_cm?: number;
+  material?: string;
+  stock_qty: number;
+  low_stock_threshold: number;
+  is_active: boolean;
+  is_featured: boolean;
+  is_new_arrival: boolean;
+  view_count?: number;
+  images?: ProductImage[];
+  primary_image?: ProductImage;
+  primary_image_url?: string;
+  tags?: ProductTag[];
+  reviews?: Review[];
+  average_rating?: number;
+  reviews_count?: number;
+}
+
+export interface Review {
+  id: number;
+  product_id?: number;
+  user_id: number;
+  user?: {
+    name: string;
+    avatar?: string;
+    avatar_url?: string;
+  };
+  rating: number;
+  title?: string;
+  body: string;
+  is_approved?: boolean;
+  admin_reply?: string | null;
+  admin_replied_at?: string | null;
+  created_at: string;
+}
+
+export interface ReviewStats {
+  average: number;
+  count: number;
+  distribution: Record<number, number>;
+}
+
+export interface CartItem {
+  product_id: number;
+  name: string;
+  slug: string;
+  image: string;
+  price: number;
+  compare_price: number | null;
+  qty: number;
+  stock_qty: number;
+  series: string;
+}
+
+export interface Coupon {
+  id?: number;
+  code: string;
+  type: 'percent' | 'fixed';
+  value: number;
+  min_order_value?: number | null;
+  max_discount?: number | null;
+  discount?: number;
+}
+
+export interface Address {
+  id: number;
+  user_id?: number;
+  label: string;
+  name: string;
+  phone: string;
+  address_line1: string;
+  address_line2?: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  country: string;
+  is_default: boolean;
+}
+
+export interface OrderItem {
+  id: number;
+  order_id: number;
+  product_id?: number | null;
+  product_name: string;
+  product_sku?: string | null;
+  product_image: string;
+  product_series?: string | null;
+  price: number;
+  qty: number;
+  subtotal: number;
+}
+
+export interface OrderStatusHistory {
+  id: number;
+  order_id: number;
+  from_status?: string | null;
+  to_status: string;
+  note?: string | null;
+  created_at: string;
+}
+
+export interface Order {
+  id: number;
+  order_number: string;
+  user_id?: number | null;
+  guest_email?: string | null;
+  status: 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
+  payment_status: 'pending' | 'paid' | 'failed' | 'refunded';
+  payment_method: 'razorpay' | 'cod' | 'free';
+  subtotal: number;
+  discount_amount: number;
+  shipping_charge: number;
+  tax_amount: number;
+  total: number;
+  cod_charge?: number;
+  coupon_id?: number | null;
+  coupon_code?: string | null;
+  coupon_discount?: number;
+  shipping_name: string;
+  shipping_phone: string;
+  shipping_address_line1: string;
+  shipping_address_line2?: string | null;
+  shipping_city: string;
+  shipping_state: string;
+  shipping_pincode: string;
+  shipping_country: string;
+  shipping_method: 'standard' | 'express';
+  customer_notes?: string | null;
+  admin_notes?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  shipping_carrier?: string | null;
+  items?: OrderItem[];
+  status_histories?: OrderStatusHistory[];
+  created_at: string;
+}
+
+export interface CustomOrderRequest {
+  id: number;
+  reference_number: string;
+  name: string;
+  email: string;
+  phone: string;
+  character_name: string;
+  series_reference?: string | null;
+  size_preference: 'chibi' | 'standard' | 'large';
+  budget_range?: string | null;
+  notes?: string | null;
+  reference_images?: string[] | null;
+  status: 'new' | 'reviewing' | 'quoted' | 'accepted' | 'in_production' | 'shipped' | 'rejected' | 'completed';
+  quoted_price?: number | null;
+  quoted_at?: string | null;
+  created_at: string;
+}
+
+export interface PaginatedResource<T> {
+  data: T[];
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+  next_page_url?: string | null;
+  prev_page_url?: string | null;
+}

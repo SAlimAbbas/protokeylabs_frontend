@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Canvas / Backgrounds */
+    --canvas:           #0E0E12;   /* page background — near-black void */
+    --surface-card:     #16161C;   /* product cards, panel backgrounds */
+    --surface-elevated: #1E1E28;   /* modals, drawers, hover lift */
+    --surface-input:    #12121A;   /* form inputs */
+    --surface-overlay:  rgba(14,14,18,0.85); /* backdrop overlays */
+
+    /* Brand */
+    --gold:             #E8A03A;   /* PRIMARY — CTAs, active states, highlights */
+    --gold-active:      #C4821E;   /* pressed/hover darkened gold */
+    --gold-dim:         rgba(232,160,58,0.15); /* gold glow bg on cards */
+    --crimson:          #C94040;   /* Demon Slayer accent — use sparingly */
+    --electric:         #5B9CF6;   /* Valorant accent */
+    --teal:             #4ECDC4;   /* ZZZ accent */
+
+    /* Text */
+    --ink:              #F4F2EE;   /* primary text */
+    --muted:            #8A8794;   /* secondary text, placeholders */
+    --muted-soft:       #5C5A66;   /* disabled, very secondary */
+
+    /* Borders */
+    --hairline:         #2A2A34;   /* default dividers */
+    --hairline-gold:    rgba(232,160,58,0.3); /* gold-tinted borders */
+
+    /* Feedback */
+    --success:          #4CAF7D;
+    --warning:          #E8A03A;
+    --error:            #C94040;
+
+    /* Footer */
+    --footer-bg:        #09090D;
+
+    /* Fonts */
+    --font-display:     'Bebas Neue', Impact, sans-serif;
+    --font-body:        'DM Sans', Inter, sans-serif;
+    --font-price:       'Space Mono', monospace;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+  }
+
+  .font-price {
+    font-family: var(--font-price);
+  }
+
+  .font-body {
+    font-family: var(--font-body);
+  }
+}
+
+/* Custom Utilities */
+.label-upper {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.gold-glow {
+  box-shadow: 0 0 24px rgba(232, 160, 58, 0.35);
+}
+
+.gold-glow-subtle {
+  box-shadow: 0 0 16px rgba(232, 160, 58, 0.18);
+}
+
+.surface-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--hairline);
+}
+
+.surface-elevated {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+}
+
+/* Skeleton Shimmer */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface-card) 25%,
+    var(--surface-elevated) 50%,
+    var(--surface-card) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* Smooth Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--hairline);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gold);
+}
