@@ -127,12 +127,19 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <Badge variant="series" series={item.series} className="text-[10px] mb-1.5" />
+                        <div className="flex items-center gap-2 mb-1">
+                          <Badge variant="series" series={item.series} className="text-[10px]" />
+                          {item.scale && (
+                            <span className="bg-[#E8A03A]/15 border border-[#E8A03A]/30 text-[#E8A03A] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full">
+                              {item.scale} Scale
+                            </span>
+                          )}
+                        </div>
                         <h3 className="font-semibold text-sm sm:text-base text-[#F4F2EE] truncate">
                           {item.name}
                         </h3>
                         <span className="font-mono text-xs text-[#8A8794] block mt-1">
-                          Unit: ${Number(item.price).toFixed(2)}
+                          Unit: ${Number(item.price).toFixed(2)} {item.height_cm ? `(~${item.height_cm} cm)` : ''}
                         </span>
                       </div>
                     </div>
@@ -142,7 +149,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                       <QuantityStepper
                         qty={item.qty}
                         max={item.stock_qty}
-                        onChange={(newQ) => updateQty(item.product_id, newQ)}
+                        onChange={(newQ) => updateQty(item.product_id, newQ, item.scale)}
                       />
 
                       <span className="font-mono text-base font-bold text-[#E8A03A] min-w-[70px] text-right">
@@ -151,7 +158,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
 
                       <button
                         type="button"
-                        onClick={() => removeItem(item.product_id)}
+                        onClick={() => removeItem(item.product_id, item.scale)}
                         className="p-2 rounded-lg text-[#8A8794] hover:text-[#FF7A7A] hover:bg-[#C94040]/10 transition-colors cursor-pointer"
                         aria-label="Remove item"
                       >

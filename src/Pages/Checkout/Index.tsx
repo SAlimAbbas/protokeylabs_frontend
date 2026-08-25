@@ -460,8 +460,17 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                     <img src={it.image} alt={it.name} className="w-full h-full object-contain" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h5 className="text-xs font-semibold text-[#F4F2EE] truncate">{it.name}</h5>
-                    <span className="text-[10px] text-[#8A8794]">Qty: {it.qty}</span>
+                    <h5 className="text-xs font-semibold text-[#F4F2EE] truncate">
+                      {it.name}
+                    </h5>
+                    <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-[#8A8794]">
+                      <span>Qty: {it.qty}</span>
+                      {it.scale && (
+                        <span className="font-mono text-[#E8A03A]">
+                          • {it.scale} Scale
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <span className="font-mono text-xs font-bold text-[#E8A03A]">
                     ${(it.price * it.qty).toFixed(2)}

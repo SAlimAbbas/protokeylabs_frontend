@@ -26,12 +26,29 @@ export interface Category {
   parent_id?: number | null;
 }
 
+export interface ProductVariation {
+  id?: number;
+  product_id?: number;
+  scale: string;
+  scale_label?: string;
+  height_cm?: number;
+  price: number;
+  compare_price?: number | null;
+  sku?: string;
+  stock_qty: number;
+  is_default?: boolean;
+  sort_order?: number;
+}
+
 export interface ProductImage {
-  id: number;
+  id?: number;
   url: string;
+  media_type?: 'image' | 'video';
+  thumbnail_url?: string | null;
+  cloudinary_public_id?: string | null;
   alt_text?: string;
   is_primary?: boolean;
-  sort_order: number;
+  sort_order?: number;
 }
 
 export interface ProductTag {
@@ -67,6 +84,7 @@ export interface Product {
   primary_image_url?: string;
   tags?: ProductTag[];
   reviews?: Review[];
+  variations?: ProductVariation[];
   average_rating?: number;
   reviews_count?: number;
 }
@@ -97,6 +115,9 @@ export interface ReviewStats {
 
 export interface CartItem {
   product_id: number;
+  variation_id?: number;
+  scale?: string;
+  height_cm?: number;
   name: string;
   slug: string;
   image: string;

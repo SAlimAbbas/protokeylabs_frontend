@@ -6,8 +6,8 @@ interface CartStore {
   items: CartItem[];
   coupon: Coupon | null;
   addItem: (product: CartItem) => void;
-  removeItem: (product_id: number) => void;
-  updateQty: (product_id: number, qty: number) => void;
+  removeItem: (product_id: number, scale?: string) => void;
+  updateQty: (product_id: number, qty: number, scale?: string) => void;
   clearCart: () => void;
   applyCoupon: (coupon: Coupon) => void;
   removeCoupon: () => void;
@@ -18,6 +18,10 @@ interface CartStore {
   total: () => number;
 }
 
+const matchItem = (item: CartItem, product_id: number, scale?: string) => {
+  return item.product_id === product_id && (item.scale || '') === (scale || '');
+};
+
 export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
@@ -26,12 +30,12 @@ export const useCartStore = create<CartStore>()(
 
       addItem: (product) => {
         set((state) => {
-          const existing = state.items.find((item) => item.product_id === product.product_id);
+          const existing = state.items.find((item) => matchItem(item, product.product_id, product.scale));
           if (existing) {
             const newQty = Math.min(existing.qty + product.qty, product.stock_qty);
             return {
               items: state.items.map((item) =>
-                item.product_id === product.product_id ? { ...item, qty: newQty } : item
+                matchItem(item, product.product_id, product.scale) ? { ...item, qty: newQty } : item
               ),
             };
           }
@@ -39,16 +43,16 @@ export const useCartStore = create<CartStore>()(
         });
       },
 
-      removeItem: (product_id) => {
+      removeItem: (product_id, scale) => {
         set((state) => ({
-          items: state.items.filter((item) => item.product_id !== product_id),
+          items: state.items.filter((item) => !matchItem(item, product_id, scale)),
         }));
       },
 
-      updateQty: (product_id, qty) => {
+      updateQty: (product_id, qty, scale) => {
         set((state) => ({
           items: state.items.map((item) =>
-            item.product_id === product_id
+            matchItem(item, product_id, scale)
               ? { ...item, qty: Math.max(1, Math.min(qty, item.stock_qty)) }
               : item
           ),

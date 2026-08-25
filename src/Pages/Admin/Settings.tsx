@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react'
-import { Settings as SettingsIcon, Save, Check, ShieldCheck, Truck, DollarSign, Globe } from 'lucide-react'
+import { Settings as SettingsIcon, Save, Check, ShieldCheck, Truck, DollarSign, Globe, UploadCloud, Key } from 'lucide-react'
 import { adminApi } from '@/services/api'
 
 export const AdminSettings: React.FC = () => {
-  const [activeTab, setActiveTab] = useState('profile')
+  const [activeTab, setActiveTab] = useState('cloudinary')
   const [settings, setSettings] = useState<any>({
     store_name: 'ProtoKeyLabs',
     store_tagline: 'Handcrafted 3D Printed & Hand-Painted Anime Collectible Figures',
@@ -15,6 +15,10 @@ export const AdminSettings: React.FC = () => {
     cod_enabled: true,
     cod_charge: 2.0,
     razorpay_key_id: 'rzp_test_sampleKey123',
+    cloudinary_cloud_name: '',
+    cloudinary_api_key: '',
+    cloudinary_api_secret: '',
+    cloudinary_upload_preset: '',
     instagram_url: 'https://instagram.com/protokeylabs',
     etsy_url: 'https://etsy.com/shop/ProtoKeyLabs',
   })
@@ -43,7 +47,7 @@ export const AdminSettings: React.FC = () => {
     setSaving(true)
     try {
       await adminApi.updateSettings(settings)
-      setMsg('Studio configuration saved successfully!')
+      setMsg('Studio configuration and Cloudinary keys saved successfully!')
       setTimeout(() => setMsg(''), 4000)
     } catch (e) {
       alert('Error saving settings.')
@@ -56,7 +60,7 @@ export const AdminSettings: React.FC = () => {
     <div className="space-y-6 max-w-4xl">
       <div>
         <h1 className="font-serif text-3xl font-bold tracking-wide text-white uppercase">Studio Settings</h1>
-        <p className="text-xs font-mono text-[#8A8A9A] mt-1">COMMERCE, SHIPPING, GATEWAYS, AND BRANDING</p>
+        <p className="text-xs font-mono text-[#8A8A9A] mt-1">CLOUDINARY MEDIA KEYS, COMMERCE, SHIPPING & GATEWAYS</p>
       </div>
 
       {msg && (
@@ -67,8 +71,9 @@ export const AdminSettings: React.FC = () => {
       )}
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#2A2A35] pb-2 text-xs font-mono">
+      <div className="flex items-center gap-2 border-b border-[#2A2A35] pb-2 text-xs font-mono overflow-x-auto scrollbar-none">
         {[
+          { id: 'cloudinary', label: 'Cloudinary Media Keys', icon: UploadCloud },
           { id: 'profile', label: 'Store Identity', icon: Globe },
           { id: 'shipping', label: 'Shipping & Air Fees', icon: Truck },
           { id: 'payments', label: 'Razorpay & COD', icon: DollarSign },
@@ -77,7 +82,7 @@ export const AdminSettings: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-xl flex items-center gap-2 transition-all ${
+            className={`px-4 py-2 rounded-xl flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
               activeTab === tab.id
                 ? 'bg-[#E8A03A] text-[#0E0E12] font-semibold'
                 : 'text-[#8A8A9A] hover:text-white hover:bg-[#16161C]'
@@ -90,6 +95,61 @@ export const AdminSettings: React.FC = () => {
       </div>
 
       <form onSubmit={handleSave} className="bg-[#16161C] border border-[#2A2A35] rounded-2xl p-6 space-y-4 text-xs">
+        {activeTab === 'cloudinary' && (
+          <div className="space-y-4">
+            <div className="p-4 rounded-xl bg-[#E8A03A]/10 border border-[#E8A03A]/30 text-[#E8A03A] text-xs font-mono leading-relaxed">
+              <span className="font-bold block mb-1">⚡ Cloudinary Media Storage Integration</span>
+              Enter your Cloudinary credentials below or via `.env`. Once saved, all high-res figure photography, 360 turnaround reels, and teaser videos uploaded from the Admin Figure Manager will automatically host on your Cloudinary account.
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Cloud Name (CLOUDINARY_CLOUD_NAME)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. protokeylabs"
+                  value={settings.cloudinary_cloud_name || ''}
+                  onChange={(e) => setSettings({ ...settings, cloudinary_cloud_name: e.target.value })}
+                  className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-[#E8A03A]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-mono uppercase text-[#8A8A9A] mb-1">API Key (CLOUDINARY_API_KEY)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 123456789012345"
+                  value={settings.cloudinary_api_key || ''}
+                  onChange={(e) => setSettings({ ...settings, cloudinary_api_key: e.target.value })}
+                  className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-[#E8A03A]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-mono uppercase text-[#8A8A9A] mb-1">API Secret (CLOUDINARY_API_SECRET)</label>
+                <input
+                  type="password"
+                  placeholder="e.g. abcd_1234_xyz"
+                  value={settings.cloudinary_api_secret || ''}
+                  onChange={(e) => setSettings({ ...settings, cloudinary_api_secret: e.target.value })}
+                  className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-[#E8A03A]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Upload Preset (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. pkl_unsigned_preset"
+                  value={settings.cloudinary_upload_preset || ''}
+                  onChange={(e) => setSettings({ ...settings, cloudinary_upload_preset: e.target.value })}
+                  className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-[#E8A03A]"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'profile' && (
           <div className="space-y-4">
             <div>

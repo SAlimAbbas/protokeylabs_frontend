@@ -10,7 +10,7 @@ import { QuantityStepper } from '@/Components/QuantityStepper'
 import { Button } from '@/Components/Button'
 import { ProductCard } from '@/Components/ProductCard'
 import { SectionHeader } from '@/Components/SectionHeader'
-import { Product, Review, ReviewStats, User } from '@/types'
+import { Product, ProductVariation, Review, ReviewStats, User } from '@/types'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { useUIStore } from '@/stores/ui'
@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   Sparkles,
   Box,
+  Layers,
 } from 'lucide-react'
 
 export interface ShopShowProps {
@@ -41,9 +42,30 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   reviewStats,
   user,
 }) => {
+  // Scale Variations Handling
+  const defaultVar =
+    product.variations?.find((v) => v.is_default) ||
+    product.variations?.[0] ||
+    null;
+
+  const [selectedVariation, setSelectedVariation] = useState<ProductVariation | null>(defaultVar);
   const [qty, setQty] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  // Dynamic calculated attributes based on selected scale
+  const currentPrice = selectedVariation ? Number(selectedVariation.price) : Number(product.price);
+  const currentComparePrice = selectedVariation?.compare_price
+    ? Number(selectedVariation.compare_price)
+    : product.compare_price
+    ? Number(product.compare_price)
+    : null;
+  const currentHeight = selectedVariation?.height_cm || product.height_cm || 25.0;
+  const currentStock = selectedVariation ? selectedVariation.stock_qty : product.stock_qty;
+  const currentScale = selectedVariation?.scale || '1/6';
+
+  const isOnSale = currentComparePrice !== null && currentComparePrice > currentPrice;
+  const savings = isOnSale ? Number(currentComparePrice! - currentPrice).toFixed(2) : '0';
 
   // Review Form state
   const [userRating, setUserRating] = useState(5);
@@ -58,7 +80,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   const wishlisted = isWishlisted(product.id);
 
   const handleAddToCart = () => {
-    if (product.stock_qty <= 0) return;
+    if (currentStock <= 0) return;
 
     const primaryImg =
       product.primary_image_url ||
@@ -67,13 +89,16 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
     addItem({
       product_id: product.id,
-      name: product.name,
+      variation_id: selectedVariation?.id,
+      scale: currentScale,
+      height_cm: currentHeight,
+      name: `${product.name} [${currentScale} Scale]`,
       slug: product.slug,
       image: primaryImg,
-      price: product.price,
-      compare_price: product.compare_price,
+      price: currentPrice,
+      compare_price: currentComparePrice,
       qty,
-      stock_qty: product.stock_qty,
+      stock_qty: currentStock,
       series: product.series?.name || 'Resin Figure',
     });
 
@@ -81,7 +106,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     addToast({
       type: 'success',
       title: 'Added to Cart',
-      message: `${qty}× ${product.name} added to your cart.`,
+      message: `${qty}× ${product.name} (${currentScale} Scale) added to your cart.`,
     });
     openCartDrawer();
 
@@ -123,9 +148,6 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     });
   };
 
-  const isOnSale = product.compare_price && product.compare_price > product.price;
-  const savings = isOnSale ? Number(product.compare_price! - product.price).toFixed(2) : '0';
-
   const defaultReviews: Review[] = reviews.length > 0 ? reviews : [
     {
       id: 1,
@@ -137,53 +159,37 @@ export const ShopShow: React.FC<ShopShowProps> = ({
       created_at: '2025-08-10',
       admin_reply: 'Thank you so much Aarav! We spend 14+ hours hand detailing every piece.',
     },
-    {
-      id: 2,
-      user_id: 2,
-      user: { name: 'Danielle K.' },
-      rating: 5,
-      title: 'Packaged with extreme care',
-      body: 'Shipped all the way to Canada without a single scratch. Custom foam cutouts protected all the fragile resin hair points.',
-      created_at: '2025-08-04',
-    },
   ];
 
   return (
-    <AppLayout user={user} currentPath={`/shop/${product.slug}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
+    <AppLayout user={user}>
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
         {/* Breadcrumb */}
-        <div className="mb-8">
-          <Breadcrumb
-            items={[
-              { label: 'Home', href: '/' },
-              { label: 'Shop', href: '/shop' },
-              {
-                label: product.series?.name || 'Figures',
-                href: `/shop?series=${product.series?.slug || ''}`,
-              },
-              { label: product.name },
-            ]}
-          />
-        </div>
+        <Breadcrumb
+          items={[
+            { label: 'Shop', href: '/shop' },
+            ...(product.series ? [{ label: product.series.name, href: `/shop?series=${product.series.slug}` }] : []),
+            { label: product.name },
+          ]}
+        />
 
-        {/* 2-Column Product Detail Layout (60/40) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Left Column: Image Gallery (7 cols / ~60%) */}
+        {/* Top Product Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mt-6">
+          {/* Left Column: Image & Video Gallery */}
           <div className="lg:col-span-7">
             <ImageGallery images={product.images} productName={product.name} />
           </div>
 
-          {/* Right Column: Product Information & Buy Actions (5 cols / ~40%) */}
-          <div className="lg:col-span-5 space-y-6">
-            {/* Series Pill & Title */}
-            <div className="space-y-2">
+          {/* Right Column: Figure Details & Purchase */}
+          <div className="lg:col-span-5 flex flex-col space-y-6">
+            <div>
               <Badge variant="series" series={product.series?.name || 'Resin Figure'} />
-              <h1 className="font-display text-4xl sm:text-5xl text-[#F4F2EE] tracking-wide uppercase leading-tight">
+              <h1 className="font-display text-3xl sm:text-4xl text-[#F4F2EE] tracking-wide uppercase leading-tight mt-2">
                 {product.name}
               </h1>
 
               {/* Rating row */}
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex items-center gap-2 pt-2">
                 <StarRating rating={reviewStats?.average || 5.0} count={reviewStats?.count || 2} />
                 <a
                   href="#reviews"
@@ -194,21 +200,21 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               </div>
             </div>
 
-            {/* Price Block */}
+            {/* Dynamic Price Block */}
             <div className="p-4 rounded-2xl bg-[#16161C] border border-[#2A2A34] flex items-center justify-between">
               <div className="flex items-baseline gap-3">
                 {isOnSale ? (
                   <>
                     <span className="font-mono text-3xl font-bold text-[#E8A03A]">
-                      ${Number(product.price).toFixed(2)}
+                      ${currentPrice.toFixed(2)}
                     </span>
                     <span className="font-mono text-base text-[#8A8794] line-through">
-                      ${Number(product.compare_price).toFixed(2)}
+                      ${currentComparePrice?.toFixed(2)}
                     </span>
                   </>
                 ) : (
                   <span className="font-mono text-3xl font-bold text-[#F4F2EE]">
-                    ${Number(product.price).toFixed(2)}
+                    ${currentPrice.toFixed(2)}
                   </span>
                 )}
               </div>
@@ -220,14 +226,60 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               )}
             </div>
 
-            {/* Specs Row */}
+            {/* Interactive Scale & Height Selector */}
+            {product.variations && product.variations.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#8A8794] flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-[#E8A03A]" />
+                    Select Scale & Height:
+                  </span>
+                  <span className="text-xs font-mono text-[#E8A03A]">
+                    {selectedVariation?.scale_label || `${currentScale} Scale (${currentHeight} cm)`}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5">
+                  {product.variations.map((v) => {
+                    const isSelected = selectedVariation?.id === v.id || selectedVariation?.scale === v.scale;
+                    return (
+                      <button
+                        key={v.id || v.scale}
+                        type="button"
+                        onClick={() => setSelectedVariation(v)}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#E8A03A]/10 border-[#E8A03A] shadow-[0_0_15px_rgba(232,160,58,0.15)]'
+                            : 'bg-[#16161C] border-[#2A2A34] hover:border-[#3A3A48] text-[#8A8794]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className={`text-sm font-bold font-mono ${isSelected ? 'text-[#E8A03A]' : 'text-[#F4F2EE]'}`}>
+                            {v.scale} Scale
+                          </span>
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#E8A03A]" />}
+                        </div>
+                        <div className="text-[11px] text-[#8A8794] font-mono">
+                          ~{v.height_cm || 25} cm
+                        </div>
+                        <div className={`text-xs font-mono font-semibold mt-1.5 ${isSelected ? 'text-[#F4F2EE]' : 'text-[#8A8794]'}`}>
+                          ${Number(v.price).toFixed(2)}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Figure Physical Specs */}
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-[#12121A] border border-[#2A2A34] rounded-xl p-3 text-center">
                 <span className="text-[10px] uppercase font-semibold text-[#8A8794] block">
-                  Weight
+                  Scale
                 </span>
-                <span className="font-mono font-bold text-sm text-[#F4F2EE]">
-                  {product.weight_kg || '0.85'} KG
+                <span className="font-mono font-bold text-sm text-[#E8A03A]">
+                  {currentScale}
                 </span>
               </div>
               <div className="bg-[#12121A] border border-[#2A2A34] rounded-xl p-3 text-center">
@@ -235,7 +287,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   Material
                 </span>
                 <span className="font-mono font-bold text-sm text-[#F4F2EE] truncate block">
-                  {product.material || 'UV Resin'}
+                  {product.material || '8K UV Resin'}
                 </span>
               </div>
               <div className="bg-[#12121A] border border-[#2A2A34] rounded-xl p-3 text-center">
@@ -243,16 +295,16 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   Height
                 </span>
                 <span className="font-mono font-bold text-sm text-[#F4F2EE]">
-                  {product.height_cm || '25'} CM
+                  {currentHeight} CM
                 </span>
               </div>
             </div>
 
             {/* Stock Urgency Indicator */}
-            {product.stock_qty <= 10 && product.stock_qty > 0 && (
+            {currentStock <= 10 && currentStock > 0 && (
               <div className="flex items-center gap-2 text-xs font-semibold text-[#FF7A7A] bg-[#C94040]/10 border border-[#C94040]/30 px-3.5 py-2 rounded-xl">
                 <span className="w-2 h-2 rounded-full bg-[#C94040] animate-ping" />
-                <span>🔥 Only {product.stock_qty} left in stock — ships in 2-3 business days</span>
+                <span>🔥 Only {currentStock} left in stock for this scale — ships in 2-3 business days</span>
               </div>
             )}
 
@@ -264,7 +316,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                 </span>
                 <QuantityStepper
                   qty={qty}
-                  max={product.stock_qty}
+                  max={currentStock}
                   onChange={(newQ) => setQty(newQ)}
                 />
               </div>
@@ -275,223 +327,208 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   variant="primary"
                   size="lg"
                   onClick={handleAddToCart}
-                  disabled={product.stock_qty <= 0}
-                  className="w-full text-base py-4"
+                  disabled={currentStock <= 0}
+                  className="w-full text-base py-4 shadow-[0_0_20px_rgba(232,160,58,0.25)]"
                 >
                   {isAdded ? (
-                    <>
-                      <Check className="w-5 h-5" /> Added to Shelf
-                    </>
-                  ) : product.stock_qty <= 0 ? (
-                    'Sold Out'
+                    <span className="flex items-center gap-2">
+                      <Check className="w-5 h-5 text-[#0E0E12]" /> Added to Cart!
+                    </span>
+                  ) : currentStock <= 0 ? (
+                    'Out of Stock for Selected Scale'
                   ) : (
-                    <>
-                      <ShoppingBag className="w-5 h-5" /> Add to Cart — $
-                      {(product.price * qty).toFixed(2)}
-                    </>
+                    <span className="flex items-center gap-2">
+                      <ShoppingBag className="w-5 h-5" /> Add {currentScale} Scale to Cart — ${ (currentPrice * qty).toFixed(2) }
+                    </span>
                   )}
                 </Button>
 
-                <div className="flex items-center gap-3">
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    size="md"
+                    onClick={handleWishlistToggle}
+                    className="flex-1 py-3"
+                  >
+                    <Heart
+                      className={`w-4 h-4 mr-2 ${
+                        wishlisted ? 'fill-[#C94040] text-[#C94040]' : 'text-[#8A8794]'
+                      }`}
+                    />
+                    {wishlisted ? 'Wishlisted' : 'Save to Wishlist'}
+                  </Button>
+
                   <Button
                     variant="ghost"
                     size="md"
-                    onClick={handleWishlistToggle}
-                    className="flex-1"
-                  >
-                    <Heart className={`w-4 h-4 ${wishlisted ? 'fill-[#E8A03A]' : ''}`} />
-                    {wishlisted ? 'Saved in Wishlist' : 'Add to Wishlist'}
-                  </Button>
-
-                  <button
-                    type="button"
                     onClick={handleShare}
-                    className="p-3 bg-[#16161C] border border-[#2A2A34] hover:border-[#E8A03A] text-[#8A8794] hover:text-[#F4F2EE] rounded-xl transition-colors cursor-pointer"
-                    aria-label="Share product"
+                    className="px-4 py-3"
                   >
-                    {copiedLink ? <Check className="w-4 h-4 text-[#4CAF7D]" /> : <Share2 className="w-4 h-4" />}
-                  </button>
+                    {copiedLink ? (
+                      <Check className="w-4 h-4 text-[#4CAF7D]" />
+                    ) : (
+                      <Share2 className="w-4 h-4 text-[#8A8794]" />
+                    )}
+                  </Button>
                 </div>
               </div>
             </div>
 
-            {/* Accordions */}
-            <Accordion.Root type="multiple" className="border-t border-[#2A2A34] pt-4 space-y-2">
-              <Accordion.Item value="details" className="border border-[#2A2A34] rounded-xl overflow-hidden">
-                <Accordion.Header>
-                  <Accordion.Trigger className="w-full flex items-center justify-between p-4 bg-[#16161C] text-xs font-semibold uppercase tracking-wider text-[#F4F2EE] hover:text-[#E8A03A] transition-colors cursor-pointer group">
-                    <span>Product Details & Craft</span>
-                    <ChevronDown className="w-4 h-4 text-[#8A8794] transition-transform group-data-[state=open]:rotate-180" />
-                  </Accordion.Trigger>
-                </Accordion.Header>
-                <Accordion.Content className="p-4 bg-[#12121A] text-xs text-[#8A8794] leading-relaxed space-y-2">
-                  <p>{product.description || product.short_description}</p>
-                  <p>
-                    Every figure is individually cured with UV resin, primed, and hand-painted with professional-grade acrylic lacquers. Sealed with a scratch-resistant matte varnish and gloss highlights on eyes and weapons.
-                  </p>
-                </Accordion.Content>
-              </Accordion.Item>
-
-              <Accordion.Item value="shipping" className="border border-[#2A2A34] rounded-xl overflow-hidden">
-                <Accordion.Header>
-                  <Accordion.Trigger className="w-full flex items-center justify-between p-4 bg-[#16161C] text-xs font-semibold uppercase tracking-wider text-[#F4F2EE] hover:text-[#E8A03A] transition-colors cursor-pointer group">
-                    <span>Worldwide Shipping Info</span>
-                    <ChevronDown className="w-4 h-4 text-[#8A8794] transition-transform group-data-[state=open]:rotate-180" />
-                  </Accordion.Trigger>
-                </Accordion.Header>
-                <Accordion.Content className="p-4 bg-[#12121A] text-xs text-[#8A8794] leading-relaxed space-y-2">
-                  <p>• Ships within 2–3 business days from Kanpur, Uttar Pradesh, India.</p>
-                  <p>• Worldwide tracked air shipping (7–21 business days depending on destination).</p>
-                  <p>• Free shipping automatically applies on all orders over $75.</p>
-                </Accordion.Content>
-              </Accordion.Item>
-
-              <Accordion.Item value="care" className="border border-[#2A2A34] rounded-xl overflow-hidden">
-                <Accordion.Header>
-                  <Accordion.Trigger className="w-full flex items-center justify-between p-4 bg-[#16161C] text-xs font-semibold uppercase tracking-wider text-[#F4F2EE] hover:text-[#E8A03A] transition-colors cursor-pointer group">
-                    <span>Care Instructions</span>
-                    <ChevronDown className="w-4 h-4 text-[#8A8794] transition-transform group-data-[state=open]:rotate-180" />
-                  </Accordion.Trigger>
-                </Accordion.Header>
-                <Accordion.Content className="p-4 bg-[#12121A] text-xs text-[#8A8794] leading-relaxed space-y-2">
-                  <p>• Keep away from prolonged direct sunlight or heat sources.</p>
-                  <p>• Clean periodically using a soft dry makeup brush or low-pressure air duster.</p>
-                  <p>• Always lift and hold by the base, never by fragile character limbs or hair points.</p>
-                </Accordion.Content>
-              </Accordion.Item>
-            </Accordion.Root>
+            {/* Value Props & Shipping details */}
+            <div className="border-t border-[#2A2A34] pt-6 space-y-3">
+              <div className="flex items-center gap-3 text-xs text-[#8A8794]">
+                <Truck className="w-4 h-4 text-[#E8A03A] shrink-0" />
+                <span>Complimentary custom foam shockproof packaging included.</span>
+              </div>
+              <div className="flex items-center gap-3 text-xs text-[#8A8794]">
+                <ShieldCheck className="w-4 h-4 text-[#E8A03A] shrink-0" />
+                <span>Individually inspected and numbered certificate of authenticity.</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* ========================================================================= */}
-        {/* REVIEWS SECTION (#reviews)                                                */}
-        {/* ========================================================================= */}
-        <section id="reviews" className="py-16 sm:py-24 border-t border-[#2A2A34] mt-16 sm:mt-24">
+        {/* Product Accordion & Story */}
+        <div className="mt-16 max-w-4xl">
           <SectionHeader
-            eyebrow="COLLECTOR VERDICTS"
-            title="CUSTOMER REVIEWS"
-            subtitle="Verified impressions from fellow figure enthusiasts."
+            title="Studio Specifications"
+            subtitle="Artisan Craftsmanship & Materials"
           />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            {/* Reviews Summary & Write Review (5 cols) */}
-            <div className="lg:col-span-5 bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-8 space-y-6">
-              <div className="flex items-center gap-4">
+          <Accordion.Root type="single" collapsible className="mt-6 space-y-3">
+            <Accordion.Item
+              value="description"
+              className="bg-[#16161C] border border-[#2A2A34] rounded-2xl overflow-hidden"
+            >
+              <Accordion.Header>
+                <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left font-display text-lg text-[#F4F2EE] hover:text-[#E8A03A] transition-colors group cursor-pointer">
+                  <span>Figure Lore & Sculpt Description</span>
+                  <ChevronDown className="w-5 h-5 text-[#8A8794] transition-transform duration-300 group-data-[state=open]:rotate-180" />
+                </Accordion.Trigger>
+              </Accordion.Header>
+              <Accordion.Content className="p-5 pt-0 text-sm text-[#8A8794] leading-relaxed">
+                {product.description}
+              </Accordion.Content>
+            </Accordion.Item>
+
+            <Accordion.Item
+              value="materials"
+              className="bg-[#16161C] border border-[#2A2A34] rounded-2xl overflow-hidden"
+            >
+              <Accordion.Header>
+                <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left font-display text-lg text-[#F4F2EE] hover:text-[#E8A03A] transition-colors group cursor-pointer">
+                  <span>Materials & Paintwork Technique</span>
+                  <ChevronDown className="w-5 h-5 text-[#8A8794] transition-transform duration-300 group-data-[state=open]:rotate-180" />
+                </Accordion.Trigger>
+              </Accordion.Header>
+              <Accordion.Content className="p-5 pt-0 text-sm text-[#8A8794] leading-relaxed space-y-2">
+                <p>• Sculpted at 8K UV Resin precision to eliminate visible layer stepping.</p>
+                <p>• Hand-airbrushed with high-pigment acrylic lacquers and UV-resistant top coat.</p>
+                <p>• Base features embedded magnetic keyways for effortless assembly without glue.</p>
+              </Accordion.Content>
+            </Accordion.Item>
+          </Accordion.Root>
+        </div>
+
+        {/* Customer Reviews Section */}
+        <div id="reviews" className="mt-20">
+          <SectionHeader
+            title="Collector Reviews"
+            subtitle="Verified studio collectors from across the globe"
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
+            <div className="lg:col-span-4 bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 h-fit">
+              <div className="text-center pb-6 border-b border-[#2A2A34]">
                 <span className="font-mono text-5xl font-bold text-[#E8A03A]">
                   {(reviewStats?.average || 5.0).toFixed(1)}
                 </span>
-                <div>
-                  <StarRating rating={reviewStats?.average || 5.0} size="md" />
-                  <span className="text-xs text-[#8A8794] block mt-1">
-                    Based on {defaultReviews.length} collector reviews
-                  </span>
+                <div className="flex justify-center mt-2">
+                  <StarRating rating={reviewStats?.average || 5.0} />
                 </div>
+                <span className="text-xs text-[#8A8794] mt-1 block">
+                  Based on {defaultReviews.length} verified collector reviews
+                </span>
               </div>
 
-              {/* Write Review Form */}
-              <div className="pt-6 border-t border-[#2A2A34]">
-                <h4 className="font-semibold text-sm text-[#F4F2EE] mb-4 uppercase tracking-wider">
-                  Write a Review
-                </h4>
-
-                {reviewSubmitted ? (
-                  <div className="p-4 rounded-xl bg-[#4CAF7D]/15 border border-[#4CAF7D]/30 text-xs text-[#4CAF7D]">
-                    ✓ Thank you! Your review has been submitted for moderation.
+              {/* Submit Review Form */}
+              <form onSubmit={handleReviewSubmit} className="mt-6 space-y-4">
+                <h4 className="font-display text-sm uppercase text-[#F4F2EE]">Leave a Review</h4>
+                <div>
+                  <label className="text-xs text-[#8A8794] block mb-1">Your Rating</label>
+                  <div className="flex gap-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setUserRating(star)}
+                        className={`text-lg cursor-pointer ${
+                          star <= userRating ? 'text-[#E8A03A]' : 'text-[#2A2A34]'
+                        }`}
+                      >
+                        ★
+                      </button>
+                    ))}
                   </div>
-                ) : (
-                  <form onSubmit={handleReviewSubmit} className="space-y-4">
-                    <div>
-                      <span className="text-xs text-[#8A8794] font-semibold block mb-1">
-                        Your Rating
-                      </span>
-                      <StarRating
-                        rating={userRating}
-                        interactive
-                        onChange={(r) => setUserRating(r)}
-                      />
-                    </div>
-
-                    <input
-                      type="text"
-                      placeholder="Headline (e.g. Amazing resin details)"
-                      value={reviewTitle}
-                      onChange={(e) => setReviewTitle(e.target.value)}
-                      required
-                      className="w-full bg-[#12121A] text-[#F4F2EE] placeholder-[#5C5A66] text-xs rounded-lg border border-[#2A2A34] focus:border-[#E8A03A] p-3 outline-none"
-                    />
-
-                    <textarea
-                      rows={3}
-                      placeholder="Share your impressions on the paint job, sculpt, and packaging..."
-                      value={reviewBody}
-                      onChange={(e) => setReviewBody(e.target.value)}
-                      required
-                      className="w-full bg-[#12121A] text-[#F4F2EE] placeholder-[#5C5A66] text-xs rounded-lg border border-[#2A2A34] focus:border-[#E8A03A] p-3 outline-none resize-none"
-                    />
-
-                    <Button type="submit" variant="primary" size="sm" className="w-full">
-                      Submit Review
-                    </Button>
-                  </form>
-                )}
-              </div>
+                </div>
+                <div>
+                  <label className="text-xs text-[#8A8794] block mb-1">Review</label>
+                  <textarea
+                    value={reviewBody}
+                    onChange={(e) => setReviewBody(e.target.value)}
+                    placeholder="Share your impressions on the paint and packaging..."
+                    rows={3}
+                    className="w-full bg-[#0E0E12] border border-[#2A2A34] rounded-xl p-3 text-xs text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                  />
+                </div>
+                <Button type="submit" variant="primary" size="sm" className="w-full">
+                  {reviewSubmitted ? 'Submitted!' : 'Post Review'}
+                </Button>
+              </form>
             </div>
 
-            {/* Reviews List (7 cols) */}
-            <div className="lg:col-span-7 space-y-4">
+            <div className="lg:col-span-8 space-y-4">
               {defaultReviews.map((rev) => (
                 <div
                   key={rev.id}
                   className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 space-y-3"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-[#E8A03A] text-[#0E0E12] font-bold text-xs flex items-center justify-center">
-                        {rev.user?.name?.charAt(0) || 'C'}
-                      </div>
-                      <div>
-                        <span className="text-xs font-semibold text-[#F4F2EE] block">
-                          {rev.user?.name || 'Collector'}
-                        </span>
-                        <span className="text-[10px] text-[#8A8794] font-mono">{rev.created_at}</span>
-                      </div>
-                    </div>
-                    <StarRating rating={rev.rating} size="sm" />
+                    <span className="font-bold text-sm text-[#F4F2EE]">
+                      {rev.user?.name || 'Collector'}
+                    </span>
+                    <StarRating rating={rev.rating} />
                   </div>
-
-                  <h5 className="text-sm font-semibold text-[#F4F2EE]">{rev.title}</h5>
+                  <h4 className="font-semibold text-sm text-[#F4F2EE]">{rev.title}</h4>
                   <p className="text-xs text-[#8A8794] leading-relaxed">{rev.body}</p>
 
-                  {/* Admin Reply */}
                   {rev.admin_reply && (
-                    <div className="mt-3 p-3 rounded-xl bg-[#12121A] border-l-2 border-l-[#E8A03A] border border-[#2A2A34] text-xs text-[#8A8794] space-y-1">
-                      <span className="text-[11px] font-semibold text-[#E8A03A] uppercase tracking-wider block">
-                        ProtoKeyLabs Replied:
+                    <div className="mt-3 p-3 bg-[#0E0E12] border-l-2 border-[#E8A03A] rounded-r-xl text-xs text-[#E8A03A]">
+                      <span className="font-bold block text-[10px] uppercase font-mono mb-1">
+                        ProtoKeyLabs Studio Artisan:
                       </span>
-                      <p>{rev.admin_reply}</p>
+                      {rev.admin_reply}
                     </div>
                   )}
                 </div>
               ))}
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* ========================================================================= */}
-        {/* RELATED PRODUCTS                                                          */}
-        {/* ========================================================================= */}
+        {/* Related Statues Carousel */}
         {relatedProducts.length > 0 && (
-          <section className="py-16 sm:py-24 border-t border-[#2A2A34]">
+          <div className="mt-24">
             <SectionHeader
-              eyebrow={`MORE FROM ${product.series?.name?.toUpperCase() || 'COLLECTION'}`}
-              title="COMPLETE YOUR SHELF"
+              title="More from this Franchise"
+              subtitle="Complement your showcase collection"
             />
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
               {relatedProducts.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
             </div>
-          </section>
+          </div>
         )}
       </div>
     </AppLayout>

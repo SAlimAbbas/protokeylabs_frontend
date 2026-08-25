@@ -299,11 +299,22 @@ export const AdminOrders: React.FC = () => {
                           className="w-10 h-12 rounded-lg object-cover bg-[#0E0E12]"
                         />
                         <div>
-                          <div className="font-semibold text-white">{item.product_name}</div>
-                          <div className="text-[10px] font-mono text-[#8A8A9A]">Qty: {item.quantity} × ${Number(item.unit_price).toFixed(2)}</div>
+                          <div className="font-semibold text-white flex items-center gap-2">
+                            <span>{item.product_name}</span>
+                            {item.scale && (
+                              <span className="bg-[#E8A03A]/20 text-[#E8A03A] border border-[#E8A03A]/40 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded">
+                                {item.scale} Scale
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] font-mono text-[#8A8A9A]">
+                            SKU: {item.product_sku || 'N/A'} • Qty: {item.qty || item.quantity || 1} × ${Number(item.price || item.unit_price || 0).toFixed(2)}
+                          </div>
                         </div>
                       </div>
-                      <div className="font-mono text-white font-bold">${Number(item.total).toFixed(2)}</div>
+                      <div className="font-mono text-white font-bold">
+                        ${Number(item.subtotal || item.total || (item.price * item.qty) || 0).toFixed(2)}
+                      </div>
                     </div>
                   ))}
                 </div>

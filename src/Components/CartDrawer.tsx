@@ -93,9 +93,9 @@ export const CartDrawer: React.FC = () => {
                     </Button>
                   </div>
                 ) : (
-                  items.map((item) => (
+                  items.map((item, idx) => (
                     <motion.div
-                      key={item.product_id}
+                      key={`${item.product_id}-${item.scale || idx}`}
                       layout
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -115,15 +115,22 @@ export const CartDrawer: React.FC = () => {
                               {item.name}
                             </h5>
                             <button
-                              onClick={() => removeItem(item.product_id)}
+                              onClick={() => removeItem(item.product_id, item.scale)}
                               className="text-[#8A8794] hover:text-[#FF7A7A] transition-colors p-1 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
-                          <span className="text-[10px] text-[#E8A03A] font-semibold uppercase tracking-wider">
-                            {item.series}
-                          </span>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="text-[10px] text-[#E8A03A] font-semibold uppercase tracking-wider">
+                              {item.series}
+                            </span>
+                            {item.scale && (
+                              <span className="text-[9px] font-mono bg-[#E8A03A]/15 text-[#E8A03A] border border-[#E8A03A]/30 px-1.5 py-0.2 rounded">
+                                {item.scale} Scale
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className="flex items-center justify-between mt-2">
@@ -131,7 +138,7 @@ export const CartDrawer: React.FC = () => {
                             size="sm"
                             qty={item.qty}
                             max={item.stock_qty}
-                            onChange={(q) => updateQty(item.product_id, q)}
+                            onChange={(q) => updateQty(item.product_id, q, item.scale)}
                           />
                           <span className="font-mono text-sm font-bold text-[#E8A03A]">
                             ${(item.price * item.qty).toFixed(2)}

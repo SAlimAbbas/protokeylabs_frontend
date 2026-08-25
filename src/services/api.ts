@@ -76,6 +76,10 @@ export const adminApi = {
   getMe: async () => (await apiClient.get('/admin/auth/me')).data,
   logout: async () => (await apiClient.post('/admin/auth/logout')).data,
   getStats: async () => (await apiClient.get('/admin/stats')).data,
+  uploadMedia: async (formData: FormData) =>
+    (await apiClient.post('/admin/media/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })).data,
 
   getProducts: async () => (await apiClient.get('/admin/products')).data,
   createProduct: async (data: any) => (await apiClient.post('/admin/products', data)).data,
