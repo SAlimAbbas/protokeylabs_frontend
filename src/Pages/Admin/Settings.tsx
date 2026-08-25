@@ -1,0 +1,259 @@
+import React, { useState, useEffect } from 'react'
+import { Settings as SettingsIcon, Save, Check, ShieldCheck, Truck, DollarSign, Globe } from 'lucide-react'
+import { adminApi } from '@/services/api'
+
+export const AdminSettings: React.FC = () => {
+  const [activeTab, setActiveTab] = useState('profile')
+  const [settings, setSettings] = useState<any>({
+    store_name: 'ProtoKeyLabs',
+    store_tagline: 'Handcrafted 3D Printed & Hand-Painted Anime Collectible Figures',
+    support_email: 'orders@protokeylab.com',
+    studio_origin: 'Kanpur, Uttar Pradesh, India',
+    free_shipping_threshold: 75.0,
+    shipping_fee_standard: 9.99,
+    shipping_fee_express: 24.99,
+    cod_enabled: true,
+    cod_charge: 2.0,
+    razorpay_key_id: 'rzp_test_sampleKey123',
+    instagram_url: 'https://instagram.com/protokeylabs',
+    etsy_url: 'https://etsy.com/shop/ProtoKeyLabs',
+  })
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  const loadSettings = async () => {
+    try {
+      setLoading(true)
+      const res = await adminApi.getSettings()
+      if (res.settings) setSettings(res.settings)
+    } catch (e) {
+      console.error(e)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadSettings()
+  }, [])
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      await adminApi.updateSettings(settings)
+      setMsg('Studio configuration saved successfully!')
+      setTimeout(() => setMsg(''), 4000)
+    } catch (e) {
+      alert('Error saving settings.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6 max-w-4xl">
+      <div>
+        <h1 className="font-serif text-3xl font-bold tracking-wide text-white uppercase">Studio Settings</h1>
+        <p className="text-xs font-mono text-[#8A8A9A] mt-1">COMMERCE, SHIPPING, GATEWAYS, AND BRANDING</p>
+      </div>
+
+      {msg && (
+        <div className="p-3.5 rounded-xl bg-[#4ECDC4]/15 border border-[#4ECDC4]/30 text-[#4ECDC4] text-xs font-mono flex items-center gap-2">
+          <Check className="w-4 h-4" />
+          <span>{msg}</span>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex items-center gap-2 border-b border-[#2A2A35] pb-2 text-xs font-mono">
+        {[
+          { id: 'profile', label: 'Store Identity', icon: Globe },
+          { id: 'shipping', label: 'Shipping & Air Fees', icon: Truck },
+          { id: 'payments', label: 'Razorpay & COD', icon: DollarSign },
+          { id: 'social', label: 'Social Channels', icon: ShieldCheck },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`px-4 py-2 rounded-xl flex items-center gap-2 transition-all ${
+              activeTab === tab.id
+                ? 'bg-[#E8A03A] text-[#0E0E12] font-semibold'
+                : 'text-[#8A8A9A] hover:text-white hover:bg-[#16161C]'
+            }`}
+          >
+            <tab.icon className="w-3.5 h-3.5" />
+            <span>{tab.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <form onSubmit={handleSave} className="bg-[#16161C] border border-[#2A2A35] rounded-2xl p-6 space-y-4 text-xs">
+        {activeTab === 'profile' && (
+          <div className="space-y-4">
+            <div>
+              <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Studio Brand Name</label>
+              <input
+                type="text"
+                required
+                value={settings.store_name}
+                onChange={(e) => setSettings({ ...settings, store_name: e.target.value })}
+                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#E8A03A]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Brand Tagline</label>
+              <input
+                type="text"
+                value={settings.store_tagline}
+                onChange={(e) => setSettings({ ...settings, store_tagline: e.target.value })}
+                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#E8A03A]"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Official Support Email</label>
+                <input
+                  type="email"
+                  required
+                  value={settings.support_email}
+                  onChange={(e) => setSettings({ ...settings, support_email: e.target.value })}
+                  className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#E8A03A]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Studio Workshop Origin</label>
+                <input
+                  type="text"
+                  value={settings.studio_origin}
+                  onChange={(e) => setSettings({ ...settings, studio_origin: e.target.value })}
+                  className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#E8A03A]"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'shipping' && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Free Shipping Min ($)</label>
+              <input
+                type="number"
+                step="0.01"
+                required
+                value={settings.free_shipping_threshold}
+                onChange={(e) => setSettings({ ...settings, free_shipping_threshold: parseFloat(e.target.value) })}
+                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#E8A03A]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Standard Air Fee ($)</label>
+              <input
+                type="number"
+                step="0.01"
+                required
+                value={settings.shipping_fee_standard}
+                onChange={(e) => setSettings({ ...settings, shipping_fee_standard: parseFloat(e.target.value) })}
+                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#E8A03A]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Express Priority Fee ($)</label>
+              <input
+                type="number"
+                step="0.01"
+                required
+                value={settings.shipping_fee_express}
+                onChange={(e) => setSettings({ ...settings, shipping_fee_express: parseFloat(e.target.value) })}
+                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#E8A03A]"
+              />
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'payments' && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-[#1E1E26]">
+              <input
+                type="checkbox"
+                id="cod_enabled"
+                checked={settings.cod_enabled}
+                onChange={(e) => setSettings({ ...settings, cod_enabled: e.target.checked })}
+                className="rounded accent-[#E8A03A]"
+              />
+              <label htmlFor="cod_enabled" className="text-white font-mono cursor-pointer">
+                Enable Cash on Delivery (COD) Checkout Option
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-mono uppercase text-[#8A8A9A] mb-1">COD Handling Fee ($)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={settings.cod_charge}
+                  onChange={(e) => setSettings({ ...settings, cod_charge: parseFloat(e.target.value) })}
+                  className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#E8A03A]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Razorpay Key ID</label>
+                <input
+                  type="text"
+                  value={settings.razorpay_key_id}
+                  onChange={(e) => setSettings({ ...settings, razorpay_key_id: e.target.value })}
+                  placeholder="rzp_test_..."
+                  className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-[#E8A03A]"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'social' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Instagram Studio URL</label>
+              <input
+                type="url"
+                value={settings.instagram_url}
+                onChange={(e) => setSettings({ ...settings, instagram_url: e.target.value })}
+                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#E8A03A]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono uppercase text-[#8A8A9A] mb-1">Etsy Shop URL</label>
+              <input
+                type="url"
+                value={settings.etsy_url}
+                onChange={(e) => setSettings({ ...settings, etsy_url: e.target.value })}
+                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#E8A03A]"
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="pt-4 border-t border-[#2A2A35] flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#E8A03A] to-[#d49030] text-[#0E0E12] font-semibold text-xs transition-all shadow-md shadow-[#E8A03A]/20 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Home } from '@/Pages/Home'
 import { ShopIndex } from '@/Pages/Shop/Index'
 import { ShopShow } from '@/Pages/Shop/Show'
@@ -25,21 +25,59 @@ import { RefundPolicy } from '@/Pages/Legal/Refunds'
 import { ShippingPolicy } from '@/Pages/Legal/Shipping'
 import { TermsOfService } from '@/Pages/Legal/Terms'
 import { NotFound } from '@/Pages/Errors/404'
-import { Product, User } from '@/types'
+
+// React Admin Portal
+import { AdminLayout } from '@/Layouts/AdminLayout'
+import { AdminDashboard } from '@/Pages/Admin/Dashboard'
+import { AdminLogin } from '@/Pages/Admin/Login'
+import { AdminProducts } from '@/Pages/Admin/Products'
+import { AdminOrders } from '@/Pages/Admin/Orders'
+import { AdminCustomers } from '@/Pages/Admin/Customers'
+import { AdminCoupons } from '@/Pages/Admin/Coupons'
+import { AdminReviews } from '@/Pages/Admin/Reviews'
+import { AdminCustomOrders } from '@/Pages/Admin/CustomOrders'
+import { AdminSeries } from '@/Pages/Admin/Series'
+import { AdminCategories } from '@/Pages/Admin/Categories'
+import { AdminSettings } from '@/Pages/Admin/Settings'
+
+import { storefrontApi } from '@/services/api'
+import { useAuthStore } from '@/stores/auth'
+import { Product, Series } from '@/types'
 
 export const App: React.FC = () => {
-  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+  const [currentPath, setCurrentPath] = useState(window.location.pathname)
+  const { user, admin, fetchCustomer, fetchAdmin } = useAuthStore()
 
+  // Dynamic Storefront Data
+  const [homeData, setHomeData] = useState<{
+    heroProduct?: Product
+    featuredProducts?: Product[]
+    seriesList?: Series[]
+  }>({})
+  const [productsData, setProductsData] = useState<Product[]>([])
+  const [currentProduct, setCurrentProduct] = useState<Product | null>(null)
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([])
+  const [isLoadingPage, setIsLoadingPage] = useState(false)
+
+  const navigate = useCallback((path: string) => {
+    window.history.pushState({}, '', path)
+    setCurrentPath(path)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  // Listen for browser navigation & link clicks
   useEffect(() => {
+    fetchCustomer()
+    fetchAdmin()
+
     const handleLocationChange = () => {
-      setCurrentPath(window.location.pathname);
-    };
+      setCurrentPath(window.location.pathname)
+    }
 
-    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('popstate', handleLocationChange)
 
-    // Intercept internal clicks
     const handleClick = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement).closest('a');
+      const target = (e.target as HTMLElement).closest('a')
       if (
         target &&
         target.href &&
@@ -48,223 +86,206 @@ export const App: React.FC = () => {
         !target.getAttribute('download') &&
         !target.href.includes('#')
       ) {
-        e.preventDefault();
-        window.history.pushState({}, '', target.href);
-        setCurrentPath(window.location.pathname);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        e.preventDefault()
+        navigate(target.pathname)
       }
-    };
+    }
 
-    document.addEventListener('click', handleClick);
+    document.addEventListener('click', handleClick)
     return () => {
-      window.removeEventListener('popstate', handleLocationChange);
-      document.removeEventListener('click', handleClick);
-    };
-  }, []);
+      window.removeEventListener('popstate', handleLocationChange)
+      document.removeEventListener('click', handleClick)
+    }
+  }, [fetchCustomer, fetchAdmin, navigate])
 
-  const sampleUser: User = {
-    id: 1,
-    name: 'Collector Alim',
-    email: 'collector@protokeylab.com',
-    phone: '+91 98765 43210',
-    avatar: '',
-  };
+  // Load Home Data dynamically
+  useEffect(() => {
+    if (currentPath === '/' || currentPath === '') {
+      storefrontApi
+        .getHome()
+        .then((res) => {
+          if (res.success) {
+            setHomeData({
+              heroProduct: res.heroProduct,
+              featuredProducts: res.featuredProducts,
+              seriesList: res.seriesList,
+            })
+          }
+        })
+        .catch((err) => console.error('Failed to load home data:', err))
+    } else if (currentPath === '/shop') {
+      storefrontApi
+        .getProducts()
+        .then((res) => {
+          if (res.success) {
+            setProductsData(res.products?.data || res.products || [])
+          }
+        })
+        .catch((err) => console.error('Failed to load shop products:', err))
+    } else if (currentPath.startsWith('/shop/')) {
+      const slug = currentPath.replace('/shop/', '')
+      setIsLoadingPage(true)
+      storefrontApi
+        .getProduct(slug)
+        .then((res) => {
+          if (res.success) {
+            setCurrentProduct(res.product)
+            setRelatedProducts(res.relatedProducts || [])
+          }
+        })
+        .catch((err) => console.error('Failed to load product detail:', err))
+        .finally(() => setIsLoadingPage(false))
+    }
+  }, [currentPath])
 
-  const sampleProducts: Product[] = [
-    {
-      id: 1,
-      name: 'Tanjiro Kamado — Hinokami Kagura',
-      slug: 'tanjiro-kamado-hinokami-kagura',
-      short_description: 'Hand-painted 25cm resin statue with flame dragon resin effect.',
-      description:
-        'Stunning collectible piece capturing Tanjiro mid-strike with the Sun Breathing style. Features multi-layered acrylic flame gradations, metallic sword highlights, and an engraved resin display base.',
-      price: 89.99,
-      compare_price: 109.99,
-      stock_qty: 4,
-      low_stock_threshold: 5,
-      weight_kg: 0.95,
-      height_cm: 26.5,
-      material: '8K UV Resin & Acrylics',
-      sku: 'PKL-DS-001',
-      is_active: true,
-      is_featured: true,
-      is_new_arrival: false,
-      series: { id: 1, name: 'Demon Slayer', slug: 'demon-slayer', accent_color: '#C94040' },
-      primary_image_url: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800&auto=format&fit=crop&q=80',
-      images: [
-        { id: 1, url: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800&auto=format&fit=crop&q=80', sort_order: 0, is_primary: true },
-        { id: 2, url: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=800&auto=format&fit=crop&q=80', sort_order: 1 },
-      ],
-    },
-    {
-      id: 2,
-      name: 'Jett — Tailwind Operator',
-      slug: 'jett-tailwind-operator',
-      short_description: 'Dynamic pose with wind cloud acrylic base.',
-      description:
-        'Hand-painted with vibrant neon wind accents, signature kunai blades, and ultra-crisp facial rendering. Finished with satin coat on garments and glossy eyes.',
-      price: 79.99,
-      compare_price: null,
-      stock_qty: 7,
-      low_stock_threshold: 5,
-      weight_kg: 0.8,
-      height_cm: 24.0,
-      material: '8K UV Resin',
-      sku: 'PKL-VAL-001',
-      is_active: true,
-      is_featured: true,
-      is_new_arrival: true,
-      series: { id: 2, name: 'Valorant', slug: 'valorant', accent_color: '#5B9CF6' },
-      primary_image_url: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=800&auto=format&fit=crop&q=80',
-      images: [
-        { id: 1, url: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=800&auto=format&fit=crop&q=80', sort_order: 0, is_primary: true },
-      ],
-    },
-    {
-      id: 3,
-      name: 'Anby Demara — Electric Stunner',
-      slug: 'anby-demara-electric-stunner',
-      short_description: 'Precision resin figure with translucent lightning sword blade.',
-      description: 'Crafted with premium matte coat, electro-blade effects, and headphone details.',
-      price: 94.99,
-      compare_price: 115.0,
-      stock_qty: 3,
-      low_stock_threshold: 5,
-      weight_kg: 0.9,
-      height_cm: 25.0,
-      material: '8K UV Resin',
-      sku: 'PKL-ZZZ-001',
-      is_active: true,
-      is_featured: true,
-      is_new_arrival: true,
-      series: { id: 3, name: 'Zenless Zone Zero', slug: 'zenless-zone-zero', accent_color: '#4ECDC4' },
-      primary_image_url: 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?w=800&auto=format&fit=crop&q=80',
-    },
-    {
-      id: 4,
-      name: 'Nezuko Kamado — Demon Form Awakening',
-      slug: 'nezuko-kamado-awakening',
-      short_description: '22cm resin statue with botanical demon vein detailing.',
-      description: 'Hand-painted gradients on hair ribbons and bamboo muzzle.',
-      price: 84.99,
-      compare_price: null,
-      stock_qty: 5,
-      low_stock_threshold: 5,
-      weight_kg: 0.85,
-      height_cm: 22.0,
-      material: '8K UV Resin',
-      sku: 'PKL-DS-002',
-      is_active: true,
-      is_featured: true,
-      is_new_arrival: false,
-      series: { id: 1, name: 'Demon Slayer', slug: 'demon-slayer', accent_color: '#C94040' },
-      primary_image_url: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=800&auto=format&fit=crop&q=80',
-    },
-  ];
+  // ==========================================
+  // React Admin Panel Routes (/admin/*)
+  // ==========================================
+  if (currentPath === '/admin/login') {
+    return <AdminLogin onNavigate={navigate} />
+  }
 
-  // Route matching
+  if (currentPath.startsWith('/admin')) {
+    // If not logged in as admin, redirect or show login
+    if (!admin && !localStorage.getItem('pkl_admin_token')) {
+      return <AdminLogin onNavigate={navigate} />
+    }
+
+    let adminComponent = <AdminDashboard onNavigate={navigate} />
+    if (currentPath === '/admin/products') adminComponent = <AdminProducts />
+    else if (currentPath === '/admin/orders') adminComponent = <AdminOrders />
+    else if (currentPath === '/admin/customers') adminComponent = <AdminCustomers />
+    else if (currentPath === '/admin/coupons') adminComponent = <AdminCoupons />
+    else if (currentPath === '/admin/reviews') adminComponent = <AdminReviews />
+    else if (currentPath === '/admin/custom-orders') adminComponent = <AdminCustomOrders />
+    else if (currentPath === '/admin/series') adminComponent = <AdminSeries />
+    else if (currentPath === '/admin/categories') adminComponent = <AdminCategories />
+    else if (currentPath === '/admin/settings') adminComponent = <AdminSettings />
+
+    return (
+      <AdminLayout currentPath={currentPath} onNavigate={navigate}>
+        {adminComponent}
+      </AdminLayout>
+    )
+  }
+
+  // ==========================================
+  // Public Storefront & Customer Routes
+  // ==========================================
   if (currentPath === '/' || currentPath === '') {
-    return <Home user={sampleUser} featuredProducts={sampleProducts} heroProduct={sampleProducts[0]} />;
+    return (
+      <Home
+        user={user}
+        featuredProducts={homeData.featuredProducts}
+        heroProduct={homeData.heroProduct}
+        series={homeData.seriesList}
+      />
+    )
   }
 
   if (currentPath === '/shop') {
-    return <ShopIndex user={sampleUser} products={sampleProducts} />;
+    return <ShopIndex user={user} products={productsData} series={homeData.seriesList} />
   }
 
   if (currentPath.startsWith('/shop/')) {
-    const slug = currentPath.replace('/shop/', '');
-    const found = sampleProducts.find((p) => p.slug === slug) || sampleProducts[0];
-    const related = sampleProducts.filter((p) => p.id !== found.id);
-    return <ShopShow user={sampleUser} product={found} relatedProducts={related} />;
+    if (isLoadingPage || !currentProduct) {
+      return (
+        <div className="min-h-screen bg-[#0E0E12] flex items-center justify-center text-[#E8A03A] font-mono text-sm">
+          Loading figure sculpt from studio database...
+        </div>
+      )
+    }
+    return <ShopShow user={user} product={currentProduct} relatedProducts={relatedProducts} />
   }
 
   if (currentPath === '/cart') {
-    return <CartIndex user={sampleUser} />;
+    return <CartIndex user={user} />
   }
 
   if (currentPath === '/checkout') {
-    return <CheckoutIndex user={sampleUser} />;
+    return <CheckoutIndex user={user} />
   }
 
   if (currentPath.startsWith('/checkout/success')) {
-    return <CheckoutSuccess />;
+    return <CheckoutSuccess />
   }
 
   if (currentPath === '/login') {
-    return <Login />;
+    return <Login />
   }
 
   if (currentPath === '/register') {
-    return <Register />;
+    return <Register />
   }
 
   if (currentPath === '/forgot-password') {
-    return <ForgotPassword />;
+    return <ForgotPassword />
   }
 
   if (currentPath.startsWith('/reset-password')) {
-    return <ResetPassword />;
+    return <ResetPassword />
   }
 
   if (currentPath === '/email/verify') {
-    return <VerifyEmail />;
+    return <VerifyEmail />
   }
 
+  // Customer Account Area
   if (currentPath === '/account/orders') {
-    return <OrdersIndex user={sampleUser} />;
+    return <OrdersIndex user={user} />
   }
 
   if (currentPath.startsWith('/account/orders/')) {
-    return <OrderShow user={sampleUser} />;
+    return <OrderShow user={user} />
   }
 
   if (currentPath === '/account/wishlist') {
-    return <WishlistPage user={sampleUser} products={sampleProducts} />;
+    return <WishlistPage user={user} products={productsData} />
   }
 
   if (currentPath === '/account/profile') {
-    return <Profile user={sampleUser} />;
+    return <Profile user={user} />
   }
 
   if (currentPath === '/account/addresses') {
-    return <AddressesPage user={sampleUser} />;
+    return <AddressesPage user={user} />
   }
 
   if (currentPath === '/account/change-password') {
-    return <ChangePassword user={sampleUser} />;
+    return <ChangePassword user={user} />
   }
 
   if (currentPath === '/custom-order') {
-    return <CustomOrderIndex user={sampleUser} />;
+    return <CustomOrderIndex user={user} />
   }
 
   if (currentPath.startsWith('/custom-order/success')) {
-    return <CustomOrderSuccess />;
+    return <CustomOrderSuccess />
   }
 
   if (currentPath === '/about') {
-    return <About />;
+    return <About />
   }
 
   if (currentPath === '/contact') {
-    return <Contact />;
+    return <Contact />
   }
 
   if (currentPath === '/privacy-policy') {
-    return <PrivacyPolicy />;
+    return <PrivacyPolicy />
   }
 
   if (currentPath === '/refund-policy') {
-    return <RefundPolicy />;
+    return <RefundPolicy />
   }
 
   if (currentPath === '/shipping-policy') {
-    return <ShippingPolicy />;
+    return <ShippingPolicy />
   }
 
   if (currentPath === '/terms') {
-    return <TermsOfService />;
+    return <TermsOfService />
   }
 
-  return <NotFound />;
-};
+  return <NotFound />
+}
