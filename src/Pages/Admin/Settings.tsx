@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react'
-import { Settings as SettingsIcon, Save, Check, ShieldCheck, Truck, DollarSign, Globe, UploadCloud, Key } from 'lucide-react'
+import { Settings as SettingsIcon, Save, Check, ShieldCheck, Truck, DollarSign, Globe, UploadCloud, Key, Eye, EyeOff } from 'lucide-react'
 import { adminApi } from '@/services/api'
 
 export const AdminSettings: React.FC = () => {
   const [activeTab, setActiveTab] = useState('cloudinary')
+  const [showSecret, setShowSecret] = useState(false)
   const [settings, setSettings] = useState<any>({
     store_name: 'ProtoKeyLabs',
     store_tagline: 'Handcrafted 3D Printed & Hand-Painted Anime Collectible Figures',
@@ -127,13 +128,22 @@ export const AdminSettings: React.FC = () => {
 
               <div>
                 <label className="block font-mono uppercase text-[#8A8A9A] mb-1">API Secret (CLOUDINARY_API_SECRET)</label>
-                <input
-                  type="password"
-                  placeholder="e.g. abcd_1234_xyz"
-                  value={settings.cloudinary_api_secret || ''}
-                  onChange={(e) => setSettings({ ...settings, cloudinary_api_secret: e.target.value })}
-                  className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-[#E8A03A]"
-                />
+                <div className="relative">
+                  <input
+                    type={showSecret ? "text" : "password"}
+                    placeholder="Enter your Cloudinary API Secret"
+                    value={settings.cloudinary_api_secret || ''}
+                    onChange={(e) => setSettings({ ...settings, cloudinary_api_secret: e.target.value })}
+                    className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl pl-3.5 pr-10 py-2.5 text-white font-mono focus:outline-none focus:border-[#E8A03A]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSecret(!showSecret)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A8A9A] hover:text-white cursor-pointer"
+                  >
+                    {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <div>

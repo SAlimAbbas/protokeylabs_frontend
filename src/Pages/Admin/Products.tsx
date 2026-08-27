@@ -221,6 +221,90 @@ export const AdminProducts: React.FC = () => {
     setModalOpen(true)
   }
 
+  // Cloudinary Upload Widget Trigger (Signed + Unsigned Support)
+  const openCloudinaryWidget = async () => {
+    try {
+      const res = await adminApi.getSettings()
+      const cloudName = res?.settings?.cloudinary_cloud_name || 'dkkpqo0w'
+      const uploadPreset = res?.settings?.cloudinary_upload_preset || ''
+      const apiKey = res?.settings?.cloudinary_api_key || ''
+
+      if ((window as any).cloudinary) {
+        const widgetConfig: any = {
+          cloudName: cloudName,
+          sources: ['local', 'url', 'camera', 'dropbox', 'google_drive', 'istock', 'shutterstock'],
+          resourceType: 'auto',
+          multiple: true,
+          folder: 'protokeylabs/products',
+          clientAllowedFormats: ['png', 'jpg', 'jpeg', 'webp', 'mp4', 'mov', 'webm'],
+          maxFileSize: 104857600, // 100MB
+          styles: {
+            palette: {
+              window: '#0E0E12',
+              windowBorder: '#2A2A34',
+              tabIcon: '#E8A03A',
+              menuIcons: '#8A8A9A',
+              textDark: '#0E0E12',
+              textLight: '#FFFFFF',
+              link: '#E8A03A',
+              action: '#E8A03A',
+              inactiveTabIcon: '#8A8A9A',
+              error: '#FF7A7A',
+              inProgress: '#E8A03A',
+              complete: '#4CAF7D',
+              sourceBg: '#16161C'
+            }
+          }
+        }
+
+        if (uploadPreset) {
+          widgetConfig.uploadPreset = uploadPreset
+        } else {
+          // Dynamic server-side signature for automatic authorization
+          widgetConfig.uploadSignature = (callback: any, paramsToSign: any) => {
+            adminApi.getCloudinarySignature(paramsToSign)
+              .then((sigRes) => {
+                if (sigRes.signature) {
+                  callback(sigRes.signature)
+                } else {
+                  callback(null)
+                }
+              })
+              .catch(() => callback(null))
+          }
+          if (apiKey) {
+            widgetConfig.apiKey = apiKey
+          }
+        }
+
+        const myWidget = (window as any).cloudinary.createUploadWidget(
+          widgetConfig,
+          (error: any, result: any) => {
+            if (!error && result && result.event === 'success') {
+              const info = result.info
+              const isVid = info.resource_type === 'video' || info.format === 'mp4' || info.format === 'mov'
+              setMediaList((prev) => [
+                ...prev,
+                {
+                  url: info.secure_url,
+                  media_type: isVid ? 'video' : 'image',
+                  thumbnail_url: info.thumbnail_url || (isVid ? info.secure_url.replace(/\.[^.]+$/, '.jpg') : info.secure_url),
+                  is_primary: prev.length === 0,
+                  sort_order: prev.length,
+                },
+              ])
+            }
+          }
+        )
+        myWidget.open()
+      } else {
+        fileInputRef.current?.click()
+      }
+    } catch (e) {
+      fileInputRef.current?.click()
+    }
+  }
+
   // Cloudinary File Upload Handler
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
@@ -725,15 +809,26 @@ export const AdminProducts: React.FC = () => {
                       className="hidden"
                     />
 
-                    <button
-                      type="button"
-                      disabled={uploading}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="px-3.5 py-2 rounded-xl bg-[#E8A03A]/15 border border-[#E8A03A]/40 text-[#E8A03A] font-mono text-xs flex items-center gap-2 hover:bg-[#E8A03A]/25 transition-colors cursor-pointer"
-                    >
-                      <UploadCloud className="w-4 h-4" />
-                      <span>{uploading ? 'Uploading to Cloudinary...' : 'Upload Media Files'}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={openCloudinaryWidget}
+                        className="px-3.5 py-2 rounded-xl bg-[#0070F3]/20 border border-[#0070F3]/50 text-[#00B0FF] font-mono text-xs flex items-center gap-2 hover:bg-[#0070F3]/30 transition-colors cursor-pointer shadow-[0_0_12px_rgba(0,112,243,0.2)]"
+                      >
+                        <UploadCloud className="w-4 h-4 text-[#00B0FF]" />
+                        <span>Cloudinary Widget</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={uploading}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="px-3.5 py-2 rounded-xl bg-[#E8A03A]/15 border border-[#E8A03A]/40 text-[#E8A03A] font-mono text-xs flex items-center gap-2 hover:bg-[#E8A03A]/25 transition-colors cursor-pointer"
+                      >
+                        <UploadCloud className="w-4 h-4" />
+                        <span>{uploading ? 'Uploading via SDK...' : 'Upload Files'}</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Media Grid */}

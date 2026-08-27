@@ -117,4 +117,5 @@ export const adminApi = {
 
   getSettings: async () => (await apiClient.get('/admin/settings')).data,
   updateSettings: async (data: any) => (await apiClient.post('/admin/settings', data)).data,
+  getCloudinarySignature: async (params: any) => (await apiClient.post('/admin/media/cloudinary-signature', { params })).data,
 }
