@@ -113,7 +113,7 @@ export const App: React.FC = () => {
           }
         })
         .catch((err) => console.error('Failed to load home data:', err))
-    } else if (currentPath === '/shop') {
+    } else if (currentPath === '/shop' || currentPath === '/wishlist' || currentPath === '/account/wishlist') {
       storefrontApi
         .getProducts()
         .then((res) => {
@@ -239,8 +239,8 @@ export const App: React.FC = () => {
     return <OrderShow user={user} />
   }
 
-  if (currentPath === '/account/wishlist') {
-    return <WishlistPage user={user} products={productsData} />
+  if (currentPath === '/wishlist' || currentPath === '/account/wishlist') {
+    return <WishlistPage user={user} products={productsData.length > 0 ? productsData : (homeData.featuredProducts || [])} />
   }
 
   if (currentPath === '/account/profile') {

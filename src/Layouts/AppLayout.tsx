@@ -24,7 +24,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   return (
     <LenisProvider>
       <MagneticCursor />
-      <div className="min-h-screen flex flex-col bg-[#0E0E12] text-[#F4F2EE]">
+      <div className="min-h-screen flex flex-col bg-[#0A0A0A] text-[#F4F2EE]">
         <Navbar user={user} currentPath={currentPath} />
         <SearchOverlay products={products} />
         <CartDrawer />

@@ -1,19 +1,20 @@
 import React from 'react'
-import { AccountLayout } from '@/Layouts/AccountLayout'
+import { AppLayout } from '@/Layouts/AppLayout'
 import { ProductCard } from '@/Components/ProductCard'
+import { Breadcrumb } from '@/Components/Breadcrumb'
 import { Button } from '@/Components/Button'
 import { useWishlistStore } from '@/stores/wishlist'
 import { Product, User } from '@/types'
-import { Heart } from 'lucide-react'
+import { Heart, ShoppingBag, ArrowRight } from 'lucide-react'
 
 export interface WishlistPageProps {
   products?: Product[];
-  user: User;
+  user?: User | null;
 }
 
 export const WishlistPage: React.FC<WishlistPageProps> = ({
   products = [],
-  user = { id: 1, name: 'Collector Alim', email: 'collector@example.com' },
+  user,
 }) => {
   const { ids } = useWishlistStore();
 
@@ -52,39 +53,48 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
     },
   ];
 
-  // Filter figures saved in wishlist store (or show sample if none yet)
-  const wishlistedFigures =
-    ids.length > 0 ? allProducts.filter((p) => ids.includes(p.id)) : allProducts.slice(0, 2);
+  // Filter figures saved in wishlist store
+  const wishlistedFigures = allProducts.filter((p) => ids.includes(p.id));
 
   return (
-    <AccountLayout user={user} currentTab="wishlist">
-      <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-4xl text-[#F4F2EE] uppercase tracking-wider">
-            MY WISHLIST ({wishlistedFigures.length})
+    <AppLayout user={user} products={allProducts} currentPath="/wishlist">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 bg-[#0A0A0A]">
+        {/* Header */}
+        <div className="mb-8">
+          <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Wishlist' }]} />
+          <h1 className="font-display text-4xl sm:text-5xl text-[#F4F2EE] uppercase tracking-wider mt-3">
+            SAVED STATUES ({wishlistedFigures.length})
           </h1>
-          <p className="text-xs text-[#8A8794]">Saved statues and grail figures you are eyeing.</p>
+          <p className="text-base text-[#A09FA8] mt-1">
+            Grail collectible figures and 3D sculpts you are eyeing for your showcase.
+          </p>
         </div>
 
         {wishlistedFigures.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
             {wishlistedFigures.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>
         ) : (
-          <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-12 text-center space-y-4">
-            <Heart className="w-12 h-12 text-[#8A8794] mx-auto" />
-            <h3 className="font-display text-2xl text-[#F4F2EE]">YOUR WISHLIST IS EMPTY</h3>
-            <p className="text-xs text-[#8A8794]">
-              Heart figures in the store to save them for later.
+          <div className="bg-[#121212] rounded-3xl p-12 sm:p-20 text-center max-w-xl mx-auto my-12 space-y-6">
+            <div className="w-20 h-20 rounded-full bg-[#181818] flex items-center justify-center mx-auto text-[#E8A03A]">
+              <Heart className="w-10 h-10" />
+            </div>
+            <h2 className="font-display text-3xl text-[#F4F2EE] uppercase tracking-wider">
+              YOUR WISHLIST IS EMPTY
+            </h2>
+            <p className="text-base text-[#A09FA8] leading-relaxed">
+              Click the heart icon on any collectible figure to save it to your wishlist and monitor stock drops.
             </p>
-            <Button variant="primary" size="md" onClick={() => (window.location.href = '/shop')}>
-              Explore Collection
-            </Button>
+            <div className="pt-2">
+              <Button variant="primary" size="lg" onClick={() => (window.location.href = '/shop')}>
+                Explore Collection
+              </Button>
+            </div>
           </div>
         )}
       </div>
-    </AccountLayout>
+    </AppLayout>
   );
 };

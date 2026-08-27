@@ -272,11 +272,11 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
 
         {/* Main Grid & Sidebar Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Desktop Filter Sidebar (260px / 3 cols) */}
+          {/* Desktop Filter Sidebar (3 cols) */}
           <aside className="hidden lg:block lg:col-span-3">
-            <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sticky top-24 space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-[#2A2A34]">
-                <h3 className="font-semibold text-sm text-[#F4F2EE] uppercase tracking-wider">
+            <div className="bg-[#101010] rounded-2xl p-6 sticky top-24 space-y-6">
+              <div className="flex items-center justify-between pb-4 border-b border-[#1E1E1E]">
+                <h3 className="font-semibold text-base text-[#F4F2EE] uppercase tracking-wider">
                   Filters
                 </h3>
                 {activeFilterCount > 0 && (

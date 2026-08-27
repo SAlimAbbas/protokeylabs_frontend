@@ -41,7 +41,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath = '/' }) => {
       <header
         className={`fixed top-0 left-0 right-0 h-16 z-50 transition-all duration-300 ${
           isScrolled
-            ? 'bg-[#0E0E12]/85 backdrop-blur-xl border-b border-[#2A2A34] shadow-lg'
+            ? 'bg-[#0A0A0A]/90 backdrop-blur-xl border-b border-[#1A1A1A] shadow-lg'
             : 'bg-transparent'
         }`}
       >
@@ -49,7 +49,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath = '/' }) => {
           {/* Brand Logo */}
           <a href="/" className="flex items-center gap-2 group cursor-pointer">
             {/* Hexagonal Resin Glyph */}
-            <div className="w-8 h-8 rounded-lg bg-[#16161C] border border-[#E8A03A] flex items-center justify-center shadow-[0_0_12px_rgba(232,160,58,0.3)] group-hover:scale-105 transition-transform">
+            <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#E8A03A] flex items-center justify-center shadow-[0_0_12px_rgba(232,160,58,0.3)] group-hover:scale-105 transition-transform">
               <svg className="w-5 h-5 text-[#E8A03A]" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2L2 7v10l10 5 10-5V7L12 2zm0 2.8L19.5 8 12 11.2 4.5 8 12 4.8zM4 9.8l7 3.1v7.3l-7-3.5V9.8zm16 6.9l-7 3.5v-7.3l7-3.1v6.9z" />
               </svg>
@@ -59,7 +59,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath = '/' }) => {
                 PROTOKEYLABS
               </span>
               <span className="text-[9px] uppercase tracking-[0.25em] text-[#8A8794] font-semibold -mt-0.5">
-                Resin Collectibles
+                Anime Collectibles
               </span>
             </div>
           </a>
@@ -101,7 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath = '/' }) => {
             <button
               type="button"
               onClick={openSearch}
-              className="p-2 rounded-xl text-[#8A8794] hover:text-[#F4F2EE] hover:bg-[#16161C] transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-[#8A8794] hover:text-[#F4F2EE] hover:bg-[#141414] transition-colors cursor-pointer"
               aria-label="Search figures"
             >
               <Search className="w-5 h-5" />
@@ -109,13 +109,13 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath = '/' }) => {
 
             {/* Wishlist Link */}
             <a
-              href="/account/wishlist"
-              className="relative p-2 rounded-xl text-[#8A8794] hover:text-[#E8A03A] hover:bg-[#16161C] transition-colors cursor-pointer"
+              href="/wishlist"
+              className="relative p-2 rounded-xl text-[#8A8794] hover:text-[#E8A03A] hover:bg-[#141414] transition-colors cursor-pointer"
               aria-label="Wishlist"
             >
               <Heart className="w-5 h-5" />
               {wishlistCount > 0 && (
-                <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#E8A03A] text-[#0E0E12] font-mono text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center">
                   {wishlistCount}
                 </span>
               )}

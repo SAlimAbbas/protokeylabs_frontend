@@ -1,42 +1,43 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Saiyan Sans';
+  src: url('https://fonts.cdnfonts.com/s/17235/Saiyan-Sans.woff') format('woff'),
+       url('https://fonts.cdnfonts.com/s/17235/Saiyan-Sans.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
-    /* Canvas / Backgrounds */
-    --canvas:           #0E0E12;   /* page background — near-black void */
-    --surface-card:     #16161C;   /* product cards, panel backgrounds */
-    --surface-elevated: #1E1E28;   /* modals, drawers, hover lift */
-    --surface-input:    #12121A;   /* form inputs */
-    --surface-overlay:  rgba(14,14,18,0.85); /* backdrop overlays */
+    /* Canvas / Pure Jet Black Background */
+    --canvas:           #0A0A0A;   /* pure jet black */
+    --surface-card:     #121212;   /* subtle card surface */
+    --surface-elevated: #181818;   /* elevated dropdowns/drawers */
+    --surface-input:    #141414;   /* form inputs */
+    --surface-overlay:  rgba(10,10,10,0.92);
 
-    /* Brand */
-    --gold:             #E8A03A;   /* PRIMARY — CTAs, active states, highlights */
-    --gold-active:      #C4821E;   /* pressed/hover darkened gold */
-    --gold-dim:         rgba(232,160,58,0.15); /* gold glow bg on cards */
-    --crimson:          #C94040;   /* Demon Slayer accent — use sparingly */
-    --electric:         #5B9CF6;   /* Valorant accent */
-    --teal:             #4ECDC4;   /* ZZZ accent */
+    /* Brand Accent Colors */
+    --gold:             #E8A03A;   /* Primary Super Saiyan Gold */
+    --gold-active:      #C4821E;
+    --gold-dim:         rgba(232,160,58,0.15);
+    --crimson:          #C94040;
+    --electric:         #5B9CF6;
+    --teal:             #4ECDC4;
 
     /* Text */
     --ink:              #F4F2EE;   /* primary text */
-    --muted:            #8A8794;   /* secondary text, placeholders */
-    --muted-soft:       #5C5A66;   /* disabled, very secondary */
+    --muted:            #A09FA8;   /* secondary text — clear & readable */
+    --muted-soft:       #706E7A;
 
-    /* Borders */
-    --hairline:         #2A2A34;   /* default dividers */
-    --hairline-gold:    rgba(232,160,58,0.3); /* gold-tinted borders */
-
-    /* Feedback */
-    --success:          #4CAF7D;
-    --warning:          #E8A03A;
-    --error:            #C94040;
-
-    /* Footer */
-    --footer-bg:        #09090D;
+    /* Borders / Dividers (Subtle or none) */
+    --hairline:         #1E1E1E;
+    --hairline-gold:    rgba(232,160,58,0.3);
 
     /* Fonts */
-    --font-display:     'Bebas Neue', Impact, sans-serif;
-    --font-body:        'DM Sans', Inter, sans-serif;
+    --font-display:     'Saiyan Sans', 'Orbitron', 'Bungee', Impact, sans-serif;
+    --font-body:        'DM Sans', Inter, system-ui, sans-serif;
     --font-price:       'Space Mono', monospace;
   }
 
@@ -44,12 +45,15 @@
     background-color: var(--canvas);
     color: var(--ink);
     font-family: var(--font-body);
+    font-size: 16px; /* Minimum 16px font size */
+    line-height: 1.6;
     overflow-x: hidden;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
+    font-weight: 500;
   }
 
   .font-price {
@@ -61,14 +65,38 @@
   }
 }
 
-/* Custom Utilities */
-.label-upper {
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
+/* Custom Anime Action & Saiyan Styles */
+.saiyan-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  color: #F4F2EE;
+}
+
+.saiyan-gold-text {
   color: var(--gold);
+  text-shadow: 0 0 16px rgba(232, 160, 58, 0.4);
+}
+
+/* Hexagonal Energy Aura Backdrop */
+.saiyan-polygon {
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  background: linear-gradient(135deg, rgba(232, 160, 58, 0.95) 0%, rgba(245, 185, 66, 0.85) 100%);
+  box-shadow: 0 0 60px rgba(232, 160, 58, 0.35);
+}
+
+.saiyan-polygon-dark {
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  background: linear-gradient(135deg, #1C1812 0%, #12100E 100%);
+  border: 1px solid rgba(232, 160, 58, 0.2);
+}
+
+/* Manga Action Lightning Bolt */
+.manga-bolt {
+  position: absolute;
+  clip-path: polygon(0% 0%, 100% 20%, 40% 50%, 100% 60%, 10% 100%, 30% 60%, 0% 50%);
+  background: #FFFFFF;
+  filter: drop-shadow(0 0 8px rgba(232, 160, 58, 0.8));
 }
 
 .gold-glow {
@@ -79,37 +107,6 @@
   box-shadow: 0 0 16px rgba(232, 160, 58, 0.18);
 }
 
-.surface-card {
-  background-color: var(--surface-card);
-  border: 1px solid var(--hairline);
-}
-
-.surface-elevated {
-  background-color: var(--surface-elevated);
-  border: 1px solid var(--hairline);
-}
-
-/* Skeleton Shimmer */
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-.skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--surface-card) 25%,
-    var(--surface-elevated) 50%,
-    var(--surface-card) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
 /* Smooth Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -117,11 +114,11 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--canvas);
+  background: #0A0A0A;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--hairline);
+  background: #222222;
   border-radius: 4px;
 }
 

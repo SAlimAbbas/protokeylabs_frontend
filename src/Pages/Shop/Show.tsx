@@ -9,7 +9,6 @@ import { StarRating } from '@/Components/StarRating'
 import { QuantityStepper } from '@/Components/QuantityStepper'
 import { Button } from '@/Components/Button'
 import { ProductCard } from '@/Components/ProductCard'
-import { SectionHeader } from '@/Components/SectionHeader'
 import { Product, ProductVariation, Review, ReviewStats, User } from '@/types'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
@@ -105,7 +104,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     setIsAdded(true);
     addToast({
       type: 'success',
-      title: 'Added to Cart',
+      title: 'Added to Shelf',
       message: `${qty}× ${product.name} (${currentScale} Scale) added to your cart.`,
     });
     openCartDrawer();
@@ -125,7 +124,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   };
 
   const handleShare = () => {
-    if (navigator.clipboard) {
+    if (typeof window !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
       setCopiedLink(true);
       addToast({
@@ -163,7 +162,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
   return (
     <AppLayout user={user}>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 bg-[#0A0A0A]">
         {/* Breadcrumb */}
         <Breadcrumb
           items={[
@@ -183,44 +182,51 @@ export const ShopShow: React.FC<ShopShowProps> = ({
           {/* Right Column: Figure Details & Purchase */}
           <div className="lg:col-span-5 flex flex-col space-y-6">
             <div>
-              <Badge variant="series" series={product.series?.name || 'Resin Figure'} />
-              <h1 className="font-display text-3xl sm:text-4xl text-[#F4F2EE] tracking-wide uppercase leading-tight mt-2">
+              {product.series && (
+                <span
+                  className="text-xs font-mono tracking-widest uppercase font-bold"
+                  style={{ color: product.series.accent_color || '#E8A03A' }}
+                >
+                  {product.series.name}
+                </span>
+              )}
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl text-[#F4F2EE] tracking-wider uppercase leading-tight mt-2">
                 {product.name}
               </h1>
 
               {/* Rating row */}
-              <div className="flex items-center gap-2 pt-2">
+              <div className="flex items-center gap-3 pt-2">
                 <StarRating rating={reviewStats?.average || 5.0} count={reviewStats?.count || 2} />
                 <a
                   href="#reviews"
-                  className="text-xs text-[#8A8794] hover:text-[#E8A03A] underline transition-colors"
+                  className="text-sm font-mono text-[#A09FA8] hover:text-[#E8A03A] underline transition-colors"
                 >
-                  Read Reviews
+                  Read Reviews ({reviewStats?.count || 2})
                 </a>
               </div>
             </div>
 
-            {/* Dynamic Price Block */}
-            <div className="p-4 rounded-2xl bg-[#16161C] border border-[#2A2A34] flex items-center justify-between">
+            {/* Dynamic Price Block (Clean without heavy borders) */}
+            <div className="p-5 rounded-2xl bg-[#121212] flex items-center justify-between">
               <div className="flex items-baseline gap-3">
                 {isOnSale ? (
                   <>
-                    <span className="font-mono text-3xl font-bold text-[#E8A03A]">
+                    <span className="font-mono text-3xl sm:text-4xl font-bold text-[#E8A03A]">
                       ${currentPrice.toFixed(2)}
                     </span>
-                    <span className="font-mono text-base text-[#8A8794] line-through">
+                    <span className="font-mono text-lg text-[#706E7A] line-through">
                       ${currentComparePrice?.toFixed(2)}
                     </span>
                   </>
                 ) : (
-                  <span className="font-mono text-3xl font-bold text-[#F4F2EE]">
+                  <span className="font-mono text-3xl sm:text-4xl font-bold text-[#F4F2EE]">
                     ${currentPrice.toFixed(2)}
                   </span>
                 )}
               </div>
 
               {isOnSale && (
-                <span className="bg-[#4CAF7D]/20 text-[#4CAF7D] border border-[#4CAF7D]/40 font-mono text-xs font-bold px-3 py-1 rounded-full">
+                <span className="bg-[#E8A03A]/15 text-[#E8A03A] font-mono text-xs font-bold px-3 py-1 rounded-full border border-[#E8A03A]/30">
                   Save ${savings}
                 </span>
               )}
@@ -230,11 +236,11 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             {product.variations && product.variations.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#8A8794] flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-[#E8A03A]" />
+                  <span className="text-sm font-mono uppercase tracking-wider text-[#A09FA8] flex items-center gap-1.5 font-semibold">
+                    <Layers className="w-4 h-4 text-[#E8A03A]" />
                     Select Scale & Height:
                   </span>
-                  <span className="text-xs font-mono text-[#E8A03A]">
+                  <span className="text-sm font-mono text-[#E8A03A] font-bold">
                     {selectedVariation?.scale_label || `${currentScale} Scale (${currentHeight} cm)`}
                   </span>
                 </div>
@@ -247,22 +253,22 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                         key={v.id || v.scale}
                         type="button"
                         onClick={() => setSelectedVariation(v)}
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        className={`p-3 rounded-xl text-left transition-all cursor-pointer border ${
                           isSelected
-                            ? 'bg-[#E8A03A]/10 border-[#E8A03A] shadow-[0_0_15px_rgba(232,160,58,0.15)]'
-                            : 'bg-[#16161C] border-[#2A2A34] hover:border-[#3A3A48] text-[#8A8794]'
+                            ? 'bg-[#E8A03A]/10 border-[#E8A03A] shadow-[0_0_15px_rgba(232,160,58,0.2)]'
+                            : 'bg-[#121212] border-[#222222] hover:border-[#333333] text-[#A09FA8]'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className={`text-sm font-bold font-mono ${isSelected ? 'text-[#E8A03A]' : 'text-[#F4F2EE]'}`}>
+                          <span className={`text-base font-display tracking-wider ${isSelected ? 'text-[#E8A03A]' : 'text-[#F4F2EE]'}`}>
                             {v.scale} Scale
                           </span>
                           {isSelected && <span className="w-2 h-2 rounded-full bg-[#E8A03A]" />}
                         </div>
-                        <div className="text-[11px] text-[#8A8794] font-mono">
+                        <div className="text-xs text-[#A09FA8] font-mono">
                           ~{v.height_cm || 25} cm
                         </div>
-                        <div className={`text-xs font-mono font-semibold mt-1.5 ${isSelected ? 'text-[#F4F2EE]' : 'text-[#8A8794]'}`}>
+                        <div className={`text-sm font-mono font-bold mt-1 ${isSelected ? 'text-[#F4F2EE]' : 'text-[#A09FA8]'}`}>
                           ${Number(v.price).toFixed(2)}
                         </div>
                       </button>
@@ -274,27 +280,27 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
             {/* Figure Physical Specs */}
             <div className="grid grid-cols-3 gap-3">
-              <div className="bg-[#12121A] border border-[#2A2A34] rounded-xl p-3 text-center">
-                <span className="text-[10px] uppercase font-semibold text-[#8A8794] block">
+              <div className="bg-[#121212] rounded-xl p-3 text-center">
+                <span className="text-xs uppercase font-mono font-semibold text-[#A09FA8] block">
                   Scale
                 </span>
-                <span className="font-mono font-bold text-sm text-[#E8A03A]">
+                <span className="font-display text-xl text-[#E8A03A] block mt-0.5">
                   {currentScale}
                 </span>
               </div>
-              <div className="bg-[#12121A] border border-[#2A2A34] rounded-xl p-3 text-center">
-                <span className="text-[10px] uppercase font-semibold text-[#8A8794] block">
+              <div className="bg-[#121212] rounded-xl p-3 text-center">
+                <span className="text-xs uppercase font-mono font-semibold text-[#A09FA8] block">
                   Material
                 </span>
-                <span className="font-mono font-bold text-sm text-[#F4F2EE] truncate block">
-                  {product.material || '8K UV Resin'}
+                <span className="font-display text-xl text-[#F4F2EE] block mt-0.5 truncate">
+                  {product.material || '8K RESIN'}
                 </span>
               </div>
-              <div className="bg-[#12121A] border border-[#2A2A34] rounded-xl p-3 text-center">
-                <span className="text-[10px] uppercase font-semibold text-[#8A8794] block">
+              <div className="bg-[#121212] rounded-xl p-3 text-center">
+                <span className="text-xs uppercase font-mono font-semibold text-[#A09FA8] block">
                   Height
                 </span>
-                <span className="font-mono font-bold text-sm text-[#F4F2EE]">
+                <span className="font-display text-xl text-[#F4F2EE] block mt-0.5">
                   {currentHeight} CM
                 </span>
               </div>
@@ -302,7 +308,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
             {/* Stock Urgency Indicator */}
             {currentStock <= 10 && currentStock > 0 && (
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#FF7A7A] bg-[#C94040]/10 border border-[#C94040]/30 px-3.5 py-2 rounded-xl">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#FF7A7A] bg-[#C94040]/10 px-3.5 py-2.5 rounded-xl">
                 <span className="w-2 h-2 rounded-full bg-[#C94040] animate-ping" />
                 <span>🔥 Only {currentStock} left in stock for this scale — ships in 2-3 business days</span>
               </div>
@@ -311,7 +317,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             {/* Quantity Stepper & Buy Actions */}
             <div className="space-y-4 pt-2">
               <div className="flex items-center justify-between gap-4">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#8A8794]">
+                <span className="text-sm font-mono uppercase tracking-wider text-[#A09FA8]">
                   Quantity
                 </span>
                 <QuantityStepper
@@ -328,17 +334,17 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   size="lg"
                   onClick={handleAddToCart}
                   disabled={currentStock <= 0}
-                  className="w-full text-base py-4 shadow-[0_0_20px_rgba(232,160,58,0.25)]"
+                  className="w-full text-lg py-4 shadow-[0_0_20px_rgba(232,160,58,0.3)] font-display tracking-wider"
                 >
                   {isAdded ? (
                     <span className="flex items-center gap-2">
-                      <Check className="w-5 h-5 text-[#0E0E12]" /> Added to Cart!
+                      <Check className="w-5 h-5 text-[#0A0A0A]" /> Added to Shelf!
                     </span>
                   ) : currentStock <= 0 ? (
                     'Out of Stock for Selected Scale'
                   ) : (
                     <span className="flex items-center gap-2">
-                      <ShoppingBag className="w-5 h-5" /> Add {currentScale} Scale to Cart — ${ (currentPrice * qty).toFixed(2) }
+                      <ShoppingBag className="w-5 h-5" /> Add {currentScale} Scale to Shelf — ${ (currentPrice * qty).toFixed(2) }
                     </span>
                   )}
                 </Button>
@@ -348,11 +354,11 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     variant="outline"
                     size="md"
                     onClick={handleWishlistToggle}
-                    className="flex-1 py-3"
+                    className="flex-1 py-3 text-sm font-mono border-[#2A2A2A] hover:border-[#E8A03A]"
                   >
                     <Heart
                       className={`w-4 h-4 mr-2 ${
-                        wishlisted ? 'fill-[#C94040] text-[#C94040]' : 'text-[#8A8794]'
+                        wishlisted ? 'fill-[#E8A03A] text-[#E8A03A]' : 'text-[#8A8794]'
                       }`}
                     />
                     {wishlisted ? 'Wishlisted' : 'Save to Wishlist'}
@@ -362,7 +368,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     variant="ghost"
                     size="md"
                     onClick={handleShare}
-                    className="px-4 py-3"
+                    className="px-4 py-3 bg-[#121212] hover:bg-[#181818]"
                   >
                     {copiedLink ? (
                       <Check className="w-4 h-4 text-[#4CAF7D]" />
@@ -375,12 +381,12 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             </div>
 
             {/* Value Props & Shipping details */}
-            <div className="border-t border-[#2A2A34] pt-6 space-y-3">
-              <div className="flex items-center gap-3 text-xs text-[#8A8794]">
+            <div className="border-t border-[#1E1E1E] pt-6 space-y-3">
+              <div className="flex items-center gap-3 text-sm text-[#A09FA8]">
                 <Truck className="w-4 h-4 text-[#E8A03A] shrink-0" />
                 <span>Complimentary custom foam shockproof packaging included.</span>
               </div>
-              <div className="flex items-center gap-3 text-xs text-[#8A8794]">
+              <div className="flex items-center gap-3 text-sm text-[#A09FA8]">
                 <ShieldCheck className="w-4 h-4 text-[#E8A03A] shrink-0" />
                 <span>Individually inspected and numbered certificate of authenticity.</span>
               </div>
@@ -390,38 +396,37 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
         {/* Product Accordion & Story */}
         <div className="mt-16 max-w-4xl">
-          <SectionHeader
-            title="Studio Specifications"
-            subtitle="Artisan Craftsmanship & Materials"
-          />
+          <h2 className="font-display text-3xl text-[#F4F2EE] tracking-wider uppercase mb-6">
+            Studio Specifications & Lore
+          </h2>
 
-          <Accordion.Root type="single" collapsible className="mt-6 space-y-3">
+          <Accordion.Root type="single" collapsible className="space-y-3">
             <Accordion.Item
               value="description"
-              className="bg-[#16161C] border border-[#2A2A34] rounded-2xl overflow-hidden"
+              className="bg-[#121212] rounded-2xl overflow-hidden"
             >
               <Accordion.Header>
-                <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left font-display text-lg text-[#F4F2EE] hover:text-[#E8A03A] transition-colors group cursor-pointer">
+                <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left font-display text-xl text-[#F4F2EE] hover:text-[#E8A03A] transition-colors group cursor-pointer">
                   <span>Figure Lore & Sculpt Description</span>
                   <ChevronDown className="w-5 h-5 text-[#8A8794] transition-transform duration-300 group-data-[state=open]:rotate-180" />
                 </Accordion.Trigger>
               </Accordion.Header>
-              <Accordion.Content className="p-5 pt-0 text-sm text-[#8A8794] leading-relaxed">
+              <Accordion.Content className="p-5 pt-0 text-base text-[#A09FA8] leading-relaxed">
                 {product.description}
               </Accordion.Content>
             </Accordion.Item>
 
             <Accordion.Item
               value="materials"
-              className="bg-[#16161C] border border-[#2A2A34] rounded-2xl overflow-hidden"
+              className="bg-[#121212] rounded-2xl overflow-hidden"
             >
               <Accordion.Header>
-                <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left font-display text-lg text-[#F4F2EE] hover:text-[#E8A03A] transition-colors group cursor-pointer">
+                <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left font-display text-xl text-[#F4F2EE] hover:text-[#E8A03A] transition-colors group cursor-pointer">
                   <span>Materials & Paintwork Technique</span>
                   <ChevronDown className="w-5 h-5 text-[#8A8794] transition-transform duration-300 group-data-[state=open]:rotate-180" />
                 </Accordion.Trigger>
               </Accordion.Header>
-              <Accordion.Content className="p-5 pt-0 text-sm text-[#8A8794] leading-relaxed space-y-2">
+              <Accordion.Content className="p-5 pt-0 text-base text-[#A09FA8] leading-relaxed space-y-2">
                 <p>• Sculpted at 8K UV Resin precision to eliminate visible layer stepping.</p>
                 <p>• Hand-airbrushed with high-pigment acrylic lacquers and UV-resistant top coat.</p>
                 <p>• Base features embedded magnetic keyways for effortless assembly without glue.</p>
@@ -432,38 +437,37 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
         {/* Customer Reviews Section */}
         <div id="reviews" className="mt-20">
-          <SectionHeader
-            title="Collector Reviews"
-            subtitle="Verified studio collectors from across the globe"
-          />
+          <h2 className="font-display text-3xl text-[#F4F2EE] tracking-wider uppercase mb-6">
+            Collector Reviews
+          </h2>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
-            <div className="lg:col-span-4 bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 h-fit">
-              <div className="text-center pb-6 border-b border-[#2A2A34]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-4 bg-[#121212] rounded-2xl p-6 h-fit space-y-6">
+              <div className="text-center pb-6 border-b border-[#1E1E1E]">
                 <span className="font-mono text-5xl font-bold text-[#E8A03A]">
                   {(reviewStats?.average || 5.0).toFixed(1)}
                 </span>
                 <div className="flex justify-center mt-2">
                   <StarRating rating={reviewStats?.average || 5.0} />
                 </div>
-                <span className="text-xs text-[#8A8794] mt-1 block">
+                <span className="text-sm text-[#A09FA8] mt-1 block">
                   Based on {defaultReviews.length} verified collector reviews
                 </span>
               </div>
 
               {/* Submit Review Form */}
-              <form onSubmit={handleReviewSubmit} className="mt-6 space-y-4">
-                <h4 className="font-display text-sm uppercase text-[#F4F2EE]">Leave a Review</h4>
+              <form onSubmit={handleReviewSubmit} className="space-y-4">
+                <h4 className="font-display text-lg uppercase text-[#F4F2EE]">Leave a Review</h4>
                 <div>
-                  <label className="text-xs text-[#8A8794] block mb-1">Your Rating</label>
+                  <label className="text-sm text-[#A09FA8] block mb-1">Your Rating</label>
                   <div className="flex gap-2">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
                         type="button"
                         onClick={() => setUserRating(star)}
-                        className={`text-lg cursor-pointer ${
-                          star <= userRating ? 'text-[#E8A03A]' : 'text-[#2A2A34]'
+                        className={`text-xl cursor-pointer ${
+                          star <= userRating ? 'text-[#E8A03A]' : 'text-[#333333]'
                         }`}
                       >
                         ★
@@ -472,13 +476,13 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-[#8A8794] block mb-1">Review</label>
+                  <label className="text-sm text-[#A09FA8] block mb-1">Review</label>
                   <textarea
                     value={reviewBody}
                     onChange={(e) => setReviewBody(e.target.value)}
                     placeholder="Share your impressions on the paint and packaging..."
                     rows={3}
-                    className="w-full bg-[#0E0E12] border border-[#2A2A34] rounded-xl p-3 text-xs text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    className="w-full bg-[#0A0A0A] border border-[#222222] rounded-xl p-3 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
                   />
                 </div>
                 <Button type="submit" variant="primary" size="sm" className="w-full">
@@ -491,20 +495,20 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               {defaultReviews.map((rev) => (
                 <div
                   key={rev.id}
-                  className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 space-y-3"
+                  className="bg-[#121212] rounded-2xl p-6 space-y-3"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-[#F4F2EE]">
+                    <span className="font-bold text-base text-[#F4F2EE]">
                       {rev.user?.name || 'Collector'}
                     </span>
                     <StarRating rating={rev.rating} />
                   </div>
-                  <h4 className="font-semibold text-sm text-[#F4F2EE]">{rev.title}</h4>
-                  <p className="text-xs text-[#8A8794] leading-relaxed">{rev.body}</p>
+                  <h4 className="font-semibold text-base text-[#F4F2EE]">{rev.title}</h4>
+                  <p className="text-base text-[#A09FA8] leading-relaxed">{rev.body}</p>
 
                   {rev.admin_reply && (
-                    <div className="mt-3 p-3 bg-[#0E0E12] border-l-2 border-[#E8A03A] rounded-r-xl text-xs text-[#E8A03A]">
-                      <span className="font-bold block text-[10px] uppercase font-mono mb-1">
+                    <div className="mt-3 p-3 bg-[#0A0A0A] border-l-2 border-[#E8A03A] rounded-r-xl text-sm text-[#E8A03A]">
+                      <span className="font-bold block text-xs uppercase font-mono mb-1">
                         ProtoKeyLabs Studio Artisan:
                       </span>
                       {rev.admin_reply}
@@ -516,14 +520,13 @@ export const ShopShow: React.FC<ShopShowProps> = ({
           </div>
         </div>
 
-        {/* Related Statues Carousel */}
+        {/* Related Statues Shelf */}
         {relatedProducts.length > 0 && (
           <div className="mt-24">
-            <SectionHeader
-              title="More from this Franchise"
-              subtitle="Complement your showcase collection"
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
+            <h2 className="font-display text-3xl text-[#F4F2EE] tracking-wider uppercase mb-8">
+              More from this Franchise
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
               {relatedProducts.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
