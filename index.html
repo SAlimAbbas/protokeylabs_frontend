@@ -5,21 +5,6 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ProtoKeyLabs — Hand-Painted Anime Collectible Figures</title>
-    <script>
-      // Defensive global error handler for third-party browser extensions (e.g. share-modal.js, rollbar)
-      window.addEventListener('error', function (e) {
-        if (
-          e.filename &&
-          (e.filename.includes('share-modal') ||
-            e.filename.includes('rollbar') ||
-            e.filename.includes('chrome-extension'))
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-          return true;
-        }
-      }, true);
-    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -31,7 +16,6 @@
   </head>
   <body class="bg-[#0A0A0A] text-[#F4F2EE] antialiased selection:bg-[#E8A03A]/30 selection:text-[#E8A03A]">
     <div id="app"></div>
-    <div id="share-modal" style="display: none;" aria-hidden="true"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
