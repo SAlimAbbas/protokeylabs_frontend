@@ -28,7 +28,7 @@ export const AdminSettings: React.FC = () => {
     shipping_fee_express: 24.99,
     cod_enabled: true,
     cod_charge: 2.0,
-    razorpay_key_id: "rzp_test_sampleKey123",
+    razorpay_key_id: "",
     cloudinary_cloud_name: "",
     cloudinary_api_key: "",
     cloudinary_api_secret: "",

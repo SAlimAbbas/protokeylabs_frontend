@@ -113,7 +113,10 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
       }
 
       if (res.payment_type === 'razorpay') {
-        const razorpayKey = res.razorpay_key || 'rzp_test_TgKwFlPl4NIiml';
+        const razorpayKey = res.razorpay_key;
+        if (!razorpayKey) {
+          throw new Error('Online payment gateway is not configured.');
+        }
         const options = {
           key: razorpayKey,
           amount: res.amount,
