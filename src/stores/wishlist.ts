@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { customerApi } from '@/services/api'
+import { useAuthStore } from './auth'
 
 interface WishlistStore {
   ids: number[];
@@ -12,6 +13,8 @@ interface WishlistStore {
   syncWithBackend: () => Promise<void>;
 }
 
+const isAuthenticated = () => useAuthStore.getState().user !== null;
+
 export const useWishlistStore = create<WishlistStore>()(
   persist(
     (set, get) => ({
@@ -22,8 +25,7 @@ export const useWishlistStore = create<WishlistStore>()(
       },
 
       syncWithBackend: async () => {
-        const token = localStorage.getItem('pkl_token');
-        if (!token) return;
+        if (!isAuthenticated()) return;
 
         try {
           const currentIds = get().ids;
@@ -39,17 +41,13 @@ export const useWishlistStore = create<WishlistStore>()(
       toggle: (product_id) => {
         const wasWishlisted = get().ids.includes(product_id);
 
-        set((state) => {
-          return {
-            ids: wasWishlisted
-              ? state.ids.filter((id) => id !== product_id)
-              : [...state.ids, product_id],
-          };
-        });
+        set((state) => ({
+          ids: wasWishlisted
+            ? state.ids.filter((id) => id !== product_id)
+            : [...state.ids, product_id],
+        }));
 
-        // Background database sync if authenticated
-        const token = localStorage.getItem('pkl_token');
-        if (token) {
+        if (isAuthenticated()) {
           customerApi
             .toggleWishlist(product_id)
             .then((res) => {
@@ -73,7 +71,7 @@ export const useWishlistStore = create<WishlistStore>()(
         set({ ids: [] });
         try {
           localStorage.removeItem('protokeylabs_wishlist');
-        } catch (e) {}
+        } catch {}
       },
     }),
     {

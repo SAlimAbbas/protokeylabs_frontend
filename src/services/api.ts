@@ -1,6 +1,7 @@
 import axios from 'axios'
 
-export const API_BASE_URL = 'http://localhost:8000/api'
+const API_ROOT = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+export const API_BASE_URL = `${API_ROOT}/api`
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -9,55 +10,64 @@ export const apiClient = axios.create({
     'Accept': 'application/json',
   },
   withCredentials: true,
+  withXSRFToken: true,
 })
 
-// Attach customer and admin tokens dynamically
-apiClient.interceptors.request.use((config) => {
-  const customerToken = localStorage.getItem('pkl_token')
-  const adminToken = localStorage.getItem('pkl_admin_token')
+let csrfPromise: Promise<void> | null = null
 
-  if (config.url?.startsWith('/admin') && adminToken) {
-    config.headers['Authorization'] = `Bearer ${adminToken}`
-    config.headers['X-Admin-Token'] = adminToken
-  } else if (customerToken) {
-    config.headers['Authorization'] = `Bearer ${customerToken}`
-    config.headers['X-Auth-Token'] = customerToken
+async function ensureCsrfCookie(): Promise<void> {
+  if (typeof document !== 'undefined' && document.cookie.includes('XSRF-TOKEN=')) {
+    return
   }
+  if (!csrfPromise) {
+    csrfPromise = axios
+      .get(`${API_ROOT}/sanctum/csrf-cookie`, { withCredentials: true })
+      .then(() => undefined)
+      .finally(() => {
+        csrfPromise = null
+      })
+  }
+  return csrfPromise
+}
 
+apiClient.interceptors.request.use(async (config) => {
+  const method = (config.method || 'get').toLowerCase()
+  if (['post', 'put', 'patch', 'delete'].includes(method)) {
+    await ensureCsrfCookie()
+  }
   return config
 })
 
-// Response handler
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    return Promise.reject(error)
-  }
+  (error) => Promise.reject(error)
 )
 
 export const storefrontApi = {
   getHome: async () => (await apiClient.get('/home')).data,
-  getProducts: async (params?: Record<string, any>) => (await apiClient.get('/products', { params })).data,
+  getProducts: async (params?: Record<string, unknown>) => (await apiClient.get('/products', { params })).data,
   getProduct: async (slug: string) => (await apiClient.get(`/products/${slug}`)).data,
   getSeries: async () => (await apiClient.get('/series')).data,
   getCategories: async () => (await apiClient.get('/categories')).data,
-  validateCoupon: async (code: string, subtotal: number) =>
-    (await apiClient.post('/coupons/validate', { code, subtotal })).data,
-  checkout: async (data: any) => (await apiClient.post('/checkout', data)).data,
-  verifyPayment: async (data: any) => (await apiClient.post('/payment/verify', data)).data,
+  validateCoupon: async (code: string, subtotal: number, email?: string) =>
+    (await apiClient.post('/coupons/validate', { code, subtotal, email })).data,
+  checkout: async (data: Record<string, unknown>) => (await apiClient.post('/checkout', data)).data,
+  verifyPayment: async (data: Record<string, unknown>) => (await apiClient.post('/payment/verify', data)).data,
   submitCustomOrder: async (formData: FormData) =>
     (await apiClient.post('/custom-orders', formData, { headers: { 'Content-Type': 'multipart/form-data' } })).data,
-  submitContact: async (data: any) => (await apiClient.post('/contact', data)).data,
+  submitContact: async (data: Record<string, unknown>) => (await apiClient.post('/contact', data)).data,
 }
 
 export const customerApi = {
-  register: async (data: any) => (await apiClient.post('/auth/register', data)).data,
-  login: async (data: any) => (await apiClient.post('/auth/login', data)).data,
+  register: async (data: Record<string, unknown>) => (await apiClient.post('/auth/register', data)).data,
+  login: async (data: Record<string, unknown>) => (await apiClient.post('/auth/login', data)).data,
   logout: async () => (await apiClient.post('/auth/logout')).data,
   getMe: async () => (await apiClient.get('/auth/me')).data,
-  getGoogleAuthUrl: async (params?: { redirect?: string; session_cart?: string; session_wishlist?: string }) =>
+  getGoogleAuthUrl: async (params?: { redirect?: string }) =>
     (await apiClient.get('/auth/google/url', { params })).data,
-  loginWithGoogle: async (data: { credential?: string; is_demo?: boolean; session_cart?: any[]; session_wishlist?: any[] }) =>
+  exchangeGoogleCode: async (data: { code: string; session_cart?: unknown[]; session_wishlist?: number[] }) =>
+    (await apiClient.post('/auth/google/exchange', data)).data,
+  loginWithGoogle: async (data: { credential: string; session_cart?: unknown[]; session_wishlist?: number[] }) =>
     (await apiClient.post('/auth/google', data)).data,
   forgotPassword: async (data: { email: string }) =>
     (await apiClient.post('/auth/forgot-password', data)).data,
@@ -65,7 +75,7 @@ export const customerApi = {
     (await apiClient.post('/auth/reset-password', data)).data,
   // Cart
   getCart: async () => (await apiClient.get('/account/cart')).data,
-  syncCart: async (items: any[]) => (await apiClient.post('/account/cart/sync', { items })).data,
+  syncCart: async (items: unknown[]) => (await apiClient.post('/account/cart/sync', { items })).data,
   addToCart: async (data: { product_id: number; qty?: number; scale?: string; variation_id?: number }) =>
     (await apiClient.post('/account/cart/add', data)).data,
   updateCartQty: async (productId: number, data: { qty: number; scale?: string }) =>
@@ -85,18 +95,18 @@ export const customerApi = {
   syncWishlist: async (productIds: number[]) =>
     (await apiClient.post('/account/wishlist/sync', { product_ids: productIds })).data,
   // Profile & Addresses
-  updateProfile: async (data: any) => (await apiClient.put('/account/profile', data)).data,
-  changePassword: async (data: any) => (await apiClient.put('/account/password', data)).data,
+  updateProfile: async (data: Record<string, unknown>) => (await apiClient.put('/account/profile', data)).data,
+  changePassword: async (data: Record<string, unknown>) => (await apiClient.put('/account/password', data)).data,
   getAddresses: async () => (await apiClient.get('/account/addresses')).data,
-  storeAddress: async (data: any) => (await apiClient.post('/account/addresses', data)).data,
+  storeAddress: async (data: Record<string, unknown>) => (await apiClient.post('/account/addresses', data)).data,
   deleteAddress: async (id: number) => (await apiClient.delete(`/account/addresses/${id}`)).data,
   setDefaultAddress: async (id: number) => (await apiClient.patch(`/account/addresses/${id}/default`)).data,
-  submitReview: async (productId: number, data: any) =>
+  submitReview: async (productId: number, data: Record<string, unknown>) =>
     (await apiClient.post(`/products/${productId}/reviews`, data)).data,
 }
 
 export const adminApi = {
-  login: async (data: any) => (await apiClient.post('/admin/auth/login', data)).data,
+  login: async (data: Record<string, unknown>) => (await apiClient.post('/admin/auth/login', data)).data,
   getMe: async () => (await apiClient.get('/admin/auth/me')).data,
   logout: async () => (await apiClient.post('/admin/auth/logout')).data,
   getStats: async () => (await apiClient.get('/admin/stats')).data,
@@ -106,8 +116,8 @@ export const adminApi = {
     })).data,
 
   getProducts: async () => (await apiClient.get('/admin/products')).data,
-  createProduct: async (data: any) => (await apiClient.post('/admin/products', data)).data,
-  updateProduct: async (id: number, data: any) => (await apiClient.put(`/admin/products/${id}`, data)).data,
+  createProduct: async (data: Record<string, unknown>) => (await apiClient.post('/admin/products', data)).data,
+  updateProduct: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/products/${id}`, data)).data,
   deleteProduct: async (id: number) => (await apiClient.delete(`/admin/products/${id}`)).data,
 
   getOrders: async () => (await apiClient.get('/admin/orders')).data,
@@ -120,7 +130,7 @@ export const adminApi = {
   toggleCustomerActive: async (id: number) => (await apiClient.patch(`/admin/customers/${id}/toggle-active`)).data,
 
   getCoupons: async () => (await apiClient.get('/admin/coupons')).data,
-  createCoupon: async (data: any) => (await apiClient.post('/admin/coupons', data)).data,
+  createCoupon: async (data: Record<string, unknown>) => (await apiClient.post('/admin/coupons', data)).data,
   deleteCoupon: async (id: number) => (await apiClient.delete(`/admin/coupons/${id}`)).data,
 
   getReviews: async () => (await apiClient.get('/admin/reviews')).data,
@@ -129,17 +139,18 @@ export const adminApi = {
   deleteReview: async (id: number) => (await apiClient.delete(`/admin/reviews/${id}`)).data,
 
   getCustomOrders: async () => (await apiClient.get('/admin/custom-orders')).data,
-  updateCustomOrder: async (id: number, data: any) => (await apiClient.put(`/admin/custom-orders/${id}`, data)).data,
+  updateCustomOrder: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/custom-orders/${id}`, data)).data,
 
   getSeries: async () => (await apiClient.get('/admin/series')).data,
-  createSeries: async (data: any) => (await apiClient.post('/admin/series', data)).data,
+  createSeries: async (data: Record<string, unknown>) => (await apiClient.post('/admin/series', data)).data,
   deleteSeries: async (id: number) => (await apiClient.delete(`/admin/series/${id}`)).data,
 
   getCategories: async () => (await apiClient.get('/admin/categories')).data,
-  createCategory: async (data: any) => (await apiClient.post('/admin/categories', data)).data,
+  createCategory: async (data: Record<string, unknown>) => (await apiClient.post('/admin/categories', data)).data,
   deleteCategory: async (id: number) => (await apiClient.delete(`/admin/categories/${id}`)).data,
 
   getSettings: async () => (await apiClient.get('/admin/settings')).data,
-  updateSettings: async (data: any) => (await apiClient.post('/admin/settings', data)).data,
-  getCloudinarySignature: async (params: any) => (await apiClient.post('/admin/media/cloudinary-signature', { params })).data,
+  updateSettings: async (data: Record<string, unknown>) => (await apiClient.post('/admin/settings', data)).data,
+  getCloudinarySignature: async (params: Record<string, unknown>) =>
+    (await apiClient.post('/admin/media/cloudinary-signature', { params })).data,
 }

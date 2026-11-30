@@ -41,7 +41,7 @@ import { AdminSeries } from '@/Pages/Admin/Series'
 import { AdminCategories } from '@/Pages/Admin/Categories'
 import { AdminSettings } from '@/Pages/Admin/Settings'
 
-import { storefrontApi } from '@/services/api'
+import { API_BASE_URL, storefrontApi } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { Product, Series } from '@/types'
 
@@ -147,8 +147,7 @@ export const App: React.FC = () => {
   }
 
   if (currentPath.startsWith('/admin')) {
-    // If not logged in as admin, redirect or show login
-    if (!admin && !localStorage.getItem('pkl_admin_token')) {
+    if (!admin) {
       return <AdminLogin onNavigate={navigate} />
     }
 
@@ -224,7 +223,7 @@ export const App: React.FC = () => {
   }
 
   if (currentPath === '/login/google' || currentPath === '/auth/google') {
-    window.location.href = 'http://localhost:8000/api/auth/google/redirect' + window.location.search
+    window.location.href = `${API_BASE_URL}/auth/google/redirect` + window.location.search
     return (
       <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#E8A03A] font-mono text-sm">
         Redirecting to Google Sign-In...

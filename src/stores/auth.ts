@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import { customerApi, adminApi } from '@/services/api'
 import { useCartStore } from './cart'
 import { useWishlistStore } from './wishlist'
@@ -10,6 +9,7 @@ export interface User {
   email: string
   phone?: string
   avatar?: string
+  email_verified?: boolean
 }
 
 export interface AdminUser {
@@ -22,238 +22,193 @@ export interface AdminUser {
 
 interface AuthState {
   user: User | null
-  token: string | null
   admin: AdminUser | null
-  adminToken: string | null
   isLoading: boolean
 
   // Customer actions
-  loginCustomer: (data: any) => Promise<void>
-  registerCustomer: (data: any) => Promise<void>
+  loginCustomer: (data: Record<string, unknown>) => Promise<void>
+  registerCustomer: (data: Record<string, unknown>) => Promise<void>
   loginGoogleCredential: (credential: string) => Promise<void>
-  loginGoogleDemo: () => Promise<void>
-  handleAuthCallbackToken: (token: string) => Promise<void>
+  handleAuthCallbackCode: (code: string) => Promise<void>
   logoutCustomer: () => Promise<void>
   fetchCustomer: () => Promise<void>
 
   // Admin actions
-  loginAdmin: (data: any) => Promise<void>
+  loginAdmin: (data: Record<string, unknown>) => Promise<void>
   logoutAdmin: () => Promise<void>
   fetchAdmin: () => Promise<void>
 }
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set, get) => ({
-      user: null,
-      token: null,
-      admin: null,
-      adminToken: null,
-      isLoading: false,
+export const useAuthStore = create<AuthState>()((set) => ({
+  user: null,
+  admin: null,
+  isLoading: false,
 
-      loginCustomer: async (data) => {
-        set({ isLoading: true })
-        try {
-          const sessionCart = useCartStore.getState().items
-          const sessionWishlist = useWishlistStore.getState().ids
+  loginCustomer: async (data) => {
+    set({ isLoading: true })
+    try {
+      const sessionCart = useCartStore.getState().items
+      const sessionWishlist = useWishlistStore.getState().ids
 
-          const res = await customerApi.login({
-            ...data,
-            session_cart: sessionCart,
-            session_wishlist: sessionWishlist,
-          })
+      const res = await customerApi.login({
+        ...data,
+        session_cart: sessionCart,
+        session_wishlist: sessionWishlist,
+      })
 
-          localStorage.setItem('pkl_token', res.token)
-          set({ user: res.user, token: res.token, isLoading: false })
+      set({ user: res.user, isLoading: false })
 
-          if (res.cart_items && Array.isArray(res.cart_items)) {
-            useCartStore.getState().setItems(res.cart_items)
-          }
-          if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
-            useWishlistStore.getState().setIds(res.wishlist_ids)
-          }
-        } catch (err) {
-          set({ isLoading: false })
-          throw err
-        }
-      },
-
-      registerCustomer: async (data) => {
-        set({ isLoading: true })
-        try {
-          const sessionCart = useCartStore.getState().items
-          const sessionWishlist = useWishlistStore.getState().ids
-
-          const res = await customerApi.register({
-            ...data,
-            session_cart: sessionCart,
-            session_wishlist: sessionWishlist,
-          })
-
-          localStorage.setItem('pkl_token', res.token)
-          set({ user: res.user, token: res.token, isLoading: false })
-
-          if (res.cart_items && Array.isArray(res.cart_items)) {
-            useCartStore.getState().setItems(res.cart_items)
-          }
-          if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
-            useWishlistStore.getState().setIds(res.wishlist_ids)
-          }
-        } catch (err) {
-          set({ isLoading: false })
-          throw err
-        }
-      },
-
-      loginGoogleCredential: async (credential: string) => {
-        set({ isLoading: true })
-        try {
-          const sessionCart = useCartStore.getState().items
-          const sessionWishlist = useWishlistStore.getState().ids
-
-          const res = await customerApi.loginWithGoogle({
-            credential,
-            session_cart: sessionCart,
-            session_wishlist: sessionWishlist,
-          })
-
-          localStorage.setItem('pkl_token', res.token)
-          set({ user: res.user, token: res.token, isLoading: false })
-
-          if (res.cart_items && Array.isArray(res.cart_items)) {
-            useCartStore.getState().setItems(res.cart_items)
-          }
-          if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
-            useWishlistStore.getState().setIds(res.wishlist_ids)
-          }
-        } catch (err) {
-          set({ isLoading: false })
-          throw err
-        }
-      },
-
-      loginGoogleDemo: async () => {
-        set({ isLoading: true })
-        try {
-          const sessionCart = useCartStore.getState().items
-          const sessionWishlist = useWishlistStore.getState().ids
-
-          const res = await customerApi.loginWithGoogle({
-            is_demo: true,
-            session_cart: sessionCart,
-            session_wishlist: sessionWishlist,
-          })
-
-          localStorage.setItem('pkl_token', res.token)
-          set({ user: res.user, token: res.token, isLoading: false })
-
-          if (res.cart_items && Array.isArray(res.cart_items)) {
-            useCartStore.getState().setItems(res.cart_items)
-          }
-          if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
-            useWishlistStore.getState().setIds(res.wishlist_ids)
-          }
-        } catch (err) {
-          set({ isLoading: false })
-          throw err
-        }
-      },
-
-      handleAuthCallbackToken: async (token: string) => {
-        set({ isLoading: true, token })
-        localStorage.setItem('pkl_token', token)
-        try {
-          const res = await customerApi.getMe()
-          if (res.user) {
-            set({ user: res.user, isLoading: false })
-            if (res.cart_items && Array.isArray(res.cart_items)) {
-              useCartStore.getState().setItems(res.cart_items)
-            }
-            if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
-              useWishlistStore.getState().setIds(res.wishlist_ids)
-            }
-          }
-        } catch (err) {
-          set({ isLoading: false })
-          throw err
-        }
-      },
-
-      logoutCustomer: async () => {
-        try {
-          await customerApi.logout()
-        } catch (e) {
-          // ignore
-        }
-        localStorage.removeItem('pkl_token')
-        // Reset client cart and wishlist state so new logins do not inherit previous session items
-        useCartStore.getState().resetLocalCart()
-        useWishlistStore.getState().resetLocalWishlist()
-        set({ user: null, token: null })
-      },
-
-      fetchCustomer: async () => {
-        const token = localStorage.getItem('pkl_token')
-        if (!token) return
-        try {
-          const res = await customerApi.getMe()
-          if (res.user) {
-            set({ user: res.user })
-            if (res.cart_items && Array.isArray(res.cart_items) && res.cart_items.length > 0) {
-              useCartStore.getState().setItems(res.cart_items)
-            }
-            if (res.wishlist_ids && Array.isArray(res.wishlist_ids) && res.wishlist_ids.length > 0) {
-              useWishlistStore.getState().setIds(res.wishlist_ids)
-            }
-          }
-        } catch (e) {
-          localStorage.removeItem('pkl_token')
-          set({ user: null, token: null })
-        }
-      },
-
-      loginAdmin: async (data) => {
-        set({ isLoading: true })
-        try {
-          const res = await adminApi.login(data)
-          localStorage.setItem('pkl_admin_token', res.token)
-          set({ admin: res.admin, adminToken: res.token, isLoading: false })
-        } catch (err) {
-          set({ isLoading: false })
-          throw err
-        }
-      },
-
-      logoutAdmin: async () => {
-        try {
-          await adminApi.logout()
-        } catch (e) {
-          // ignore
-        }
-        localStorage.removeItem('pkl_admin_token')
-        set({ admin: null, adminToken: null })
-      },
-
-      fetchAdmin: async () => {
-        const token = localStorage.getItem('pkl_admin_token')
-        if (!token) return
-        try {
-          const res = await adminApi.getMe()
-          if (res.admin) set({ admin: res.admin })
-        } catch (e) {
-          localStorage.removeItem('pkl_admin_token')
-          set({ admin: null, adminToken: null })
-        }
-      },
-    }),
-    {
-      name: 'pkl-auth-storage',
-      partialize: (state) => ({
-        user: state.user,
-        token: state.token,
-        admin: state.admin,
-        adminToken: state.adminToken,
-      }),
+      if (res.cart_items && Array.isArray(res.cart_items)) {
+        useCartStore.getState().setItems(res.cart_items)
+      }
+      if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
+        useWishlistStore.getState().setIds(res.wishlist_ids)
+      }
+    } catch (err) {
+      set({ isLoading: false })
+      throw err
     }
-  )
-)
+  },
+
+  registerCustomer: async (data) => {
+    set({ isLoading: true })
+    try {
+      const sessionCart = useCartStore.getState().items
+      const sessionWishlist = useWishlistStore.getState().ids
+
+      const res = await customerApi.register({
+        ...data,
+        session_cart: sessionCart,
+        session_wishlist: sessionWishlist,
+      })
+
+      set({ user: res.user, isLoading: false })
+
+      if (res.cart_items && Array.isArray(res.cart_items)) {
+        useCartStore.getState().setItems(res.cart_items)
+      }
+      if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
+        useWishlistStore.getState().setIds(res.wishlist_ids)
+      }
+    } catch (err) {
+      set({ isLoading: false })
+      throw err
+    }
+  },
+
+  loginGoogleCredential: async (credential: string) => {
+    set({ isLoading: true })
+    try {
+      const sessionCart = useCartStore.getState().items
+      const sessionWishlist = useWishlistStore.getState().ids
+
+      const res = await customerApi.loginWithGoogle({
+        credential,
+        session_cart: sessionCart,
+        session_wishlist: sessionWishlist,
+      })
+
+      set({ user: res.user, isLoading: false })
+
+      if (res.cart_items && Array.isArray(res.cart_items)) {
+        useCartStore.getState().setItems(res.cart_items)
+      }
+      if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
+        useWishlistStore.getState().setIds(res.wishlist_ids)
+      }
+    } catch (err) {
+      set({ isLoading: false })
+      throw err
+    }
+  },
+
+  handleAuthCallbackCode: async (code: string) => {
+    set({ isLoading: true })
+    try {
+      const sessionCart = useCartStore.getState().items
+      const sessionWishlist = useWishlistStore.getState().ids
+
+      const res = await customerApi.exchangeGoogleCode({
+        code,
+        session_cart: sessionCart,
+        session_wishlist: sessionWishlist,
+      })
+
+      if (res.user) {
+        set({ user: res.user, isLoading: false })
+        if (res.cart_items && Array.isArray(res.cart_items)) {
+          useCartStore.getState().setItems(res.cart_items)
+        }
+        if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
+          useWishlistStore.getState().setIds(res.wishlist_ids)
+        }
+      } else {
+        set({ isLoading: false })
+      }
+    } catch (err) {
+      set({ isLoading: false })
+      throw err
+    }
+  },
+
+  logoutCustomer: async () => {
+    try {
+      await customerApi.logout()
+    } catch {
+      // ignore
+    }
+    useCartStore.getState().resetLocalCart()
+    useWishlistStore.getState().resetLocalWishlist()
+    set({ user: null })
+  },
+
+  fetchCustomer: async () => {
+    try {
+      const res = await customerApi.getMe()
+      if (res.user) {
+        set({ user: res.user })
+        if (res.cart_items && Array.isArray(res.cart_items) && res.cart_items.length > 0) {
+          useCartStore.getState().setItems(res.cart_items)
+        }
+        if (res.wishlist_ids && Array.isArray(res.wishlist_ids) && res.wishlist_ids.length > 0) {
+          useWishlistStore.getState().setIds(res.wishlist_ids)
+        }
+      }
+    } catch {
+      set({ user: null })
+    }
+  },
+
+  loginAdmin: async (data) => {
+    set({ isLoading: true })
+    try {
+      const res = await adminApi.login(data)
+      set({ admin: res.admin, isLoading: false })
+    } catch (err) {
+      set({ isLoading: false })
+      throw err
+    }
+  },
+
+  logoutAdmin: async () => {
+    try {
+      await adminApi.logout()
+    } catch {
+      // ignore
+    }
+    set({ admin: null })
+  },
+
+  fetchAdmin: async () => {
+    try {
+      const res = await adminApi.getMe()
+      if (res.admin) {
+        set({ admin: res.admin })
+      } else {
+        set({ admin: null })
+      }
+    } catch {
+      set({ admin: null })
+    }
+  },
+}))

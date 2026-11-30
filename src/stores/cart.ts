@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { CartItem, Coupon } from '@/types'
 import { customerApi } from '@/services/api'
+import { useAuthStore } from './auth'
 
 interface CartStore {
   items: CartItem[];
@@ -15,7 +16,6 @@ interface CartStore {
   applyCoupon: (coupon: Coupon) => void;
   removeCoupon: () => void;
   syncWithBackend: () => Promise<void>;
-  // Computed
   itemCount: () => number;
   subtotal: () => number;
   discount: () => number;
@@ -25,6 +25,8 @@ interface CartStore {
 const matchItem = (item: CartItem, product_id: number, scale?: string) => {
   return item.product_id === product_id && (item.scale || '') === (scale || '');
 };
+
+const isAuthenticated = () => useAuthStore.getState().user !== null;
 
 export const useCartStore = create<CartStore>()(
   persist(
@@ -37,8 +39,7 @@ export const useCartStore = create<CartStore>()(
       },
 
       syncWithBackend: async () => {
-        const token = localStorage.getItem('pkl_token');
-        if (!token) return;
+        if (!isAuthenticated()) return;
 
         try {
           const currentItems = get().items;
@@ -65,9 +66,7 @@ export const useCartStore = create<CartStore>()(
           return { items: [...state.items, product] };
         });
 
-        // Background database sync if authenticated
-        const token = localStorage.getItem('pkl_token');
-        if (token) {
+        if (isAuthenticated()) {
           customerApi
             .addToCart({
               product_id: product.product_id,
@@ -84,9 +83,7 @@ export const useCartStore = create<CartStore>()(
           items: state.items.filter((item) => !matchItem(item, product_id, scale)),
         }));
 
-        // Background database sync if authenticated
-        const token = localStorage.getItem('pkl_token');
-        if (token) {
+        if (isAuthenticated()) {
           customerApi.removeFromCart(product_id, scale).catch((err) => console.error('Cart remove DB sync error:', err));
         }
       },
@@ -100,9 +97,7 @@ export const useCartStore = create<CartStore>()(
           ),
         }));
 
-        // Background database sync if authenticated
-        const token = localStorage.getItem('pkl_token');
-        if (token) {
+        if (isAuthenticated()) {
           customerApi.updateCartQty(product_id, { qty, scale }).catch((err) => console.error('Cart qty DB sync error:', err));
         }
       },
@@ -110,8 +105,7 @@ export const useCartStore = create<CartStore>()(
       clearCart: () => {
         set({ items: [], coupon: null });
 
-        const token = localStorage.getItem('pkl_token');
-        if (token) {
+        if (isAuthenticated()) {
           customerApi.clearCart().catch((err) => console.error('Cart clear DB sync error:', err));
         }
       },
@@ -120,7 +114,7 @@ export const useCartStore = create<CartStore>()(
         set({ items: [], coupon: null });
         try {
           localStorage.removeItem('protokeylabs_cart');
-        } catch (e) {}
+        } catch {}
       },
 
       applyCoupon: (coupon) => {
