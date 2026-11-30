@@ -13,6 +13,7 @@ import { Product, ProductVariation, Review, ReviewStats, User } from '@/types'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { useUIStore } from '@/stores/ui'
+import { customerApi } from '@/services/api'
 import {
   Heart,
   ShoppingBag,
@@ -67,9 +68,12 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   const savings = isOnSale ? Number(currentComparePrice! - currentPrice).toFixed(2) : '0';
 
   // Review Form state
+  const [reviewsList, setReviewsList] = useState<Review[]>(product.reviews || reviews);
   const [userRating, setUserRating] = useState(5);
+  const [authorName, setAuthorName] = useState(user?.name || '');
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewBody, setReviewBody] = useState('');
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
 
   const addItem = useCartStore((state) => state.addItem);
@@ -136,18 +140,42 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     }
   };
 
-  const handleReviewSubmit = (e: React.FormEvent) => {
+  const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewBody.trim()) return;
-    setReviewSubmitted(true);
-    addToast({
-      type: 'success',
-      title: 'Review Submitted',
-      message: 'Thank you for reviewing! Your feedback is under review.',
-    });
+    setIsSubmittingReview(true);
+
+    try {
+      const res = await customerApi.submitReview(product.id, {
+        rating: userRating,
+        title: reviewTitle || 'Verified Collector Review',
+        body: reviewBody,
+        author_name: authorName || user?.name || 'Collector',
+      });
+
+      if (res.review) {
+        setReviewsList((prev) => [res.review, ...prev]);
+      }
+      setReviewSubmitted(true);
+      setReviewBody('');
+      setReviewTitle('');
+      addToast({
+        type: 'success',
+        title: 'Review Published',
+        message: 'Thank you for reviewing! Your feedback is now live on this figure.',
+      });
+    } catch (err: any) {
+      addToast({
+        type: 'error',
+        title: 'Submission Failed',
+        message: err?.response?.data?.message || 'Could not post review. Please try again.',
+      });
+    } finally {
+      setIsSubmittingReview(false);
+    }
   };
 
-  const defaultReviews: Review[] = reviews.length > 0 ? reviews : [
+  const defaultReviews: Review[] = reviewsList.length > 0 ? reviewsList : [
     {
       id: 1,
       user_id: 1,
@@ -351,10 +379,10 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
                 <div className="flex gap-3">
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="md"
                     onClick={handleWishlistToggle}
-                    className="flex-1 py-3 text-sm font-mono border-[#2A2A2A] hover:border-[#E8A03A]"
+                    className="flex-1 py-3 text-sm font-mono border border-[#2A2A2A] hover:border-[#E8A03A]"
                   >
                     <Heart
                       className={`w-4 h-4 mr-2 ${
@@ -456,10 +484,10 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               </div>
 
               {/* Submit Review Form */}
-              <form onSubmit={handleReviewSubmit} className="space-y-4">
+              <form onSubmit={handleReviewSubmit} className="space-y-3.5">
                 <h4 className="font-display text-lg uppercase text-[#F4F2EE]">Leave a Review</h4>
                 <div>
-                  <label className="text-sm text-[#A09FA8] block mb-1">Your Rating</label>
+                  <label className="text-xs text-[#A09FA8] block mb-1">Your Rating</label>
                   <div className="flex gap-2">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
@@ -475,9 +503,33 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     ))}
                   </div>
                 </div>
+
                 <div>
-                  <label className="text-sm text-[#A09FA8] block mb-1">Review</label>
+                  <label className="text-xs text-[#A09FA8] block mb-1">Your Name</label>
+                  <input
+                    type="text"
+                    value={authorName}
+                    onChange={(e) => setAuthorName(e.target.value)}
+                    placeholder="Collector Name"
+                    className="w-full bg-[#0A0A0A] border border-[#222222] rounded-xl px-3 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs text-[#A09FA8] block mb-1">Headline</label>
+                  <input
+                    type="text"
+                    value={reviewTitle}
+                    onChange={(e) => setReviewTitle(e.target.value)}
+                    placeholder="e.g. Masterpiece paint detail"
+                    className="w-full bg-[#0A0A0A] border border-[#222222] rounded-xl px-3 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs text-[#A09FA8] block mb-1">Review</label>
                   <textarea
+                    required
                     value={reviewBody}
                     onChange={(e) => setReviewBody(e.target.value)}
                     placeholder="Share your impressions on the paint and packaging..."
@@ -485,8 +537,14 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     className="w-full bg-[#0A0A0A] border border-[#222222] rounded-xl p-3 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
                   />
                 </div>
-                <Button type="submit" variant="primary" size="sm" className="w-full">
-                  {reviewSubmitted ? 'Submitted!' : 'Post Review'}
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  isLoading={isSubmittingReview}
+                  className="w-full"
+                >
+                  {isSubmittingReview ? 'Submitting...' : 'Post Review'}
                 </Button>
               </form>
             </div>

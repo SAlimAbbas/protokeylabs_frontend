@@ -1,16 +1,20 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { persist, createJSONStorage } from 'zustand/middleware'
 import { CartItem, Coupon } from '@/types'
+import { customerApi } from '@/services/api'
 
 interface CartStore {
   items: CartItem[];
   coupon: Coupon | null;
+  setItems: (items: CartItem[]) => void;
   addItem: (product: CartItem) => void;
   removeItem: (product_id: number, scale?: string) => void;
   updateQty: (product_id: number, qty: number, scale?: string) => void;
   clearCart: () => void;
+  resetLocalCart: () => void;
   applyCoupon: (coupon: Coupon) => void;
   removeCoupon: () => void;
+  syncWithBackend: () => Promise<void>;
   // Computed
   itemCount: () => number;
   subtotal: () => number;
@@ -28,6 +32,25 @@ export const useCartStore = create<CartStore>()(
       items: [],
       coupon: null,
 
+      setItems: (items) => {
+        set({ items });
+      },
+
+      syncWithBackend: async () => {
+        const token = localStorage.getItem('pkl_token');
+        if (!token) return;
+
+        try {
+          const currentItems = get().items;
+          const res = await customerApi.syncCart(currentItems);
+          if (res.success && Array.isArray(res.items)) {
+            set({ items: res.items });
+          }
+        } catch (err) {
+          console.error('Failed to sync cart with database:', err);
+        }
+      },
+
       addItem: (product) => {
         set((state) => {
           const existing = state.items.find((item) => matchItem(item, product.product_id, product.scale));
@@ -41,12 +64,31 @@ export const useCartStore = create<CartStore>()(
           }
           return { items: [...state.items, product] };
         });
+
+        // Background database sync if authenticated
+        const token = localStorage.getItem('pkl_token');
+        if (token) {
+          customerApi
+            .addToCart({
+              product_id: product.product_id,
+              qty: product.qty,
+              scale: product.scale,
+              variation_id: product.variation_id,
+            })
+            .catch((err) => console.error('Cart add DB sync error:', err));
+        }
       },
 
       removeItem: (product_id, scale) => {
         set((state) => ({
           items: state.items.filter((item) => !matchItem(item, product_id, scale)),
         }));
+
+        // Background database sync if authenticated
+        const token = localStorage.getItem('pkl_token');
+        if (token) {
+          customerApi.removeFromCart(product_id, scale).catch((err) => console.error('Cart remove DB sync error:', err));
+        }
       },
 
       updateQty: (product_id, qty, scale) => {
@@ -57,10 +99,28 @@ export const useCartStore = create<CartStore>()(
               : item
           ),
         }));
+
+        // Background database sync if authenticated
+        const token = localStorage.getItem('pkl_token');
+        if (token) {
+          customerApi.updateCartQty(product_id, { qty, scale }).catch((err) => console.error('Cart qty DB sync error:', err));
+        }
       },
 
       clearCart: () => {
         set({ items: [], coupon: null });
+
+        const token = localStorage.getItem('pkl_token');
+        if (token) {
+          customerApi.clearCart().catch((err) => console.error('Cart clear DB sync error:', err));
+        }
+      },
+
+      resetLocalCart: () => {
+        set({ items: [], coupon: null });
+        try {
+          localStorage.removeItem('protokeylabs_cart');
+        } catch (e) {}
       },
 
       applyCoupon: (coupon) => {
@@ -100,6 +160,7 @@ export const useCartStore = create<CartStore>()(
     }),
     {
       name: 'protokeylabs_cart',
+      storage: createJSONStorage(() => localStorage),
     }
   )
 );

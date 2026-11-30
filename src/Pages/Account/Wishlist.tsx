@@ -1,11 +1,12 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { ProductCard } from '@/Components/ProductCard'
 import { Breadcrumb } from '@/Components/Breadcrumb'
 import { Button } from '@/Components/Button'
 import { useWishlistStore } from '@/stores/wishlist'
 import { Product, User } from '@/types'
-import { Heart, ShoppingBag, ArrowRight } from 'lucide-react'
+import { Heart, Loader2 } from 'lucide-react'
+import { storefrontApi, customerApi } from '@/services/api'
 
 export interface WishlistPageProps {
   products?: Product[];
@@ -13,66 +14,112 @@ export interface WishlistPageProps {
 }
 
 export const WishlistPage: React.FC<WishlistPageProps> = ({
-  products = [],
+  products: initialProducts = [],
   user,
 }) => {
-  const { ids } = useWishlistStore();
+  const { ids, syncWithBackend } = useWishlistStore();
+  const [wishlistProducts, setWishlistProducts] = useState<Product[]>(() => {
+    if (initialProducts.length > 0 && ids.length > 0) {
+      return initialProducts.filter((p) => ids.includes(p.id));
+    }
+    return [];
+  });
+  const [isLoading, setIsLoading] = useState<boolean>(ids.length > 0 && wishlistProducts.length < ids.length);
 
-  const allProducts: Product[] = products.length > 0 ? products : [
-    {
-      id: 1,
-      name: 'Tanjiro Kamado — Hinokami Kagura',
-      slug: 'tanjiro-kamado-hinokami-kagura',
-      short_description: 'Hand-painted 25cm resin statue with flame dragon resin effect.',
-      description: 'Stunning collectible piece capturing Tanjiro mid-strike.',
-      price: 89.99,
-      compare_price: 109.99,
-      stock_qty: 4,
-      low_stock_threshold: 5,
-      is_active: true,
-      is_featured: true,
-      is_new_arrival: false,
-      series: { id: 1, name: 'Demon Slayer', slug: 'demon-slayer', accent_color: '#C94040' },
-      primary_image_url: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80',
-    },
-    {
-      id: 2,
-      name: 'Jett — Tailwind Operator',
-      slug: 'jett-tailwind-operator',
-      short_description: 'Dynamic pose with wind cloud acrylic base.',
-      description: 'Hand-painted with vibrant neon wind accents.',
-      price: 79.99,
-      compare_price: null,
-      stock_qty: 7,
-      low_stock_threshold: 5,
-      is_active: true,
-      is_featured: true,
-      is_new_arrival: true,
-      series: { id: 2, name: 'Valorant', slug: 'valorant', accent_color: '#5B9CF6' },
-      primary_image_url: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80',
-    },
-  ];
+  useEffect(() => {
+    let isMounted = true;
 
-  // Filter figures saved in wishlist store
-  const wishlistedFigures = allProducts.filter((p) => ids.includes(p.id));
+    const fetchWishlist = async () => {
+      const token = localStorage.getItem('pkl_token');
+
+      // If user is authenticated, sync with server wishlist
+      if (token) {
+        try {
+          const res = await customerApi.getWishlist();
+          if (isMounted && res.success) {
+            if (res.products && Array.isArray(res.products)) {
+              setWishlistProducts(res.products);
+            }
+            if (res.ids && Array.isArray(res.ids)) {
+              useWishlistStore.getState().setIds(res.ids);
+            }
+            setIsLoading(false);
+            return;
+          }
+        } catch (err) {
+          console.error('Customer wishlist fetch error:', err);
+        }
+      }
+
+      // If we have local ids stored in wishlist
+      if (ids.length > 0) {
+        try {
+          const res = await storefrontApi.getProducts({ ids: ids.join(','), per_page: 50 });
+          if (isMounted && res.success) {
+            const list = res.products?.data || res.products || [];
+            setWishlistProducts(list.filter((p: Product) => ids.includes(p.id)));
+          }
+        } catch (err) {
+          console.error('Storefront wishlist products fetch error:', err);
+        } finally {
+          if (isMounted) setIsLoading(false);
+        }
+      } else {
+        if (isMounted) {
+          setWishlistProducts([]);
+          setIsLoading(false);
+        }
+      }
+    };
+
+    fetchWishlist();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [ids.length]);
+
+  // Keep displayed items synced if user un-wishlists an item on this page
+  const displayedFigures = wishlistProducts.filter((p) => ids.includes(p.id));
+  const currentCount = ids.length > 0 ? ids.length : displayedFigures.length;
 
   return (
-    <AppLayout user={user} products={allProducts} currentPath="/wishlist">
+    <AppLayout user={user} products={wishlistProducts} currentPath="/wishlist">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 bg-[#0A0A0A]">
         {/* Header */}
         <div className="mb-8">
           <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Wishlist' }]} />
-          <h1 className="font-display text-4xl sm:text-5xl text-[#F4F2EE] uppercase tracking-wider mt-3">
-            SAVED STATUES ({wishlistedFigures.length})
-          </h1>
+          <div className="flex items-center gap-3 mt-3">
+            <h1 className="font-display text-4xl sm:text-5xl text-[#F4F2EE] uppercase tracking-wider">
+              SAVED STATUES ({currentCount})
+            </h1>
+            {isLoading && <Loader2 className="w-5 h-5 text-[#E8A03A] animate-spin" />}
+          </div>
           <p className="text-base text-[#A09FA8] mt-1">
             Grail collectible figures and 3D sculpts you are eyeing for your showcase.
           </p>
         </div>
 
-        {wishlistedFigures.length > 0 ? (
+        {/* Loading Skeletons when figures are loading */}
+        {isLoading && displayedFigures.length === 0 && ids.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-            {wishlistedFigures.map((p) => (
+            {Array.from({ length: Math.max(ids.length, 2) }).map((_, idx) => (
+              <div
+                key={idx}
+                className="rounded-3xl bg-[#16161C] border border-[#2A2A34] p-4 flex flex-col justify-between animate-pulse min-h-[380px]"
+              >
+                <div className="aspect-[4/5] rounded-2xl bg-[#202028] mb-4" />
+                <div className="space-y-2">
+                  <div className="h-4 bg-[#202028] rounded w-3/4" />
+                  <div className="h-3 bg-[#202028] rounded w-1/2" />
+                </div>
+                <div className="h-10 bg-[#202028] rounded-xl mt-4" />
+              </div>
+            ))}
+          </div>
+        ) : displayedFigures.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
+            {displayedFigures.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>

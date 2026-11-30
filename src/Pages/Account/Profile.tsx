@@ -6,12 +6,13 @@ import { useUIStore } from '@/stores/ui'
 import { User } from '@/types'
 import { Camera, Check } from 'lucide-react'
 
-export const Profile: React.FC<{ user: User }> = ({
-  user = { id: 1, name: 'Collector Alim', email: 'collector@example.com', phone: '+91 98765 43210' },
+export const Profile: React.FC<{ user?: User | null }> = ({
+  user = null,
 }) => {
-  const [name, setName] = useState(user.name);
-  const [email, setEmail] = useState(user.email);
-  const [phone, setPhone] = useState(user.phone || '');
+  const safeUser: User = user || { id: 1, name: 'Collector', email: 'collector@example.com', phone: '+91 98765 43210' };
+  const [name, setName] = useState(safeUser.name);
+  const [email, setEmail] = useState(safeUser.email);
+  const [phone, setPhone] = useState(safeUser.phone || '');
   const [isSaved, setIsSaved] = useState(false);
   const { addToast } = useUIStore();
 
@@ -27,7 +28,7 @@ export const Profile: React.FC<{ user: User }> = ({
   };
 
   return (
-    <AccountLayout user={user} currentTab="profile">
+    <AccountLayout user={safeUser} currentTab="profile">
       <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-10 max-w-2xl space-y-8">
         <div>
           <h1 className="font-display text-3xl text-[#F4F2EE] uppercase tracking-wider">
@@ -51,7 +52,7 @@ export const Profile: React.FC<{ user: User }> = ({
           </div>
           <div>
             <h4 className="font-semibold text-sm text-[#F4F2EE]">{name}</h4>
-            <p className="text-xs text-[#8A8794]">Collector ID: #PKL-U0{user.id}</p>
+            <p className="text-xs text-[#8A8794]">Collector ID: #PKL-U0{safeUser.id}</p>
           </div>
         </div>
 
@@ -75,7 +76,7 @@ export const Profile: React.FC<{ user: User }> = ({
             label="Phone Number"
             type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))}
             placeholder="+91 98765 43210"
           />
 

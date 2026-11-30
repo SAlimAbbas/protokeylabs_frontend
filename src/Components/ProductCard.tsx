@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Heart, ShoppingBag, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Product } from '@/types'
@@ -31,10 +31,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     const list: string[] = [];
     if (product.images && product.images.length > 0) {
       product.images.forEach((img) => {
-        if (img.url) list.push(img.url);
+        if (img.url && !list.includes(img.url)) list.push(img.url);
       });
-    } else if (product.primary_image_url) {
-      list.push(product.primary_image_url);
+    }
+    if (product.primary_image_url && !list.includes(product.primary_image_url)) {
+      list.unshift(product.primary_image_url);
     }
     if (list.length === 0) {
       list.push('https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80');
@@ -48,7 +49,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
     const interval = setInterval(() => {
       setCurrentImgIndex((prev) => (prev + 1) % imageList.length);
-    }, isHovered ? 2500 : 4000);
+    }, isHovered ? 2500 : 4500);
 
     return () => clearInterval(interval);
   }, [imageList.length, isHovered]);
@@ -64,8 +65,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       name: product.name,
       slug: product.slug,
       image: currentImg,
-      price: product.price,
-      compare_price: product.compare_price,
+      price: Number(product.price),
+      compare_price: product.compare_price ? Number(product.compare_price) : null,
       qty: 1,
       stock_qty: product.stock_qty,
       series: product.series?.name || 'ProtoKeyLabs',
@@ -113,7 +114,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       aria-label={product.name}
     >
       {/* Figure Showcase Viewport (Borderless & Clean) */}
-      <div className="relative w-full aspect-[4/5] overflow-hidden flex items-center justify-center rounded-2xl bg-[#0E0E0E]/80 group-hover:bg-[#141414] transition-colors p-4">
+      <div className="relative w-full aspect-[4/5] overflow-hidden flex items-center justify-center rounded-2xl bg-[#0E0E0E]/90 group-hover:bg-[#141414] transition-colors p-4">
         {/* Subtle Goku / Anime Energy Aura on Hover */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(232,160,58,0.12)_0%,transparent_70%)] opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
@@ -126,17 +127,45 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.04 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.35 }}
             loading="lazy"
-            className="w-full h-full object-contain filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)] group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-full object-contain filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)] group-hover:scale-105 transition-transform duration-500 select-none"
           />
         </AnimatePresence>
+
+        {/* Multi-Image Prev/Next Interactive Arrows */}
+        {imageList.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentImgIndex((prev) => (prev - 1 + imageList.length) % imageList.length);
+              }}
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-[#0A0A0A]/80 backdrop-blur-md border border-[#2A2A2A] text-[#F4F2EE] hover:text-[#E8A03A] hover:border-[#E8A03A] opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center cursor-pointer shadow-lg hover:scale-110"
+              aria-label="Previous image"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentImgIndex((prev) => (prev + 1) % imageList.length);
+              }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-[#0A0A0A]/80 backdrop-blur-md border border-[#2A2A2A] text-[#F4F2EE] hover:text-[#E8A03A] hover:border-[#E8A03A] opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center cursor-pointer shadow-lg hover:scale-110"
+              aria-label="Next image"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </>
+        )}
 
         {/* Floating Wishlist Heart */}
         <button
           type="button"
           onClick={handleWishlistToggle}
-          className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-[#0A0A0A]/70 backdrop-blur-md flex items-center justify-center text-[#8A8794] hover:text-[#E8A03A] transition-all cursor-pointer"
+          className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-[#0A0A0A]/70 backdrop-blur-md flex items-center justify-center text-[#8A8794] hover:text-[#E8A03A] transition-all cursor-pointer shadow"
           aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
         >
           <Heart
@@ -196,7 +225,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          {/* Title in Saiyan Font (Not overly bold) */}
+          {/* Title in Saiyan Font */}
           <h3 className="font-display text-lg text-[#F4F2EE] group-hover:text-[#E8A03A] transition-colors leading-snug tracking-wider truncate">
             {product.name}
           </h3>
@@ -240,5 +269,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
       </div>
     </article>
+  );
+};
+
+export const ProductCardSkeleton: React.FC = () => {
+  return (
+    <div className="flex flex-col animate-pulse">
+      <div className="w-full aspect-[4/5] rounded-2xl bg-[#141418] border border-[#202028] mb-3" />
+      <div className="space-y-2">
+        <div className="h-3 bg-[#202028] rounded w-1/3" />
+        <div className="h-5 bg-[#202028] rounded w-3/4" />
+        <div className="flex items-center justify-between pt-1">
+          <div className="h-4 bg-[#202028] rounded w-1/4" />
+          <div className="h-7 bg-[#202028] rounded-xl w-16" />
+        </div>
+      </div>
+    </div>
   );
 };

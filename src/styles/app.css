@@ -2,11 +2,32 @@
 
 @font-face {
   font-family: 'Saiyan Sans';
-  src: url('https://fonts.cdnfonts.com/s/17235/Saiyan-Sans.woff') format('woff'),
-       url('https://fonts.cdnfonts.com/s/17235/Saiyan-Sans.ttf') format('truetype');
+  src: url('/fonts/Saiyan-Sans.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
+}
+
+@font-face {
+  font-family: 'Saiyan Sans';
+  src: url('/fonts/Saiyan-Sans Right Oblique.ttf') format('truetype');
+  font-weight: normal;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Saiyan Sans';
+  src: url('/fonts/Saiyan-Sans Left Oblique.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-display: 'Saiyan Sans', 'Orbitron', 'Bungee', Impact, sans-serif;
+  --font-saiyan: 'Saiyan Sans', 'Orbitron', 'Bungee', Impact, sans-serif;
+  --font-mono: 'Space Mono', 'JetBrains Mono', 'Fira Code', monospace;
 }
 
 @layer base {
@@ -37,8 +58,10 @@
 
     /* Fonts */
     --font-display:     'Saiyan Sans', 'Orbitron', 'Bungee', Impact, sans-serif;
+    --font-saiyan:      'Saiyan Sans', 'Orbitron', 'Bungee', Impact, sans-serif;
     --font-body:        'DM Sans', Inter, system-ui, sans-serif;
     --font-price:       'Space Mono', monospace;
+    --font-mono:        'Space Mono', 'JetBrains Mono', monospace;
   }
 
   body {
@@ -50,10 +73,15 @@
     overflow-x: hidden;
   }
 
-  h1, h2, h3, .font-display {
+  h1, h2, h3, .font-display, .font-saiyan {
     font-family: var(--font-display);
     letter-spacing: 0.05em;
     font-weight: 500;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
   }
 
   .font-price {

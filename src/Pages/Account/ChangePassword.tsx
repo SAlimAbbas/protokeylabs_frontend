@@ -6,9 +6,10 @@ import { useUIStore } from '@/stores/ui'
 import { User } from '@/types'
 import { Lock, Check } from 'lucide-react'
 
-export const ChangePassword: React.FC<{ user: User }> = ({
-  user = { id: 1, name: 'Collector Alim', email: 'collector@example.com' },
+export const ChangePassword: React.FC<{ user?: User | null }> = ({
+  user = null,
 }) => {
+  const safeUser: User = user || { id: 1, name: 'Collector', email: 'collector@example.com' };
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -32,7 +33,7 @@ export const ChangePassword: React.FC<{ user: User }> = ({
   };
 
   return (
-    <AccountLayout user={user} currentTab="password">
+    <AccountLayout user={safeUser} currentTab="password">
       <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-10 max-w-xl space-y-6">
         <div>
           <h1 className="font-display text-3xl text-[#F4F2EE] uppercase tracking-wider">

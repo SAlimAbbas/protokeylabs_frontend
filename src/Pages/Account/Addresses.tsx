@@ -10,13 +10,14 @@ import { MapPin, Plus, Trash2, Edit2, Check } from 'lucide-react'
 
 export interface AddressesPageProps {
   addresses?: Address[];
-  user: User;
+  user?: User | null;
 }
 
 export const AddressesPage: React.FC<AddressesPageProps> = ({
   addresses = [],
-  user = { id: 1, name: 'Collector Alim', email: 'collector@example.com' },
+  user = null,
 }) => {
+  const safeUser: User = user || { id: 1, name: 'Collector', email: 'collector@example.com' };
   const [addressList, setAddressList] = useState<Address[]>(
     addresses.length > 0
       ? addresses
@@ -24,7 +25,7 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
           {
             id: 1,
             label: 'Home',
-            name: user.name,
+            name: safeUser.name,
             phone: '+91 98765 43210',
             address_line1: '123 Collectors Ave',
             address_line2: 'Apt 4B',
@@ -39,7 +40,7 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
 
   const [modalOpen, setModalOpen] = useState(false);
   const [label, setLabel] = useState('Home');
-  const [name, setName] = useState(user.name);
+  const [name, setName] = useState(safeUser.name);
   const [phone, setPhone] = useState('+91 98765 43210');
   const [line1, setLine1] = useState('');
   const [line2, setLine2] = useState('');
@@ -93,7 +94,7 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
   };
 
   return (
-    <AccountLayout user={user} currentTab="addresses">
+    <AccountLayout user={safeUser} currentTab="addresses">
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -210,7 +211,7 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
               label="Phone Number"
               required
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))}
             />
 
             <Input
@@ -247,7 +248,7 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
                 label="Pincode"
                 required
                 value={pincode}
-                onChange={(e) => setPincode(e.target.value)}
+                onChange={(e) => setPincode(e.target.value.replace(/[^0-9A-Za-z\s\-]/g, ''))}
               />
               <Select
                 label="Country"

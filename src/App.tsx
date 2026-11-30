@@ -7,6 +7,7 @@ import { CheckoutIndex } from '@/Pages/Checkout/Index'
 import { CheckoutSuccess } from '@/Pages/Checkout/Success'
 import { Login } from '@/Pages/Auth/Login'
 import { Register } from '@/Pages/Auth/Register'
+import { AuthCallback } from '@/Pages/Auth/Callback'
 import { ForgotPassword } from '@/Pages/Auth/ForgotPassword'
 import { ResetPassword } from '@/Pages/Auth/ResetPassword'
 import { VerifyEmail } from '@/Pages/Auth/VerifyEmail'
@@ -218,6 +219,19 @@ export const App: React.FC = () => {
     return <Register />
   }
 
+  if (currentPath === '/auth/callback' || currentPath.startsWith('/auth/callback')) {
+    return <AuthCallback onNavigate={navigate} />
+  }
+
+  if (currentPath === '/login/google' || currentPath === '/auth/google') {
+    window.location.href = 'http://localhost:8000/api/auth/google/redirect' + window.location.search
+    return (
+      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#E8A03A] font-mono text-sm">
+        Redirecting to Google Sign-In...
+      </div>
+    )
+  }
+
   if (currentPath === '/forgot-password') {
     return <ForgotPassword />
   }
@@ -226,8 +240,15 @@ export const App: React.FC = () => {
     return <ResetPassword />
   }
 
-  if (currentPath === '/email/verify') {
-    return <VerifyEmail />
+  if (currentPath === '/logout') {
+    useAuthStore.getState().logoutCustomer().then(() => {
+      window.location.href = '/'
+    })
+    return (
+      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#E8A03A] font-mono text-sm">
+        Signing out from studio account...
+      </div>
+    )
   }
 
   // Customer Account Area

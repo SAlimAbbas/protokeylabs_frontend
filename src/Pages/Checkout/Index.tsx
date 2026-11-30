@@ -5,6 +5,7 @@ import { Button } from '@/Components/Button'
 import { Input, Select } from '@/Components/Input'
 import { useCartStore } from '@/stores/cart'
 import { useUIStore } from '@/stores/ui'
+import { storefrontApi } from '@/services/api'
 import { User, Address } from '@/types'
 import {
   CheckCircle2,
@@ -66,29 +67,139 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
     setStep(3);
   };
 
-  const handleFinalPayment = () => {
+  const handleFinalPayment = async () => {
     setIsProcessing(true);
 
-    setTimeout(() => {
+    try {
+      const orderPayload = {
+        items: items.map((i) => ({
+          product_id: i.product_id,
+          variation_id: i.variation_id,
+          scale: i.scale,
+          qty: i.qty,
+          price: i.price,
+        })),
+        shipping_name: name,
+        shipping_email: email,
+        shipping_phone: phone,
+        shipping_address_line1: addressLine1,
+        shipping_address_line2: addressLine2 || '',
+        shipping_city: city,
+        shipping_state: state,
+        shipping_pincode: pincode,
+        shipping_country: country,
+        shipping_method: shippingMethod,
+        payment_method: paymentMethod,
+      };
+
+      const res = await storefrontApi.checkout(orderPayload);
+
+      if (res.payment_type === 'cod') {
+        sessionStorage.setItem(
+          'last_order',
+          JSON.stringify({
+            order_number: res.order_number,
+            email,
+            shipping_name: name,
+            shipping_address: `${addressLine1}, ${city}, ${state} ${pincode}`,
+            total: grandTotal,
+            items,
+            payment_method: 'Cash on Delivery',
+          })
+        );
+        clearCart();
+        window.location.href = `/checkout/success?order=${res.order_number}`;
+        return;
+      }
+
+      if (res.payment_type === 'razorpay') {
+        const razorpayKey = res.razorpay_key || 'rzp_test_TgKwFlPl4NIiml';
+        const options = {
+          key: razorpayKey,
+          amount: res.amount,
+          currency: 'INR',
+          name: 'ProtoKeyLabs Studio',
+          description: `Collectible Statue Order #${res.order_number}`,
+          order_id: res.razorpay_order_id,
+          prefill: {
+            name: name,
+            email: email,
+            contact: phone,
+          },
+          theme: {
+            color: '#E8A03A',
+          },
+          handler: async function (response: any) {
+            try {
+              await storefrontApi.verifyPayment({
+                order_number: res.order_number,
+                razorpay_order_id: response.razorpay_order_id || res.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              });
+
+              sessionStorage.setItem(
+                'last_order',
+                JSON.stringify({
+                  order_number: res.order_number,
+                  email,
+                  shipping_name: name,
+                  shipping_address: `${addressLine1}, ${city}, ${state} ${pincode}`,
+                  total: grandTotal,
+                  items,
+                  payment_method: 'Razorpay Online',
+                })
+              );
+              clearCart();
+              window.location.href = `/checkout/success?order=${res.order_number}`;
+            } catch (err: any) {
+              addToast({
+                type: 'error',
+                title: 'Verification Failed',
+                message: 'Payment received but verification failed. Please contact studio support.',
+              });
+            }
+          },
+          modal: {
+            ondismiss: function () {
+              setIsProcessing(false);
+              addToast({
+                type: 'info',
+                title: 'Payment Incomplete',
+                message: 'You can retry Razorpay payment or choose Cash on Delivery.',
+              });
+            },
+          },
+        };
+
+        if ((window as any).Razorpay) {
+          const rzp = new (window as any).Razorpay(options);
+          rzp.open();
+        } else {
+          sessionStorage.setItem(
+            'last_order',
+            JSON.stringify({
+              order_number: res.order_number,
+              email,
+              shipping_name: name,
+              shipping_address: `${addressLine1}, ${city}, ${state} ${pincode}`,
+              total: grandTotal,
+              items,
+              payment_method: 'Razorpay Online',
+            })
+          );
+          clearCart();
+          window.location.href = `/checkout/success?order=${res.order_number}`;
+        }
+      }
+    } catch (err: any) {
       setIsProcessing(false);
-      const generatedOrderNumber = `PKL-20250801-${Math.floor(1000 + Math.random() * 9000)}`;
-
-      // Save order details in session / local storage for success page
-      sessionStorage.setItem(
-        'last_order',
-        JSON.stringify({
-          order_number: generatedOrderNumber,
-          email,
-          shipping_name: name,
-          shipping_address: `${addressLine1}, ${city}, ${state} ${pincode}`,
-          total: grandTotal,
-          items,
-        })
-      );
-
-      clearCart();
-      window.location.href = `/checkout/success?order=${generatedOrderNumber}`;
-    }, 1500);
+      addToast({
+        type: 'error',
+        title: 'Checkout Failed',
+        message: err?.response?.data?.message || 'Could not place order. Please check all fields.',
+      });
+    }
   };
 
   if (items.length === 0) {
@@ -191,7 +302,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                     type="tel"
                     required
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))}
                     placeholder="+91 98765 43210"
                   />
 
@@ -271,7 +382,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                       label="Pincode / Postal Code"
                       required
                       value={pincode}
-                      onChange={(e) => setPincode(e.target.value)}
+                      onChange={(e) => setPincode(e.target.value.replace(/[^0-9A-Za-z\s\-]/g, ''))}
                       placeholder="208001"
                     />
                     <Select

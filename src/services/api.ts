@@ -55,12 +55,36 @@ export const customerApi = {
   login: async (data: any) => (await apiClient.post('/auth/login', data)).data,
   logout: async () => (await apiClient.post('/auth/logout')).data,
   getMe: async () => (await apiClient.get('/auth/me')).data,
+  getGoogleAuthUrl: async (params?: { redirect?: string; session_cart?: string; session_wishlist?: string }) =>
+    (await apiClient.get('/auth/google/url', { params })).data,
+  loginWithGoogle: async (data: { credential?: string; is_demo?: boolean; session_cart?: any[]; session_wishlist?: any[] }) =>
+    (await apiClient.post('/auth/google', data)).data,
+  forgotPassword: async (data: { email: string }) =>
+    (await apiClient.post('/auth/forgot-password', data)).data,
+  resetPassword: async (data: { token: string; email: string; password: string; password_confirmation: string }) =>
+    (await apiClient.post('/auth/reset-password', data)).data,
+  // Cart
+  getCart: async () => (await apiClient.get('/account/cart')).data,
+  syncCart: async (items: any[]) => (await apiClient.post('/account/cart/sync', { items })).data,
+  addToCart: async (data: { product_id: number; qty?: number; scale?: string; variation_id?: number }) =>
+    (await apiClient.post('/account/cart/add', data)).data,
+  updateCartQty: async (productId: number, data: { qty: number; scale?: string }) =>
+    (await apiClient.put(`/account/cart/${productId}`, data)).data,
+  removeFromCart: async (productId: number, scale?: string) =>
+    (await apiClient.delete(`/account/cart/${productId}`, { params: { scale } })).data,
+  clearCart: async () => (await apiClient.delete('/account/cart')).data,
+  // Orders
   getOrders: async () => (await apiClient.get('/account/orders')).data,
   getOrder: async (orderNumber: string) => (await apiClient.get(`/account/orders/${orderNumber}`)).data,
   cancelOrder: async (orderNumber: string, reason?: string) =>
     (await apiClient.post(`/account/orders/${orderNumber}/cancel`, { reason })).data,
+  // Wishlist
   getWishlist: async () => (await apiClient.get('/account/wishlist')).data,
-  toggleWishlist: async (productId: number) => (await apiClient.post('/account/wishlist/toggle', { product_id: productId })).data,
+  toggleWishlist: async (productId: number) =>
+    (await apiClient.post('/account/wishlist/toggle', { product_id: productId })).data,
+  syncWishlist: async (productIds: number[]) =>
+    (await apiClient.post('/account/wishlist/sync', { product_ids: productIds })).data,
+  // Profile & Addresses
   updateProfile: async (data: any) => (await apiClient.put('/account/profile', data)).data,
   changePassword: async (data: any) => (await apiClient.put('/account/password', data)).data,
   getAddresses: async () => (await apiClient.get('/account/addresses')).data,

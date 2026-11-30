@@ -1,104 +1,58 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { AccountLayout } from '@/Layouts/AccountLayout'
 import { Badge } from '@/Components/Badge'
 import { Button } from '@/Components/Button'
-import { Package, ExternalLink, ArrowRight } from 'lucide-react'
+import { Package, ArrowRight, Loader2 } from 'lucide-react'
 import { Order, User } from '@/types'
+import { customerApi } from '@/services/api'
 
 export interface OrdersIndexProps {
   orders?: Order[];
-  user: User;
+  user?: User | null;
 }
 
 export const OrdersIndex: React.FC<OrdersIndexProps> = ({
-  orders = [],
-  user = { id: 1, name: 'Collector Alim', email: 'collector@example.com' },
+  orders: initialOrders = [],
+  user = null,
 }) => {
   const [filter, setFilter] = useState<string>('all');
+  const [ordersList, setOrdersList] = useState<Order[]>(initialOrders);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  const defaultOrders: Order[] = orders.length > 0 ? orders : [
-    {
-      id: 1,
-      order_number: 'PKL-20250810-0042',
-      status: 'shipped',
-      payment_status: 'paid',
-      payment_method: 'razorpay',
-      subtotal: 89.99,
-      discount_amount: 0,
-      shipping_charge: 0,
-      tax_amount: 0,
-      total: 89.99,
-      shipping_name: user.name,
-      shipping_phone: '+91 98765 43210',
-      shipping_address_line1: '123 Collectors Ave',
-      shipping_city: 'Kanpur',
-      shipping_state: 'UP',
-      shipping_pincode: '208001',
-      shipping_country: 'India',
-      shipping_method: 'standard',
-      tracking_number: 'TRACK-IND-9948271',
-      tracking_url: 'https://carrier.example.com/track/TRACK-IND-9948271',
-      shipping_carrier: 'Global Express Air',
-      created_at: '2025-08-10',
-      items: [
-        {
-          id: 1,
-          order_id: 1,
-          product_name: 'Tanjiro Kamado — Hinokami Kagura',
-          product_image:
-            'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80',
-          product_series: 'Demon Slayer',
-          price: 89.99,
-          qty: 1,
-          subtotal: 89.99,
-        },
-      ],
-    },
-    {
-      id: 2,
-      order_number: 'PKL-20250720-0019',
-      status: 'delivered',
-      payment_status: 'paid',
-      payment_method: 'razorpay',
-      subtotal: 79.99,
-      discount_amount: 10,
-      shipping_charge: 0,
-      tax_amount: 0,
-      total: 69.99,
-      shipping_name: user.name,
-      shipping_phone: '+91 98765 43210',
-      shipping_address_line1: '123 Collectors Ave',
-      shipping_city: 'Kanpur',
-      shipping_state: 'UP',
-      shipping_pincode: '208001',
-      shipping_country: 'India',
-      shipping_method: 'standard',
-      created_at: '2025-07-20',
-      items: [
-        {
-          id: 2,
-          order_id: 2,
-          product_name: 'Jett — Tailwind Operator',
-          product_image:
-            'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80',
-          product_series: 'Valorant',
-          price: 79.99,
-          qty: 1,
-          subtotal: 79.99,
-        },
-      ],
-    },
-  ];
+  useEffect(() => {
+    // Fetch live customer orders from API
+    customerApi
+      .getOrders()
+      .then((res) => {
+        if (res.orders) {
+          setOrdersList(res.orders.data || res.orders || []);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load orders:', err);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  const safeUser: User = user || {
+    id: 0,
+    name: 'Collector',
+    email: '',
+  };
 
   const filteredOrders =
-    filter === 'all' ? defaultOrders : defaultOrders.filter((o) => o.status === filter);
+    filter === 'all'
+      ? ordersList
+      : ordersList.filter((o) => o.status?.toLowerCase() === filter.toLowerCase());
 
   return (
-    <AccountLayout user={user} currentTab="orders">
+    <AccountLayout user={safeUser} currentTab="orders">
       <div className="space-y-6">
         <div>
           <h1 className="font-display text-4xl text-[#F4F2EE] uppercase tracking-wider">
-            MY ORDERS ({defaultOrders.length})
+            MY ORDERS ({ordersList.length})
           </h1>
           <p className="text-xs text-[#8A8794]">
             Track delivery progress and review completed statue orders.
@@ -129,7 +83,12 @@ export const OrdersIndex: React.FC<OrdersIndexProps> = ({
         </div>
 
         {/* Orders List */}
-        {filteredOrders.length > 0 ? (
+        {loading ? (
+          <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-3">
+            <Loader2 className="w-8 h-8 text-[#E8A03A] animate-spin" />
+            <span className="font-mono text-xs text-[#8A8794]">Loading your order records...</span>
+          </div>
+        ) : filteredOrders.length > 0 ? (
           <div className="space-y-4">
             {filteredOrders.map((order) => {
               const firstItem = order.items?.[0];
@@ -145,7 +104,7 @@ export const OrdersIndex: React.FC<OrdersIndexProps> = ({
                     {firstItem && (
                       <div className="w-16 h-20 bg-[#12121A] rounded-xl overflow-hidden shrink-0 border border-[#2A2A34] p-1 flex items-center justify-center">
                         <img
-                          src={firstItem.product_image}
+                          src={firstItem.product_image || 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80'}
                           alt={firstItem.product_name}
                           className="w-full h-full object-contain"
                         />
@@ -159,11 +118,11 @@ export const OrdersIndex: React.FC<OrdersIndexProps> = ({
                         <Badge variant="status" status={order.status} className="text-[10px]" />
                       </div>
                       <h4 className="font-semibold text-sm text-[#F4F2EE]">
-                        {firstItem?.product_name}
+                        {firstItem?.product_name || 'Anime Collectible Statue'}
                         {remainingCount > 0 && ` +${remainingCount} more`}
                       </h4>
                       <span className="text-xs text-[#8A8794] block mt-0.5">
-                        Placed on {order.created_at} · Payment: {order.payment_status.toUpperCase()}
+                        Placed on {new Date(order.created_at).toLocaleDateString()} · Payment: {(order.payment_status || 'PAID').toUpperCase()}
                       </span>
                     </div>
                   </div>

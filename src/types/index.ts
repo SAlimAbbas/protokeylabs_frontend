@@ -15,6 +15,7 @@ export interface Series {
   description?: string;
   cover_image?: string;
   accent_color: string;
+  products_count?: number;
 }
 
 export interface Category {
@@ -70,6 +71,7 @@ export interface Product {
   price: number;
   compare_price: number | null;
   sku?: string;
+  scale?: string;
   weight_kg?: number;
   height_cm?: number;
   material?: string;

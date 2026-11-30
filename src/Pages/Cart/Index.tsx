@@ -110,23 +110,23 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
               <AnimatePresence>
                 {items.map((item) => (
                   <motion.div
-                    key={item.product_id}
+                    key={`${item.product_id}-${item.scale || ''}`}
                     layout
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-                    className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 group hover:border-[#E8A03A]/40 transition-colors"
+                    className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 group hover:border-[#E8A03A]/40 transition-colors"
                   >
                     {/* Thumbnail & Info */}
-                    <div className="flex items-center gap-4 w-full sm:w-auto">
-                      <div className="w-20 h-24 sm:w-24 sm:h-28 bg-[#12121A] rounded-xl overflow-hidden shrink-0 border border-[#2A2A34] p-2 flex items-center justify-center">
+                    <div className="flex items-center gap-4 flex-1 min-w-0">
+                      <div className="w-16 h-20 sm:w-20 sm:h-24 bg-[#12121A] rounded-xl overflow-hidden shrink-0 border border-[#2A2A34] p-1.5 flex items-center justify-center">
                         <img
                           src={item.image}
                           alt={item.name}
                           className="w-full h-full object-contain"
                         />
                       </div>
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 pr-2">
                         <div className="flex items-center gap-2 mb-1">
                           <Badge variant="series" series={item.series} className="text-[10px]" />
                           {item.scale && (
@@ -145,14 +145,14 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                     </div>
 
                     {/* Stepper, Line Total, & Delete */}
-                    <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-[#2A2A34]">
+                    <div className="flex items-center justify-between md:justify-end gap-4 w-full md:w-auto shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-[#2A2A34]">
                       <QuantityStepper
                         qty={item.qty}
                         max={item.stock_qty}
                         onChange={(newQ) => updateQty(item.product_id, newQ, item.scale)}
                       />
 
-                      <span className="font-mono text-base font-bold text-[#E8A03A] min-w-[70px] text-right">
+                      <span className="font-mono text-base font-bold text-[#E8A03A] whitespace-nowrap text-right min-w-[75px]">
                         ${(item.price * item.qty).toFixed(2)}
                       </span>
 

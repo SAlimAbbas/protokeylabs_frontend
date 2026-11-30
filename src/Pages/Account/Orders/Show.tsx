@@ -18,13 +18,14 @@ import {
 
 export interface OrderShowProps {
   order?: Order;
-  user: User;
+  user?: User | null;
 }
 
 export const OrderShow: React.FC<OrderShowProps> = ({
   order,
-  user = { id: 1, name: 'Collector Alim', email: 'collector@example.com' },
+  user = null,
 }) => {
+  const safeUser: User = user || { id: 1, name: 'Collector', email: 'collector@example.com' };
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [isCancelled, setIsCancelled] = useState(order?.status === 'cancelled');
   const { addToast } = useUIStore();
@@ -40,7 +41,7 @@ export const OrderShow: React.FC<OrderShowProps> = ({
     shipping_charge: 0,
     tax_amount: 0,
     total: 89.99,
-    shipping_name: user.name,
+    shipping_name: safeUser.name,
     shipping_phone: '+91 98765 43210',
     shipping_address_line1: '123 Collectors Ave',
     shipping_city: 'Kanpur',
@@ -86,7 +87,7 @@ export const OrderShow: React.FC<OrderShowProps> = ({
   const isCancellable = ['pending', 'confirmed'].includes(currentOrder.status) && !isCancelled;
 
   return (
-    <AccountLayout user={user} currentTab="orders">
+    <AccountLayout user={safeUser} currentTab="orders">
       <div className="space-y-8">
         {/* Back Link */}
         <a

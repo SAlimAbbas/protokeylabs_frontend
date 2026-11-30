@@ -150,10 +150,10 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath = '/' }) => {
                 <DropdownMenu.Trigger asChild>
                   <button className="flex items-center gap-2 p-1 pl-2 rounded-xl bg-[#16161C] border border-[#2A2A34] hover:border-[#E8A03A] transition-colors cursor-pointer">
                     <div className="w-6 h-6 rounded-full bg-[#E8A03A] text-[#0E0E12] font-bold text-xs flex items-center justify-center">
-                      {user.name.charAt(0).toUpperCase()}
+                      {(user.name || 'Collector').charAt(0).toUpperCase()}
                     </div>
                     <span className="hidden sm:inline text-xs font-semibold text-[#F4F2EE] max-w-[90px] truncate">
-                      {user.name}
+                      {user.name || 'Account'}
                     </span>
                   </button>
                 </DropdownMenu.Trigger>
@@ -164,8 +164,8 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath = '/' }) => {
                     className="z-[120] min-w-[180px] bg-[#1E1E28] border border-[#2A2A34] rounded-xl p-1.5 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
                   >
                     <div className="px-3 py-2 border-b border-[#2A2A34] mb-1">
-                      <p className="text-xs font-semibold text-[#F4F2EE] truncate">{user.name}</p>
-                      <p className="text-[11px] text-[#8A8794] truncate">{user.email}</p>
+                      <p className="text-xs font-semibold text-[#F4F2EE] truncate">{user.name || 'Collector'}</p>
+                      <p className="text-[11px] text-[#8A8794] truncate">{user.email || ''}</p>
                     </div>
 
                     <DropdownMenu.Item asChild>
@@ -279,9 +279,27 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath = '/' }) => {
               {/* Bottom Drawer Actions */}
               <div className="pt-6 border-t border-[#2A2A34] flex flex-col gap-3">
                 {user ? (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[#F4F2EE]">{user.name}</span>
-                    <a href="/logout" className="text-xs text-[#FF7A7A]">Sign Out</a>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-[#2A2A34]">
+                      <span className="text-sm font-semibold text-[#F4F2EE] truncate">{user.name || 'Collector'}</span>
+                      <a href="/logout" className="text-xs text-[#FF7A7A] hover:underline">Sign Out</a>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href="/account/orders"
+                        onClick={closeMobileNav}
+                        className="flex-1 py-2 text-center rounded-xl bg-[#16161C] border border-[#2A2A34] text-xs font-semibold text-[#F4F2EE] hover:border-[#E8A03A] transition-colors"
+                      >
+                        My Orders
+                      </a>
+                      <a
+                        href="/account/profile"
+                        onClick={closeMobileNav}
+                        className="flex-1 py-2 text-center rounded-xl bg-[#16161C] border border-[#2A2A34] text-xs font-semibold text-[#F4F2EE] hover:border-[#E8A03A] transition-colors"
+                      >
+                        Profile
+                      </a>
+                    </div>
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">

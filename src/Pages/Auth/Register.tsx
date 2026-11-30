@@ -2,7 +2,9 @@ import React, { useState } from 'react'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/Components/Button'
 import { Input } from '@/Components/Input'
+import { GoogleLoginButton } from '@/Components/GoogleLoginButton'
 import { User, Mail, Lock, Phone, ArrowRight } from 'lucide-react'
+import { useAuthStore } from '@/stores/auth'
 
 export const Register: React.FC = () => {
   const [name, setName] = useState('');
@@ -12,16 +14,48 @@ export const Register: React.FC = () => {
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const { registerCustomer } = useAuthStore();
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!agreed) return;
-    setIsLoading(true);
+    if (!agreed) {
+      setError('Please agree to the Terms of Service & Privacy Policy.');
+      return;
+    }
+    if (password !== passwordConfirmation) {
+      setError('Passwords do not match.');
+      return;
+    }
 
-    setTimeout(() => {
+    if (phone.trim() && !/^[\d\s+\-()]{7,20}$/.test(phone.trim())) {
+      setError('Please enter a valid phone number with digits only (e.g. +91 98765 43210). Letters are not allowed.');
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+
+    try {
+      await registerCustomer({
+        name,
+        email,
+        phone: phone.trim() || undefined,
+        password,
+        password_confirmation: passwordConfirmation,
+      });
+      const urlParams = new URLSearchParams(window.location.search);
+      const redirectUrl = urlParams.get('redirect') || '/account/orders';
+      window.location.href = redirectUrl;
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.message ||
+          'Registration failed. Please verify your details.'
+      );
+    } finally {
       setIsLoading(false);
-      window.location.href = '/account/orders';
-    }, 800);
+    }
   };
 
   const getPasswordStrength = () => {
@@ -38,7 +72,7 @@ export const Register: React.FC = () => {
 
   return (
     <AppLayout currentPath="/register">
-      <div className="min-h-[85vh] flex items-center justify-center px-4 py-16">
+      <div className="min-h-[85vh] flex items-center justify-center px-4 py-16 bg-[#0A0A0A]">
         <div className="w-full max-w-md bg-[#16161C] border border-[#2A2A34] rounded-3xl p-8 sm:p-10 shadow-2xl space-y-6">
           <div className="text-center space-y-2">
             <h1 className="font-display text-4xl text-[#F4F2EE] uppercase tracking-wider">
@@ -48,6 +82,15 @@ export const Register: React.FC = () => {
               Create an account to track shipments and save custom wishlists.
             </p>
           </div>
+
+          {error && (
+            <div className="p-3.5 bg-[#C94040]/15 border border-[#C94040]/30 rounded-xl text-xs text-[#FF7A7A]">
+              {error}
+            </div>
+          )}
+
+          {/* Continue with Google */}
+          <GoogleLoginButton label="Sign up with Google" onError={(err) => setError(err)} />
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
@@ -73,7 +116,7 @@ export const Register: React.FC = () => {
               label="Phone (Optional, for SMS updates)"
               type="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))}
               placeholder="+91 98765 43210"
               leftIcon={<Phone className="w-4 h-4" />}
             />
@@ -151,17 +194,24 @@ export const Register: React.FC = () => {
               type="submit"
               variant="primary"
               size="lg"
-              className="w-full text-sm py-3.5 mt-2"
+              className="w-full text-sm py-3.5 mt-2 shadow-[0_0_20px_rgba(232,160,58,0.3)]"
               isLoading={isLoading}
             >
               Create Account <ArrowRight className="w-4 h-4" />
             </Button>
           </form>
 
-          <div className="text-center pt-2">
+          <div className="text-center pt-2 border-t border-[#2A2A34]/50">
             <p className="text-xs text-[#8A8794]">
               Already have an account?{' '}
-              <a href="/login" className="text-[#E8A03A] font-semibold hover:underline">
+              <a
+                href={
+                  window.location.search
+                    ? `/login${window.location.search}`
+                    : '/login'
+                }
+                className="text-[#E8A03A] font-semibold hover:underline"
+              >
                 Sign In
               </a>
             </p>
