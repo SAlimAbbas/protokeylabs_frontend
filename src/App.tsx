@@ -5,6 +5,7 @@ import { ShopShow } from '@/Pages/Shop/Show'
 import { CartIndex } from '@/Pages/Cart/Index'
 import { CheckoutIndex } from '@/Pages/Checkout/Index'
 import { CheckoutSuccess } from '@/Pages/Checkout/Success'
+import { GuestOrder } from '@/Pages/Checkout/GuestOrder'
 import { Login } from '@/Pages/Auth/Login'
 import { Register } from '@/Pages/Auth/Register'
 import { AuthCallback } from '@/Pages/Auth/Callback'
@@ -208,6 +209,10 @@ export const App: React.FC = () => {
 
   if (currentPath.startsWith('/checkout/success')) {
     return <CheckoutSuccess />
+  }
+
+  if (currentPath.startsWith('/orders/guest/')) {
+    return <GuestOrder />
   }
 
   if (currentPath === '/login') {

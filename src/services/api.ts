@@ -55,6 +55,8 @@ export const storefrontApi = {
     (await apiClient.post('/checkout/quote', data)).data,
   checkout: async (data: Record<string, unknown>) => (await apiClient.post('/checkout', data)).data,
   verifyPayment: async (data: Record<string, unknown>) => (await apiClient.post('/payment/verify', data)).data,
+  getGuestOrder: async (orderNumber: string, search = '') =>
+    (await apiClient.get(`/orders/guest/${encodeURIComponent(orderNumber)}${search}`)).data,
   submitCustomOrder: async (formData: FormData) =>
     (await apiClient.post('/custom-orders', formData, { headers: { 'Content-Type': 'multipart/form-data' } })).data,
   submitContact: async (data: Record<string, unknown>) => (await apiClient.post('/contact', data)).data,
@@ -113,8 +115,10 @@ export const adminApi = {
   login: async (data: Record<string, unknown>) => (await apiClient.post('/admin/auth/login', data)).data,
   verifyMfa: async (data: { mfa_token: string; code: string }) =>
     (await apiClient.post('/admin/auth/mfa/verify', data)).data,
-  mfaSetup: async () => (await apiClient.post('/admin/auth/mfa/setup')).data,
-  mfaEnable: async (code: string) => (await apiClient.post('/admin/auth/mfa/enable', { code })).data,
+  mfaSetup: async (data: { current_password: string; current_code?: string }) =>
+    (await apiClient.post('/admin/auth/mfa/setup', data)).data,
+  mfaEnable: async (data: { code: string; current_password: string }) =>
+    (await apiClient.post('/admin/auth/mfa/enable', data)).data,
   mfaDisable: async (data: { password: string; code: string }) =>
     (await apiClient.post('/admin/auth/mfa/disable', data)).data,
   getMe: async () => (await apiClient.get('/admin/auth/me')).data,

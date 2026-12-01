@@ -60,10 +60,22 @@ export const CheckoutSuccess: React.FC<CheckoutSuccessProps> = ({
     }
   }, [propOrderNumber, propCustomerEmail, user?.email]);
 
+  const getGuestFrontendPath = () => {
+    if (!guestOrderUrl || !resolvedOrderNumber) return '/account/orders';
+    try {
+      const parsed = new URL(guestOrderUrl, window.location.origin);
+      return `/orders/guest/${encodeURIComponent(resolvedOrderNumber)}${parsed.search}`;
+    } catch {
+      return '/account/orders';
+    }
+  };
+
   const statusTarget = resolvedOrderNumber
     ? user
-      ? `/account/orders/${resolvedOrderNumber}`
-      : guestOrderUrl || '/account/orders'
+      ? `/account/orders/${encodeURIComponent(resolvedOrderNumber)}`
+      : guestOrderUrl
+        ? getGuestFrontendPath()
+        : '/account/orders'
     : '/account/orders';
 
   return (

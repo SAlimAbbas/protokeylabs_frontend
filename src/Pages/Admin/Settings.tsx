@@ -52,6 +52,8 @@ export const AdminSettings: React.FC = () => {
   const [errMsg, setErrMsg] = useState("");
 
   const { admin, fetchAdmin } = useAuthStore();
+  const [mfaSetupPassword, setMfaSetupPassword] = useState("");
+  const [mfaSetupCurrentCode, setMfaSetupCurrentCode] = useState("");
   const [mfaSetupData, setMfaSetupData] = useState<{ secret: string; otpauth_uri: string } | null>(null);
   const [mfaVerifyCode, setMfaVerifyCode] = useState("");
   const [mfaRecoveryCodes, setMfaRecoveryCodes] = useState<string[]>([]);
@@ -68,28 +70,39 @@ export const AdminSettings: React.FC = () => {
       .catch(() => setErrMsg("Failed to load settings."));
   }, []);
 
-  const handleStartMfaSetup = async () => {
+  const handleStartMfaSetup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaSetupPassword) return;
     setErrMsg("");
     setMfaWorking(true);
     try {
-      const res = await adminApi.mfaSetup();
+      const res = await adminApi.mfaSetup({
+        current_password: mfaSetupPassword,
+        ...(admin?.mfa_enabled ? { current_code: mfaSetupCurrentCode.trim() } : {}),
+      });
       setMfaSetupData({ secret: res.secret, otpauth_uri: res.otpauth_uri });
-    } catch {
-      setErrMsg("Could not initialize MFA setup.");
+    } catch (err: any) {
+      setErrMsg(err?.response?.data?.message || "Could not initialize MFA setup.");
     } finally {
       setMfaWorking(false);
     }
   };
 
-  const handleEnableMfa = async () => {
-    if (!mfaVerifyCode.trim()) return;
+  const handleEnableMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaVerifyCode.trim() || !mfaSetupPassword) return;
     setErrMsg("");
     setMfaWorking(true);
     try {
-      const res = await adminApi.mfaEnable(mfaVerifyCode.trim());
+      const res = await adminApi.mfaEnable({
+        code: mfaVerifyCode.trim(),
+        current_password: mfaSetupPassword,
+      });
       setMfaRecoveryCodes(res.recovery_codes || []);
       setMfaSetupData(null);
       setMfaVerifyCode("");
+      setMfaSetupPassword("");
+      setMfaSetupCurrentCode("");
       await fetchAdmin();
       setMsg("Authenticator MFA enabled! Save your recovery codes securely.");
     } catch (err: any) {
@@ -99,14 +112,17 @@ export const AdminSettings: React.FC = () => {
     }
   };
 
-  const handleDisableMfa = async () => {
+  const handleDisableMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaDisablePassword || !mfaDisableCode.trim()) return;
     setErrMsg("");
     setMfaWorking(true);
     try {
-      await adminApi.mfaDisable({ password: mfaDisablePassword, code: mfaDisableCode });
+      await adminApi.mfaDisable({ password: mfaDisablePassword, code: mfaDisableCode.trim() });
       setMfaDisablePassword("");
       setMfaDisableCode("");
       setMfaRecoveryCodes([]);
+      setMfaSetupData(null);
       await fetchAdmin();
       setMsg("Authenticator MFA disabled.");
     } catch (err: any) {
@@ -180,6 +196,7 @@ export const AdminSettings: React.FC = () => {
         ))}
       </div>
 
+      {activeTab !== "security" ? (
       <form
         onSubmit={handleSave}
         className="bg-[#16161C] border border-[#2A2A35] rounded-2xl p-6 space-y-4 text-xs"
@@ -340,111 +357,6 @@ export const AdminSettings: React.FC = () => {
           </div>
         )}
 
-        {activeTab === "security" && (
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-[#121218] border border-[#2A2A35] space-y-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-semibold text-white">Administrator TOTP Two-Factor Authentication</h3>
-                  <p className="text-[11px] text-[#8A8A9A] mt-0.5">
-                    Protect admin sign-in with an authenticator app (RFC 6238 6-digit codes) and single-use recovery codes.
-                  </p>
-                </div>
-                <span
-                  className={`px-2.5 py-1 rounded-full font-mono text-[10px] uppercase font-bold ${
-                    admin?.mfa_enabled
-                      ? "bg-[#4CAF7D]/15 text-[#4CAF7D]"
-                      : "bg-[#E8A03A]/15 text-[#E8A03A]"
-                  }`}
-                >
-                  {admin?.mfa_enabled ? "Enabled" : "Not Enabled"}
-                </span>
-              </div>
-            </div>
-
-            {mfaRecoveryCodes.length > 0 && (
-              <div className="p-4 rounded-xl bg-[#E8A03A]/10 border border-[#E8A03A]/40 space-y-2">
-                <p className="font-mono text-[#E8A03A] font-bold uppercase">
-                  One-Time Recovery Codes (Store Safely Now)
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs text-white">
-                  {mfaRecoveryCodes.map((code) => (
-                    <div key={code} className="bg-[#0E0E12] px-2.5 py-1.5 rounded border border-[#2A2A35] text-center">
-                      {code}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {!admin?.mfa_enabled ? (
-              !mfaSetupData ? (
-                <button
-                  type="button"
-                  disabled={mfaWorking}
-                  onClick={handleStartMfaSetup}
-                  className="px-4 py-2.5 rounded-xl bg-[#E8A03A] text-[#0E0E12] font-semibold cursor-pointer"
-                >
-                  {mfaWorking ? "Generating Secret..." : "Set Up Authenticator App"}
-                </button>
-              ) : (
-                <div className="p-4 rounded-xl bg-[#1E1E26] border border-[#2A2A35] space-y-3">
-                  <p className="text-white font-semibold">1. Add this setup key to your authenticator app:</p>
-                  <div className="p-3 rounded-lg bg-[#0E0E12] border border-[#2A2A35] font-mono text-[#E8A03A] break-all select-all">
-                    {mfaSetupData.secret}
-                  </div>
-                  <p className="text-[11px] text-[#8A8A9A] break-all">URI: {mfaSetupData.otpauth_uri}</p>
-                  <p className="text-white font-semibold pt-2">2. Enter the 6-digit code to activate:</p>
-                  <div className="flex gap-2 max-w-xs">
-                    <input
-                      type="text"
-                      value={mfaVerifyCode}
-                      onChange={(e) => setMfaVerifyCode(e.target.value)}
-                      placeholder="123456"
-                      className="flex-1 bg-[#0E0E12] border border-[#2A2A35] rounded-xl px-3 py-2 text-white font-mono"
-                    />
-                    <button
-                      type="button"
-                      disabled={mfaWorking}
-                      onClick={handleEnableMfa}
-                      className="px-4 py-2 rounded-xl bg-[#4CAF7D] text-[#0E0E12] font-semibold cursor-pointer"
-                    >
-                      Verify & Enable
-                    </button>
-                  </div>
-                </div>
-              )
-            ) : (
-              <div className="p-4 rounded-xl bg-[#1E1E26] border border-[#2A2A35] space-y-3 max-w-md">
-                <p className="text-white font-semibold">Disable MFA (requires password + valid TOTP or recovery code)</p>
-                <input
-                  type="password"
-                  value={mfaDisablePassword}
-                  onChange={(e) => setMfaDisablePassword(e.target.value)}
-                  placeholder="Current administrator password"
-                  className="w-full bg-[#0E0E12] border border-[#2A2A35] rounded-xl px-3 py-2 text-white"
-                />
-                <input
-                  type="text"
-                  value={mfaDisableCode}
-                  onChange={(e) => setMfaDisableCode(e.target.value)}
-                  placeholder="6-digit code or recovery code"
-                  className="w-full bg-[#0E0E12] border border-[#2A2A35] rounded-xl px-3 py-2 text-white font-mono"
-                />
-                <button
-                  type="button"
-                  disabled={mfaWorking}
-                  onClick={handleDisableMfa}
-                  className="px-4 py-2 rounded-xl bg-[#C94040] text-white font-semibold cursor-pointer"
-                >
-                  Disable MFA
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab !== "security" && (
           <div className="pt-4 border-t border-[#2A2A35] flex justify-end">
             <button
               type="submit"
@@ -455,8 +367,149 @@ export const AdminSettings: React.FC = () => {
               <span>{saving ? "Saving..." : "Save Settings"}</span>
             </button>
           </div>
-        )}
       </form>
+      ) : (
+        <div className="bg-[#16161C] border border-[#2A2A35] rounded-2xl p-6 space-y-5 text-xs">
+          <div className="p-4 rounded-xl bg-[#121218] border border-[#2A2A35] space-y-2">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-white">Administrator TOTP Two-Factor Authentication</h3>
+                <p className="text-[11px] text-[#8A8A9A] mt-0.5">
+                  Protect admin sign-in with an authenticator app (RFC 6238 6-digit codes) and single-use recovery codes.
+                </p>
+              </div>
+              <span
+                className={`px-2.5 py-1 rounded-full font-mono text-[10px] uppercase font-bold ${
+                  admin?.mfa_enabled
+                    ? "bg-[#4CAF7D]/15 text-[#4CAF7D]"
+                    : "bg-[#E8A03A]/15 text-[#E8A03A]"
+                }`}
+              >
+                {admin?.mfa_enabled ? "Enabled" : "Not Enabled"}
+              </span>
+            </div>
+          </div>
+
+          {mfaRecoveryCodes.length > 0 && (
+            <div className="p-4 rounded-xl bg-[#E8A03A]/10 border border-[#E8A03A]/40 space-y-2">
+              <p className="font-mono text-[#E8A03A] font-bold uppercase">
+                One-Time Recovery Codes (Store Safely Now)
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs text-white">
+                {mfaRecoveryCodes.map((code) => (
+                  <div key={code} className="bg-[#0E0E12] px-2.5 py-1.5 rounded border border-[#2A2A35] text-center">
+                    {code}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!mfaSetupData ? (
+            <form onSubmit={handleStartMfaSetup} className="p-4 rounded-xl bg-[#1E1E26] border border-[#2A2A35] space-y-3 max-w-md">
+              <p className="text-white font-semibold">
+                {admin?.mfa_enabled
+                  ? "Replace Authenticator Key (requires current password + existing MFA/recovery code)"
+                  : "Set Up Authenticator App (requires current password)"}
+              </p>
+              <input
+                type="password"
+                required
+                value={mfaSetupPassword}
+                onChange={(e) => setMfaSetupPassword(e.target.value)}
+                placeholder="Current administrator password"
+                className="w-full bg-[#0E0E12] border border-[#2A2A35] rounded-xl px-3 py-2 text-white"
+              />
+              {admin?.mfa_enabled && (
+                <input
+                  type="text"
+                  required
+                  value={mfaSetupCurrentCode}
+                  onChange={(e) => setMfaSetupCurrentCode(e.target.value)}
+                  placeholder="Current 6-digit MFA code or recovery code"
+                  className="w-full bg-[#0E0E12] border border-[#2A2A35] rounded-xl px-3 py-2 text-white font-mono"
+                />
+              )}
+              <button
+                type="submit"
+                disabled={mfaWorking}
+                className="px-4 py-2.5 rounded-xl bg-[#E8A03A] text-[#0E0E12] font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {mfaWorking
+                  ? "Verifying..."
+                  : admin?.mfa_enabled
+                    ? "Replace Authenticator Key"
+                    : "Set Up Authenticator App"}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleEnableMfa} className="p-4 rounded-xl bg-[#1E1E26] border border-[#2A2A35] space-y-3">
+              <p className="text-white font-semibold">1. Add this setup key to your authenticator app:</p>
+              <div className="p-3 rounded-lg bg-[#0E0E12] border border-[#2A2A35] font-mono text-[#E8A03A] break-all select-all">
+                {mfaSetupData.secret}
+              </div>
+              <p className="text-[11px] text-[#8A8A9A] break-all">URI: {mfaSetupData.otpauth_uri}</p>
+              <p className="text-white font-semibold pt-2">2. Enter the 6-digit code to activate:</p>
+              <div className="flex gap-2 max-w-xs">
+                <input
+                  type="text"
+                  required
+                  value={mfaVerifyCode}
+                  onChange={(e) => setMfaVerifyCode(e.target.value)}
+                  placeholder="123456"
+                  className="flex-1 bg-[#0E0E12] border border-[#2A2A35] rounded-xl px-3 py-2 text-white font-mono"
+                />
+                <button
+                  type="submit"
+                  disabled={mfaWorking}
+                  className="px-4 py-2 rounded-xl bg-[#4CAF7D] text-[#0E0E12] font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Verify & Enable
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setMfaSetupData(null);
+                  setMfaVerifyCode("");
+                }}
+                className="text-[11px] font-mono text-[#8A8A9A] hover:text-white cursor-pointer"
+              >
+                Cancel MFA Setup
+              </button>
+            </form>
+          )}
+
+          {admin?.mfa_enabled && (
+            <form onSubmit={handleDisableMfa} className="p-4 rounded-xl bg-[#1E1E26] border border-[#2A2A35] space-y-3 max-w-md">
+              <p className="text-white font-semibold">Disable MFA (requires password + valid TOTP or recovery code)</p>
+              <input
+                type="password"
+                required
+                value={mfaDisablePassword}
+                onChange={(e) => setMfaDisablePassword(e.target.value)}
+                placeholder="Current administrator password"
+                className="w-full bg-[#0E0E12] border border-[#2A2A35] rounded-xl px-3 py-2 text-white"
+              />
+              <input
+                type="text"
+                required
+                value={mfaDisableCode}
+                onChange={(e) => setMfaDisableCode(e.target.value)}
+                placeholder="6-digit code or recovery code"
+                className="w-full bg-[#0E0E12] border border-[#2A2A35] rounded-xl px-3 py-2 text-white font-mono"
+              />
+              <button
+                type="submit"
+                disabled={mfaWorking}
+                className="px-4 py-2 rounded-xl bg-[#C94040] text-white font-semibold cursor-pointer disabled:opacity-50"
+              >
+                Disable MFA
+              </button>
+            </form>
+          )}
+        </div>
+      )}
     </div>
   );
 };
