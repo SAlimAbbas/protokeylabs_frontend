@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { adminApi, storefrontApi } from '@/services/api'
 import { AdminPagination, PaginationMeta } from '@/Components/AdminPagination'
+import { FALLBACK_IMAGE } from '@/lib/images'
 import { ProductVariation, ProductImage } from '@/types'
 
 export const AdminProducts: React.FC = () => {
@@ -478,7 +479,7 @@ export const AdminProducts: React.FC = () => {
                   const pImg =
                     p.primary_image?.url ||
                     p.images?.[0]?.url ||
-                    'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=200&auto=format&fit=crop&q=80'
+                    FALLBACK_IMAGE
                   const varCount = p.variations?.length || 0
                   const hasVideo = p.images?.some((img: any) => img.media_type === 'video' || img.url?.endsWith('.mp4'))
 

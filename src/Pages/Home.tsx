@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { AppLayout } from "@/Layouts/AppLayout";
+import { FALLBACK_IMAGE } from "@/lib/images";
 import { Product, Series, Review, User } from "@/types";
 import {
   Sparkles,
@@ -267,22 +269,22 @@ export const Home: React.FC<HomeProps> = ({
     }
   }, [initialSeries]);
 
-  // Load live home products & series from API if not loaded or empty
+  const { data: homeQueryData } = useQuery({
+    queryKey: ["home"],
+    queryFn: () => storefrontApi.getHome(),
+  });
+
+  // Sync state when query data arrives
   useEffect(() => {
-    storefrontApi
-      .getHome()
-      .then((res) => {
-        if (res.success) {
-          if (res.featuredProducts && res.featuredProducts.length > 0) {
-            setProductsList(res.featuredProducts);
-          }
-          if (res.seriesList && res.seriesList.length > 0) {
-            setSeriesList(res.seriesList);
-          }
-        }
-      })
-      .catch((err) => console.error("Failed to refresh home data:", err));
-  }, []);
+    if (homeQueryData?.success) {
+      if (homeQueryData.featuredProducts && homeQueryData.featuredProducts.length > 0) {
+        setProductsList(homeQueryData.featuredProducts);
+      }
+      if (homeQueryData.seriesList && homeQueryData.seriesList.length > 0) {
+        setSeriesList(homeQueryData.seriesList);
+      }
+    }
+  }, [homeQueryData]);
 
   // Up to 5 figures for the dynamic Hero auto-scroll carousel
   const heroProducts: Product[] = useMemo(() => {
@@ -389,7 +391,7 @@ export const Home: React.FC<HomeProps> = ({
   const heroImgUrl =
     activeHero?.primary_image_url ||
     activeHero?.images?.[0]?.url ||
-    "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800&auto=format&fit=crop&q=80";
+    FALLBACK_IMAGE;
 
   // Dynamic Character Portals partitioned into pages of 4
   const themeColors = [
@@ -401,11 +403,10 @@ export const Home: React.FC<HomeProps> = ({
     "#FF9800",
   ];
   const heroCardThemes = [
-    { bg: "#D32F2F", watermark: "STAR WARS", rate: 80, meter: "#FF5252" },
-    { bg: "#E8A03A", watermark: "SUPER SAIYAN", rate: 95, meter: "#FFA726" },
-    { bg: "#1565C0", watermark: "NARUTO SAGE", rate: 88, meter: "#42A5F5" },
-    { bg: "#6A1B9A", watermark: "JUJUTSU REALM", rate: 92, meter: "#AB47BC" },
-    { bg: "#C62828", watermark: "ONE PIECE", rate: 85, meter: "#EF5350" },
+    { bg: "#D32F2F", watermark: "PROTOKEYLABS" },
+    { bg: "#E8A03A", watermark: "STUDIO EDITION" },
+    { bg: "#1565C0", watermark: "LIMITED RUN" },
+    { bg: "#C62828", watermark: "8K RESIN" },
   ];
   const currentTheme = heroCardThemes[currentHeroIndex % heroCardThemes.length];
 
@@ -517,67 +518,26 @@ export const Home: React.FC<HomeProps> = ({
                       )}
                     </div>
 
-                    {/* Scale Selector + Circular Durability Rate Meter */}
-                    <div className="flex items-center justify-between gap-3 sm:gap-4 py-4 border-y border-[#1E2638]">
-                      {/* Scale Selector */}
-                      <div>
-                        <span className="text-[10px] font-mono tracking-widest uppercase text-[#8A8794] block mb-2">
-                          HELMET / STATUE SCALE
-                        </span>
-                        <div className="flex items-center gap-1.5 sm:gap-2">
-                          {["1/6", "1/4", "1/8", "1/1"].map((scale) => (
-                            <button
-                              key={scale}
-                              type="button"
-                              onClick={() => setSelectedHeroScale(scale)}
-                              className={`w-8 h-8 rounded-full text-[11px] font-mono transition-all flex items-center justify-center cursor-pointer ${
-                                selectedHeroScale === scale
-                                  ? "border-2 border-white text-white font-bold bg-white/10 shadow-[0_0_10px_rgba(255,255,255,0.3)]"
-                                  : "text-[#8A8794] hover:text-white border border-transparent"
-                              }`}
-                            >
-                              {scale}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Divider */}
-                      <div className="w-[1px] h-12 bg-[#1E2638] shrink-0" />
-
-                      {/* Durability Rate Circular Gauge */}
-                      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                        <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
-                          <svg className="w-12 h-12 -rotate-90" viewBox="0 0 36 36">
-                            <path
-                              className="text-[#1E2638]"
-                              strokeWidth="3.2"
-                              stroke="currentColor"
-                              fill="none"
-                              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                            />
-                            <path
-                              stroke={currentTheme.meter}
-                              strokeDasharray="100, 100"
-                              strokeDashoffset={100 - currentTheme.rate}
-                              strokeWidth="3.2"
-                              strokeLinecap="round"
-                              fill="none"
-                              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                            />
-                          </svg>
-                          <span className="absolute text-xs font-mono font-bold text-white">
-                            {currentTheme.rate}%
-                          </span>
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-[10px] font-mono tracking-widest uppercase text-[#8A8794] whitespace-nowrap">
-                            DURABILITY RATE
-                          </span>
-                          <span className="text-[10px] text-[#4CAF7D] font-mono whitespace-nowrap">
-                            RESIN UV CURED
-                          </span>
-                        </div>
+                    {/* Scale Selector */}
+                    <div className="py-4 border-y border-[#1E2638]">
+                      <span className="text-[10px] font-mono tracking-widest uppercase text-[#8A8794] block mb-2">
+                        STATUE SCALE
+                      </span>
+                      <div className="flex items-center gap-1.5 sm:gap-2">
+                        {["1/6", "1/4", "1/8", "1/1"].map((scale) => (
+                          <button
+                            key={scale}
+                            type="button"
+                            onClick={() => setSelectedHeroScale(scale)}
+                            className={`w-8 h-8 rounded-full text-[11px] font-mono transition-all flex items-center justify-center cursor-pointer ${
+                              selectedHeroScale === scale
+                                ? "border-2 border-white text-white font-bold bg-white/10 shadow-[0_0_10px_rgba(255,255,255,0.3)]"
+                                : "text-[#8A8794] hover:text-white border border-transparent"
+                            }`}
+                          >
+                            {scale}
+                          </button>
+                        ))}
                       </div>
                     </div>
 
@@ -589,7 +549,6 @@ export const Home: React.FC<HomeProps> = ({
                         className="px-8 py-3.5 rounded-full font-mono font-bold text-xs tracking-wider uppercase text-white transition-all cursor-pointer flex items-center gap-2 hover:scale-[1.03] active:scale-[0.98]"
                         style={{
                           backgroundColor: currentTheme.bg,
-                          boxShadow: `0 8px 25px ${currentTheme.meter}55`,
                         }}
                       >
                         <span>ADD TO CART</span>
@@ -651,26 +610,6 @@ export const Home: React.FC<HomeProps> = ({
       {/* SECTION: TOP COLLECTIBLE STATUES (WITH MANGA GOLD & CLOUD UI)             */}
       {/* ========================================================================= */}
       <section className="relative bg-[#FF9800] text-[#0A0A0A] pt-12 overflow-hidden">
-        {/* Top Monochrome Brand Partners Strip */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 border-b border-[#E65100]/20">
-          <div className="flex items-center justify-between gap-6 opacity-85 overflow-x-auto pb-2 scrollbar-none">
-            <span className="font-display text-2xl tracking-widest uppercase font-bold text-white shrink-0">
-              TOEI ANIMATION
-            </span>
-            <span className="font-display text-2xl tracking-widest uppercase font-bold text-white shrink-0">
-              BANDAI NAMCO
-            </span>
-            <span className="font-display text-2xl tracking-widest uppercase font-bold text-white shrink-0">
-              SHUEISHA
-            </span>
-            <span className="font-display text-2xl tracking-widest uppercase font-bold text-white shrink-0">
-              GOOD SMILE
-            </span>
-            <span className="font-display text-2xl tracking-widest uppercase font-bold text-white shrink-0">
-              PROTOKEYLABS
-            </span>
-          </div>
-        </div>
 
         {/* Section Header & Slide-Controlled Franchise Category Tabs */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-8">

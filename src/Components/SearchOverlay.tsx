@@ -7,6 +7,7 @@ import { useWishlistStore } from '@/stores/wishlist'
 import { Badge } from '@/Components/Badge'
 import { Product, Series } from '@/types'
 import { storefrontApi } from '@/services/api'
+import { FALLBACK_IMAGE } from '@/lib/images'
 
 export interface SearchOverlayProps {
   products?: Product[];
@@ -242,7 +243,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
                       const img =
                         product.primary_image_url ||
                         product.images?.[0]?.url ||
-                        'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80';
+                        FALLBACK_IMAGE;
 
                       return (
                         <div
@@ -400,7 +401,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
                         const img =
                           p.primary_image_url ||
                           p.images?.[0]?.url ||
-                          'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80';
+                          FALLBACK_IMAGE;
                         return (
                           <div
                             key={p.id}

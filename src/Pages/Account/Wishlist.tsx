@@ -52,7 +52,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
       // If we have local ids stored in wishlist
       if (ids.length > 0) {
         try {
-          const res = await storefrontApi.getProducts({ ids: ids.join(','), per_page: 50 });
+          const res = await storefrontApi.getProducts({ ids: ids.join(','), per_page: 48 });
           if (isMounted && res.success) {
             const list = res.products?.data || res.products || [];
             setWishlistProducts(list.filter((p: Product) => ids.includes(p.id)));

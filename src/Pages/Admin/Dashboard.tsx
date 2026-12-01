@@ -14,6 +14,7 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { adminApi } from '@/services/api'
+import { FALLBACK_IMAGE } from '@/lib/images'
 
 interface DashboardProps {
   onNavigate: (path: string) => void
@@ -245,7 +246,7 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img
-                        src={p.primary_image?.url || 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=200'}
+                        src={p.primary_image?.url || FALLBACK_IMAGE}
                         alt={p.name}
                         className="w-10 h-10 rounded-lg object-cover bg-[#0E0E12]"
                       />

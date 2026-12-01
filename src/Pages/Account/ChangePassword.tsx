@@ -1,35 +1,71 @@
 import React, { useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { AccountLayout } from '@/Layouts/AccountLayout'
 import { Button } from '@/Components/Button'
 import { Input } from '@/Components/Input'
+import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
+import { customerApi } from '@/services/api'
 import { User } from '@/types'
 import { Lock, Check } from 'lucide-react'
 
-export const ChangePassword: React.FC<{ user?: User | null }> = ({
-  user = null,
-}) => {
-  const safeUser: User = user || { id: 1, name: 'Collector', email: 'collector@example.com' };
+export const ChangePassword: React.FC<{ user?: User | null }> = ({ user: propUser = null }) => {
+  const storeUser = useAuthStore((s) => s.user);
+  const customerAuthStatus = useAuthStore((s) => s.customerAuthStatus);
+  const activeUser = propUser || storeUser;
+
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUpdated, setIsUpdated] = useState(false);
   const { addToast } = useUIStore();
 
-  const handleUpdate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newPassword !== confirmPassword) return;
+  if (customerAuthStatus === 'unauthenticated' && !activeUser) {
+    return <Navigate to="/login" replace />;
+  }
 
-    setIsUpdated(true);
-    addToast({
-      type: 'success',
-      title: 'Password Updated',
-      message: 'Your account password has been updated securely.',
-    });
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setTimeout(() => setIsUpdated(false), 2500);
+  const safeUser: User = activeUser || { id: 0, name: 'Collector', email: '' };
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      addToast({
+        type: 'error',
+        title: 'Password Mismatch',
+        message: 'New password and confirmation do not match.',
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await customerApi.changePassword({
+        current_password: currentPassword,
+        password: newPassword,
+        password_confirmation: confirmPassword,
+      });
+
+      setIsUpdated(true);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      addToast({
+        type: 'success',
+        title: 'Password Updated',
+        message: res.message || 'Your account password has been updated securely.',
+      });
+      setTimeout(() => setIsUpdated(false), 2500);
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      addToast({
+        type: 'error',
+        title: 'Update Failed',
+        message: apiMsg || 'Unable to change password. Verify your current password.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -40,7 +76,7 @@ export const ChangePassword: React.FC<{ user?: User | null }> = ({
             SECURITY & PASSWORD
           </h1>
           <p className="text-xs text-[#8A8794]">
-            Ensure your account is using a secure and uncompromised password.
+            Ensure your account is using a secure password of at least 8 characters.
           </p>
         </div>
 
@@ -51,7 +87,7 @@ export const ChangePassword: React.FC<{ user?: User | null }> = ({
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder="••••••••"
+            placeholder="Enter current password"
             leftIcon={<Lock className="w-4 h-4" />}
           />
 
@@ -59,9 +95,10 @@ export const ChangePassword: React.FC<{ user?: User | null }> = ({
             label="New Password (min 8 chars)"
             type="password"
             required
+            minLength={8}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="••••••••"
+            placeholder="Enter new password"
             leftIcon={<Lock className="w-4 h-4" />}
           />
 
@@ -69,17 +106,18 @@ export const ChangePassword: React.FC<{ user?: User | null }> = ({
             label="Confirm New Password"
             type="password"
             required
+            minLength={8}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="••••••••"
+            placeholder="Confirm new password"
             leftIcon={<Lock className="w-4 h-4" />}
           />
 
           <div className="pt-4 flex justify-end">
-            <Button type="submit" variant="primary" size="md">
+            <Button type="submit" variant="primary" size="md" isLoading={isSubmitting}>
               {isUpdated ? (
                 <>
-                  <Check className="w-4 h-4" /> Password Updated!
+                  <Check className="w-4 h-4" /> Password Updated
                 </>
               ) : (
                 'Update Password'

@@ -21,9 +21,13 @@ export interface AdminUser {
   mfa_enabled?: boolean
 }
 
+export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated'
+
 interface AuthState {
   user: User | null
   admin: AdminUser | null
+  customerAuthStatus: AuthStatus
+  adminAuthStatus: AuthStatus
   isLoading: boolean
 
   // Customer actions
@@ -44,6 +48,8 @@ interface AuthState {
 export const useAuthStore = create<AuthState>()((set) => ({
   user: null,
   admin: null,
+  customerAuthStatus: 'idle',
+  adminAuthStatus: 'idle',
   isLoading: false,
 
   loginCustomer: async (data) => {
@@ -58,7 +64,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
         session_wishlist: sessionWishlist,
       })
 
-      set({ user: res.user, isLoading: false })
+      set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
 
       if (res.cart_items && Array.isArray(res.cart_items)) {
         useCartStore.getState().setItems(res.cart_items)
@@ -84,7 +90,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
         session_wishlist: sessionWishlist,
       })
 
-      set({ user: res.user, isLoading: false })
+      set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
 
       if (res.cart_items && Array.isArray(res.cart_items)) {
         useCartStore.getState().setItems(res.cart_items)
@@ -110,7 +116,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
         session_wishlist: sessionWishlist,
       })
 
-      set({ user: res.user, isLoading: false })
+      set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
 
       if (res.cart_items && Array.isArray(res.cart_items)) {
         useCartStore.getState().setItems(res.cart_items)
@@ -137,7 +143,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
       })
 
       if (res.user) {
-        set({ user: res.user, isLoading: false })
+        set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
         if (res.cart_items && Array.isArray(res.cart_items)) {
           useCartStore.getState().setItems(res.cart_items)
         }
@@ -161,23 +167,26 @@ export const useAuthStore = create<AuthState>()((set) => ({
     }
     useCartStore.getState().resetLocalCart()
     useWishlistStore.getState().resetLocalWishlist()
-    set({ user: null })
+    set({ user: null, customerAuthStatus: 'unauthenticated' })
   },
 
   fetchCustomer: async () => {
+    set({ customerAuthStatus: 'loading' })
     try {
       const res = await customerApi.getMe()
       if (res.user) {
-        set({ user: res.user })
+        set({ user: res.user, customerAuthStatus: 'authenticated' })
         if (res.cart_items && Array.isArray(res.cart_items) && res.cart_items.length > 0) {
           useCartStore.getState().setItems(res.cart_items)
         }
         if (res.wishlist_ids && Array.isArray(res.wishlist_ids) && res.wishlist_ids.length > 0) {
           useWishlistStore.getState().setIds(res.wishlist_ids)
         }
+      } else {
+        set({ user: null, customerAuthStatus: 'unauthenticated' })
       }
     } catch {
-      set({ user: null })
+      set({ user: null, customerAuthStatus: 'unauthenticated' })
     }
   },
 
@@ -189,7 +198,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
         set({ isLoading: false })
         return { mfa_required: true, mfa_token: res.mfa_token }
       }
-      set({ admin: res.admin, isLoading: false })
+      set({ admin: res.admin, adminAuthStatus: 'authenticated', isLoading: false })
       return { mfa_required: false }
     } catch (err) {
       set({ isLoading: false })
@@ -201,7 +210,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
     set({ isLoading: true })
     try {
       const res = await adminApi.verifyMfa(data)
-      set({ admin: res.admin, isLoading: false })
+      set({ admin: res.admin, adminAuthStatus: 'authenticated', isLoading: false })
     } catch (err) {
       set({ isLoading: false })
       throw err
@@ -214,19 +223,20 @@ export const useAuthStore = create<AuthState>()((set) => ({
     } catch {
       // ignore
     }
-    set({ admin: null })
+    set({ admin: null, adminAuthStatus: 'unauthenticated' })
   },
 
   fetchAdmin: async () => {
+    set({ adminAuthStatus: 'loading' })
     try {
       const res = await adminApi.getMe()
       if (res.admin) {
-        set({ admin: res.admin })
+        set({ admin: res.admin, adminAuthStatus: 'authenticated' })
       } else {
-        set({ admin: null })
+        set({ admin: null, adminAuthStatus: 'unauthenticated' })
       }
     } catch {
-      set({ admin: null })
+      set({ admin: null, adminAuthStatus: 'unauthenticated' })
     }
   },
 }))

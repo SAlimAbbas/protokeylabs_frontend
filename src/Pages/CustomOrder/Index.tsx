@@ -1,49 +1,101 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/Components/Button'
 import { Input, Textarea, Select } from '@/Components/Input'
 import { SectionHeader } from '@/Components/SectionHeader'
 import { useUIStore } from '@/stores/ui'
+import { storefrontApi } from '@/services/api'
 import { User } from '@/types'
 import { Sparkles, Upload, ArrowRight, ShieldCheck, CheckCircle2, X } from 'lucide-react'
 
+interface UploadedImageItem {
+  file: File;
+  previewUrl: string;
+}
+
 export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => {
+  const navigate = useNavigate();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [characterName, setCharacterName] = useState('');
   const [seriesReference, setSeriesReference] = useState('');
   const [sizePreference, setSizePreference] = useState<'chibi' | 'standard' | 'large'>('standard');
-  const [budgetRange, setBudgetRange] = useState('$75–$100');
+  const [budgetRange, setBudgetRange] = useState('₹4,500–₹7,500');
   const [notes, setNotes] = useState('');
-  const [images, setImages] = useState<string[]>([]);
+  const [honey, setHoney] = useState('');
+  const [images, setImages] = useState<UploadedImageItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { addToast } = useUIStore();
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      const fakeUrl = URL.createObjectURL(file);
-      setImages([...images, fakeUrl]);
-    }
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const remaining = Math.max(0, 5 - images.length);
+    const next = files.slice(0, remaining).map((file) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setImages((prev) => [...prev, ...next]);
+    e.target.value = '';
   };
 
   const removeImage = (index: number) => {
-    setImages(images.filter((_, i) => i !== index));
+    setImages((prev) => {
+      const target = prev[index];
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((_, i) => i !== index);
+    });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!characterName || !email) return;
+    if (honey) return;
+    if (!name.trim() || !characterName.trim() || !email.trim()) {
+      addToast({
+        type: 'error',
+        title: 'Required Fields Missing',
+        message: 'Please fill in your name, email, and character name.',
+      });
+      return;
+    }
 
     setIsSubmitting(true);
-    setTimeout(() => {
+    try {
+      const formData = new FormData();
+      formData.append('name', name.trim());
+      formData.append('email', email.trim());
+      if (phone.trim()) formData.append('phone', phone.trim());
+      formData.append('character_name', characterName.trim());
+      if (seriesReference.trim()) formData.append('series_reference', seriesReference.trim());
+      formData.append('size_preference', sizePreference);
+      if (budgetRange) formData.append('budget_range', budgetRange);
+      if (notes.trim()) formData.append('notes', notes.trim());
+      if (honey) formData.append('_honey', honey);
+      images.forEach((item) => {
+        formData.append('reference_images[]', item.file);
+      });
+
+      const res = await storefrontApi.submitCustomOrder(formData);
+      const refNumber = res?.reference_number || '';
+      if (refNumber) {
+        sessionStorage.setItem('last_custom_ref', refNumber);
+        navigate(`/custom-order/success?ref=${encodeURIComponent(refNumber)}`);
+      } else {
+        navigate('/custom-order/success');
+      }
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      addToast({
+        type: 'error',
+        title: 'Commission Request Failed',
+        message: apiMsg || 'Unable to submit request. Please check your inputs and try again.',
+      });
+    } finally {
       setIsSubmitting(false);
-      const refNumber = `COR-${Math.floor(1000 + Math.random() * 9000)}`;
-      sessionStorage.setItem('last_custom_ref', refNumber);
-      window.location.href = `/custom-order/success?ref=${refNumber}`;
-    }, 1000);
+    }
   };
 
   return (
@@ -177,12 +229,22 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
                   value={budgetRange}
                   onChange={(e) => setBudgetRange(e.target.value)}
                 >
-                  <option value="$45–$65">$45–$65 (Chibi / Compact)</option>
-                  <option value="$75–$100">$75–$100 (Standard Detail)</option>
-                  <option value="$100–$150">$100–$150 (High Detail with Effects)</option>
-                  <option value="$150+">$150+ (Large Diorama / Masterwork)</option>
+                  <option value="₹3,500–₹4,500">₹3,500–₹4,500 (Chibi / Compact)</option>
+                  <option value="₹4,500–₹7,500">₹4,500–₹7,500 (Standard Detail)</option>
+                  <option value="₹7,500–₹12,000">₹7,500–₹12,000 (High Detail with Effects)</option>
+                  <option value="₹12,000+">₹12,000+ (Large Diorama / Masterwork)</option>
                 </Select>
               </div>
+
+              <input
+                type="text"
+                name="_honey"
+                value={honey}
+                onChange={(e) => setHoney(e.target.value)}
+                style={{ display: 'none' }}
+                tabIndex={-1}
+                autoComplete="off"
+              />
 
               {/* Special Instructions */}
               <div className="space-y-2 pt-4 border-t border-[#2A2A34]">
@@ -222,7 +284,7 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
                         key={idx}
                         className="relative w-20 h-20 rounded-xl overflow-hidden border border-[#2A2A34] group"
                       >
-                        <img src={img} alt="Uploaded reference" className="w-full h-full object-cover" />
+                        <img src={img.previewUrl} alt="Uploaded reference" className="w-full h-full object-cover" />
                         <button
                           type="button"
                           onClick={() => removeImage(idx)}
@@ -272,21 +334,13 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
               </div>
             </div>
 
-            {/* Previous Custom Work Thumbnails */}
             <div className="pt-4 border-t border-[#2A2A34]">
-              <span className="text-xs uppercase tracking-wider font-semibold text-[#8A8794] block mb-3">
-                Recent Commission Gallery
+              <span className="text-xs uppercase tracking-wider font-semibold text-[#8A8794] block mb-2">
+                Studio Standards
               </span>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  'https://images.unsplash.com/photo-1563089145-599997674d42?w=400&auto=format&fit=crop&q=80',
-                  'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?w=400&auto=format&fit=crop&q=80',
-                ].map((img, idx) => (
-                  <div key={idx} className="aspect-square rounded-xl overflow-hidden bg-[#12121A] border border-[#2A2A34] p-2 flex items-center justify-center">
-                    <img src={img} alt="Gallery item" className="w-full h-full object-contain" />
-                  </div>
-                ))}
-              </div>
+              <p className="text-xs text-[#A09FA8] leading-relaxed">
+                Every commission is sculpted to your pose brief, cured in 8K resin, and shipped with multi-layer foam protection.
+              </p>
             </div>
           </div>
         </div>

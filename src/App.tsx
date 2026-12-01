@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useEffect, useCallback } from 'react'
+import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { Home } from '@/Pages/Home'
 import { ShopIndex } from '@/Pages/Shop/Index'
 import { ShopShow } from '@/Pages/Shop/Show'
@@ -44,39 +46,125 @@ import { AdminSettings } from '@/Pages/Admin/Settings'
 
 import { API_BASE_URL, storefrontApi } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
-import { Product, Series } from '@/types'
 
-export const App: React.FC = () => {
-  const [currentPath, setCurrentPath] = useState(window.location.pathname)
-  const { user, admin, fetchCustomer, fetchAdmin } = useAuthStore()
+const ShopShowRoute: React.FC = () => {
+  const { slug = '' } = useParams<{ slug: string }>()
+  const user = useAuthStore((s) => s.user)
 
-  // Dynamic Storefront Data
-  const [homeData, setHomeData] = useState<{
-    heroProduct?: Product
-    featuredProducts?: Product[]
-    seriesList?: Series[]
-  }>({})
-  const [productsData, setProductsData] = useState<Product[]>([])
-  const [currentProduct, setCurrentProduct] = useState<Product | null>(null)
-  const [relatedProducts, setRelatedProducts] = useState<Product[]>([])
-  const [isLoadingPage, setIsLoadingPage] = useState(false)
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['product', slug],
+    queryFn: () => storefrontApi.getProduct(slug),
+    enabled: Boolean(slug),
+  })
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#A09FA8] text-sm">
+        Loading product details...
+      </div>
+    )
+  }
+
+  if (isError || !data?.success || !data?.product) {
+    return <NotFound />
+  }
+
+  return (
+    <ShopShow
+      user={user}
+      product={data.product}
+      relatedProducts={data.relatedProducts || []}
+    />
+  )
+}
+
+const AdminRoute: React.FC = () => {
+  const location = useLocation()
+  const routerNavigate = useNavigate()
+  const admin = useAuthStore((s) => s.admin)
+  const adminAuthStatus = useAuthStore((s) => s.adminAuthStatus)
 
   const navigate = useCallback((path: string) => {
-    window.history.pushState({}, '', path)
-    setCurrentPath(path)
+    routerNavigate(path)
     window.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [])
+  }, [routerNavigate])
 
-  // Listen for browser navigation & link clicks
+  if (adminAuthStatus === 'idle' || adminAuthStatus === 'loading') {
+    return (
+      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#A09FA8] text-sm">
+        Verifying admin session...
+      </div>
+    )
+  }
+
+  if (!admin) {
+    return <Navigate to="/admin/login" replace />
+  }
+
+  const currentPath = location.pathname
+
+  return (
+    <AdminLayout currentPath={currentPath} onNavigate={navigate}>
+      <Routes>
+        <Route index element={<AdminDashboard onNavigate={navigate} />} />
+        <Route path="products" element={<AdminProducts />} />
+        <Route path="orders" element={<AdminOrders />} />
+        <Route path="customers" element={<AdminCustomers />} />
+        <Route path="coupons" element={<AdminCoupons />} />
+        <Route path="reviews" element={<AdminReviews />} />
+        <Route path="custom-orders" element={<AdminCustomOrders />} />
+        <Route path="series" element={<AdminSeries />} />
+        <Route path="categories" element={<AdminCategories />} />
+        <Route path="settings" element={<AdminSettings />} />
+        <Route path="*" element={<AdminDashboard onNavigate={navigate} />} />
+      </Routes>
+    </AdminLayout>
+  )
+}
+
+const GoogleRedirectRoute: React.FC = () => {
+  const location = useLocation()
+
+  useEffect(() => {
+    window.location.href = `${API_BASE_URL}/auth/google/redirect${location.search}`
+  }, [location.search])
+
+  return (
+    <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#E8A03A] text-sm">
+      Redirecting to Google Sign-In...
+    </div>
+  )
+}
+
+const LogoutRoute: React.FC = () => {
+  const routerNavigate = useNavigate()
+
+  useEffect(() => {
+    useAuthStore.getState().logoutCustomer().finally(() => {
+      routerNavigate('/', { replace: true })
+    })
+  }, [routerNavigate])
+
+  return (
+    <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#A09FA8] text-sm">
+      Signing out...
+    </div>
+  )
+}
+
+export const App: React.FC = () => {
+  const routerNavigate = useNavigate()
+  const location = useLocation()
+  const { user, fetchCustomer, fetchAdmin } = useAuthStore()
+
+  const navigate = useCallback((path: string) => {
+    routerNavigate(path)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [routerNavigate])
+
   useEffect(() => {
     fetchCustomer()
     fetchAdmin()
-
-    const handleLocationChange = () => {
-      setCurrentPath(window.location.pathname)
-    }
-
-    window.addEventListener('popstate', handleLocationChange)
 
     const handleClick = (e: MouseEvent) => {
       const target = (e.target as HTMLElement).closest('a')
@@ -89,232 +177,59 @@ export const App: React.FC = () => {
         !target.href.includes('#')
       ) {
         e.preventDefault()
-        navigate(target.pathname)
+        navigate(`${target.pathname}${target.search}${target.hash}`)
       }
     }
 
     document.addEventListener('click', handleClick)
-    return () => {
-      window.removeEventListener('popstate', handleLocationChange)
-      document.removeEventListener('click', handleClick)
-    }
+    return () => document.removeEventListener('click', handleClick)
   }, [fetchCustomer, fetchAdmin, navigate])
 
-  // Load Home Data dynamically
   useEffect(() => {
-    if (currentPath === '/' || currentPath === '') {
-      storefrontApi
-        .getHome()
-        .then((res) => {
-          if (res.success) {
-            setHomeData({
-              heroProduct: res.heroProduct,
-              featuredProducts: res.featuredProducts,
-              seriesList: res.seriesList,
-            })
-          }
-        })
-        .catch((err) => console.error('Failed to load home data:', err))
-    } else if (currentPath === '/shop' || currentPath === '/wishlist' || currentPath === '/account/wishlist') {
-      storefrontApi
-        .getProducts()
-        .then((res) => {
-          if (res.success) {
-            setProductsData(res.products?.data || res.products || [])
-          }
-        })
-        .catch((err) => console.error('Failed to load shop products:', err))
-    } else if (currentPath.startsWith('/shop/')) {
-      const slug = currentPath.replace('/shop/', '')
-      setIsLoadingPage(true)
-      storefrontApi
-        .getProduct(slug)
-        .then((res) => {
-          if (res.success) {
-            setCurrentProduct(res.product)
-            setRelatedProducts(res.relatedProducts || [])
-          }
-        })
-        .catch((err) => console.error('Failed to load product detail:', err))
-        .finally(() => setIsLoadingPage(false))
-    }
-  }, [currentPath])
+    window.scrollTo(0, 0)
+  }, [location.pathname])
 
-  // ==========================================
-  // React Admin Panel Routes (/admin/*)
-  // ==========================================
-  if (currentPath === '/admin/login') {
-    return <AdminLogin onNavigate={navigate} />
-  }
+  return (
+    <Routes>
+      <Route path="/" element={<Home user={user} />} />
+      <Route path="/shop" element={<ShopIndex user={user} />} />
+      <Route path="/shop/:slug" element={<ShopShowRoute />} />
+      <Route path="/cart" element={<CartIndex user={user} />} />
+      <Route path="/checkout" element={<CheckoutIndex user={user} />} />
+      <Route path="/checkout/success" element={<CheckoutSuccess />} />
+      <Route path="/orders/guest/:orderNumber" element={<GuestOrder />} />
 
-  if (currentPath.startsWith('/admin')) {
-    if (!admin) {
-      return <AdminLogin onNavigate={navigate} />
-    }
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/auth/callback" element={<AuthCallback onNavigate={navigate} />} />
+      <Route path="/login/google" element={<GoogleRedirectRoute />} />
+      <Route path="/auth/google" element={<GoogleRedirectRoute />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/verify-email" element={<VerifyEmail user={user} />} />
+      <Route path="/logout" element={<LogoutRoute />} />
 
-    let adminComponent = <AdminDashboard onNavigate={navigate} />
-    if (currentPath === '/admin/products') adminComponent = <AdminProducts />
-    else if (currentPath === '/admin/orders') adminComponent = <AdminOrders />
-    else if (currentPath === '/admin/customers') adminComponent = <AdminCustomers />
-    else if (currentPath === '/admin/coupons') adminComponent = <AdminCoupons />
-    else if (currentPath === '/admin/reviews') adminComponent = <AdminReviews />
-    else if (currentPath === '/admin/custom-orders') adminComponent = <AdminCustomOrders />
-    else if (currentPath === '/admin/series') adminComponent = <AdminSeries />
-    else if (currentPath === '/admin/categories') adminComponent = <AdminCategories />
-    else if (currentPath === '/admin/settings') adminComponent = <AdminSettings />
+      <Route path="/account/orders" element={<OrdersIndex user={user} />} />
+      <Route path="/account/orders/:orderNumber" element={<OrderShow user={user} />} />
+      <Route path="/wishlist" element={<WishlistPage user={user} />} />
+      <Route path="/account/wishlist" element={<WishlistPage user={user} />} />
+      <Route path="/account/profile" element={<Profile user={user} />} />
+      <Route path="/account/addresses" element={<AddressesPage user={user} />} />
+      <Route path="/account/change-password" element={<ChangePassword user={user} />} />
 
-    return (
-      <AdminLayout currentPath={currentPath} onNavigate={navigate}>
-        {adminComponent}
-      </AdminLayout>
-    )
-  }
+      <Route path="/custom-order" element={<CustomOrderIndex user={user} />} />
+      <Route path="/custom-order/success" element={<CustomOrderSuccess />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/contact" element={<Contact />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+      <Route path="/refund-policy" element={<RefundPolicy />} />
+      <Route path="/shipping-policy" element={<ShippingPolicy />} />
+      <Route path="/terms" element={<TermsOfService />} />
 
-  // ==========================================
-  // Public Storefront & Customer Routes
-  // ==========================================
-  if (currentPath === '/' || currentPath === '') {
-    return (
-      <Home
-        user={user}
-        featuredProducts={homeData.featuredProducts}
-        heroProduct={homeData.heroProduct}
-        series={homeData.seriesList}
-      />
-    )
-  }
+      <Route path="/admin/login" element={<AdminLogin onNavigate={navigate} />} />
+      <Route path="/admin/*" element={<AdminRoute />} />
 
-  if (currentPath === '/shop') {
-    return <ShopIndex user={user} products={productsData} series={homeData.seriesList} />
-  }
-
-  if (currentPath.startsWith('/shop/')) {
-    if (isLoadingPage || !currentProduct) {
-      return (
-        <div className="min-h-screen bg-[#0E0E12] flex items-center justify-center text-[#E8A03A] font-mono text-sm">
-          Loading figure sculpt from studio database...
-        </div>
-      )
-    }
-    return <ShopShow user={user} product={currentProduct} relatedProducts={relatedProducts} />
-  }
-
-  if (currentPath === '/cart') {
-    return <CartIndex user={user} />
-  }
-
-  if (currentPath === '/checkout') {
-    return <CheckoutIndex user={user} />
-  }
-
-  if (currentPath.startsWith('/checkout/success')) {
-    return <CheckoutSuccess />
-  }
-
-  if (currentPath.startsWith('/orders/guest/')) {
-    return <GuestOrder />
-  }
-
-  if (currentPath === '/login') {
-    return <Login />
-  }
-
-  if (currentPath === '/register') {
-    return <Register />
-  }
-
-  if (currentPath === '/auth/callback' || currentPath.startsWith('/auth/callback')) {
-    return <AuthCallback onNavigate={navigate} />
-  }
-
-  if (currentPath === '/login/google' || currentPath === '/auth/google') {
-    window.location.href = `${API_BASE_URL}/auth/google/redirect` + window.location.search
-    return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#E8A03A] font-mono text-sm">
-        Redirecting to Google Sign-In...
-      </div>
-    )
-  }
-
-  if (currentPath === '/forgot-password') {
-    return <ForgotPassword />
-  }
-
-  if (currentPath.startsWith('/reset-password')) {
-    return <ResetPassword />
-  }
-
-  if (currentPath === '/verify-email') {
-    return <VerifyEmail user={user} />
-  }
-
-  if (currentPath === '/logout') {
-    useAuthStore.getState().logoutCustomer().then(() => {
-      window.location.href = '/'
-    })
-    return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#E8A03A] font-mono text-sm">
-        Signing out from studio account...
-      </div>
-    )
-  }
-
-  // Customer Account Area
-  if (currentPath === '/account/orders') {
-    return <OrdersIndex user={user} />
-  }
-
-  if (currentPath.startsWith('/account/orders/')) {
-    return <OrderShow user={user} />
-  }
-
-  if (currentPath === '/wishlist' || currentPath === '/account/wishlist') {
-    return <WishlistPage user={user} products={productsData.length > 0 ? productsData : (homeData.featuredProducts || [])} />
-  }
-
-  if (currentPath === '/account/profile') {
-    return <Profile user={user} />
-  }
-
-  if (currentPath === '/account/addresses') {
-    return <AddressesPage user={user} />
-  }
-
-  if (currentPath === '/account/change-password') {
-    return <ChangePassword user={user} />
-  }
-
-  if (currentPath === '/custom-order') {
-    return <CustomOrderIndex user={user} />
-  }
-
-  if (currentPath.startsWith('/custom-order/success')) {
-    return <CustomOrderSuccess />
-  }
-
-  if (currentPath === '/about') {
-    return <About />
-  }
-
-  if (currentPath === '/contact') {
-    return <Contact />
-  }
-
-  if (currentPath === '/privacy-policy') {
-    return <PrivacyPolicy />
-  }
-
-  if (currentPath === '/refund-policy') {
-    return <RefundPolicy />
-  }
-
-  if (currentPath === '/shipping-policy') {
-    return <ShippingPolicy />
-  }
-
-  if (currentPath === '/terms') {
-    return <TermsOfService />
-  }
-
-  return <NotFound />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
 }

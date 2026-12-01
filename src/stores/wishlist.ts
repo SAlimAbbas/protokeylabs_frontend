@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { customerApi } from '@/services/api'
 import { useAuthStore } from './auth'
+import { useUIStore } from './ui'
 
 interface WishlistStore {
   ids: number[];
@@ -39,13 +40,14 @@ export const useWishlistStore = create<WishlistStore>()(
       },
 
       toggle: (product_id) => {
-        const wasWishlisted = get().ids.includes(product_id);
+        const prevIds = get().ids;
+        const wasWishlisted = prevIds.includes(product_id);
 
-        set((state) => ({
+        set({
           ids: wasWishlisted
-            ? state.ids.filter((id) => id !== product_id)
-            : [...state.ids, product_id],
-        }));
+            ? prevIds.filter((id) => id !== product_id)
+            : [...prevIds, product_id],
+        });
 
         if (isAuthenticated()) {
           customerApi
@@ -55,7 +57,14 @@ export const useWishlistStore = create<WishlistStore>()(
                 set({ ids: res.ids });
               }
             })
-            .catch((err) => console.error('Wishlist DB sync error:', err));
+            .catch(() => {
+              set({ ids: prevIds });
+              useUIStore.getState().addToast({
+                type: 'error',
+                title: 'Wishlist Sync Failed',
+                message: 'Could not update your saved list. Please try again.',
+              });
+            });
         }
       },
 

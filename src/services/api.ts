@@ -156,6 +156,7 @@ export const adminApi = {
   getCustomOrders: async (page = 1) => (await apiClient.get('/admin/custom-orders', { params: { page } })).data,
   updateCustomOrder: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/custom-orders/${id}`, data)).data,
   getCustomOrderAttachmentUrl: (id: number, index: number) => `${API_BASE_URL}/admin/custom-orders/${id}/attachments/${index}`,
+  getContactMessages: async (page = 1) => (await apiClient.get('/admin/contact-messages', { params: { page } })).data,
 
   getSeries: async () => (await apiClient.get('/admin/series')).data,
   createSeries: async (data: Record<string, unknown>) => (await apiClient.post('/admin/series', data)).data,

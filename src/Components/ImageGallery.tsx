@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Maximize2, ChevronLeft, ChevronRight, X, Play, Video } from 'lucide-react'
 import { ProductImage } from '@/types'
+import { FALLBACK_IMAGE } from '@/lib/images'
 
 export interface ImageGalleryProps {
   images?: ProductImage[];
@@ -18,7 +19,7 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
       : [
           {
             id: 1,
-            url: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800&auto=format&fit=crop&q=80',
+            url: FALLBACK_IMAGE,
             media_type: 'image',
             sort_order: 0,
             is_primary: true,

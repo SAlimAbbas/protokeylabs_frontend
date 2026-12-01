@@ -2,6 +2,7 @@ import React from 'react'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { SectionHeader } from '@/Components/SectionHeader'
 import { Button } from '@/Components/Button'
+import { FALLBACK_IMAGE } from '@/lib/images'
 import { Brush, Sparkles, Globe, Layers, ArrowRight, ShieldCheck } from 'lucide-react'
 
 export const About: React.FC = () => {
@@ -26,7 +27,7 @@ export const About: React.FC = () => {
           <div className="lg:col-span-5 aspect-[4/5] bg-[#16161C] border border-[#2A2A34] rounded-3xl overflow-hidden p-4 flex items-center justify-center relative">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(232,160,58,0.15)_0%,transparent_70%)]" />
             <img
-              src="https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800&auto=format&fit=crop&q=80"
+              src={FALLBACK_IMAGE}
               alt="Artisan studio figure"
               className="w-full h-full object-contain filter drop-shadow-[0_20px_35px_rgba(0,0,0,0.9)]"
             />

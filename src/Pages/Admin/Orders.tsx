@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { adminApi } from '@/services/api'
 import { AdminPagination, PaginationMeta } from '@/Components/AdminPagination'
+import { FALLBACK_IMAGE } from '@/lib/images'
 
 export const AdminOrders: React.FC = () => {
   const [orders, setOrders] = useState<any[]>([])
@@ -317,7 +318,7 @@ export const AdminOrders: React.FC = () => {
                     >
                       <div className="flex items-center gap-3">
                         <img
-                          src={item.product_image || 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=200'}
+                          src={item.product_image || FALLBACK_IMAGE}
                           alt={item.product_name}
                           className="w-10 h-12 rounded-lg object-cover bg-[#0E0E12]"
                         />

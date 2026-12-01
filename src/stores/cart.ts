@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import { CartItem, Coupon, ProductVariation } from '@/types'
 import { customerApi } from '@/services/api'
 import { useAuthStore } from './auth'
+import { useUIStore } from './ui'
 
 interface CartStore {
   items: CartItem[];
@@ -52,8 +53,9 @@ export const useCartStore = create<CartStore>()(
           if (res.success && Array.isArray(res.items)) {
             set({ items: res.items });
           }
-        } catch (err: any) {
-          if (err?.response?.status === 422) {
+        } catch (err: unknown) {
+          const status = (err as { response?: { status?: number } })?.response?.status;
+          if (status === 422) {
             // Reconcile server cart if legacy localStorage item lacked variation_id
             try {
               const serverRes = await customerApi.getCart();
@@ -70,22 +72,19 @@ export const useCartStore = create<CartStore>()(
       },
 
       addItem: (product) => {
-        set((state) => {
-          const existing = state.items.find((item) =>
-            matchItem(item, product.product_id, product.scale, product.variation_id)
-          );
-          if (existing) {
-            const newQty = Math.min(existing.qty + product.qty, product.stock_qty);
-            return {
-              items: state.items.map((item) =>
-                matchItem(item, product.product_id, product.scale, product.variation_id)
-                  ? { ...item, qty: newQty }
-                  : item
-              ),
-            };
-          }
-          return { items: [...state.items, product] };
-        });
+        const prevItems = get().items;
+        const existing = prevItems.find((item) =>
+          matchItem(item, product.product_id, product.scale, product.variation_id)
+        );
+        const nextItems = existing
+          ? prevItems.map((item) =>
+              matchItem(item, product.product_id, product.scale, product.variation_id)
+                ? { ...item, qty: Math.min(existing.qty + product.qty, product.stock_qty) }
+                : item
+            )
+          : [...prevItems, product];
+
+        set({ items: nextItems });
 
         if (isAuthenticated()) {
           customerApi
@@ -95,31 +94,54 @@ export const useCartStore = create<CartStore>()(
               scale: product.scale,
               variation_id: product.variation_id,
             })
-            .catch((err) => console.error('Cart add DB sync error:', err));
+            .catch(() => {
+              set({ items: prevItems });
+              useUIStore.getState().addToast({
+                type: 'error',
+                title: 'Cart Update Failed',
+                message: 'Could not save this item to your account cart. Reverted change.',
+              });
+            });
         }
       },
 
       removeItem: (product_id, scale, variation_id) => {
-        set((state) => ({
-          items: state.items.filter((item) => !matchItem(item, product_id, scale, variation_id)),
-        }));
+        const prevItems = get().items;
+        set({
+          items: prevItems.filter((item) => !matchItem(item, product_id, scale, variation_id)),
+        });
 
         if (isAuthenticated()) {
-          customerApi.removeFromCart(product_id, scale).catch((err) => console.error('Cart remove DB sync error:', err));
+          customerApi.removeFromCart(product_id, scale).catch(() => {
+            set({ items: prevItems });
+            useUIStore.getState().addToast({
+              type: 'error',
+              title: 'Cart Update Failed',
+              message: 'Could not remove item from your account cart. Reverted change.',
+            });
+          });
         }
       },
 
       updateQty: (product_id, qty, scale, variation_id) => {
-        set((state) => ({
-          items: state.items.map((item) =>
+        const prevItems = get().items;
+        set({
+          items: prevItems.map((item) =>
             matchItem(item, product_id, scale, variation_id)
               ? { ...item, qty: Math.max(1, Math.min(qty, item.stock_qty)) }
               : item
           ),
-        }));
+        });
 
         if (isAuthenticated()) {
-          customerApi.updateCartQty(product_id, { qty, scale }).catch((err) => console.error('Cart qty DB sync error:', err));
+          customerApi.updateCartQty(product_id, { qty, scale }).catch(() => {
+            set({ items: prevItems });
+            useUIStore.getState().addToast({
+              type: 'error',
+              title: 'Cart Update Failed',
+              message: 'Could not update quantity on server. Reverted change.',
+            });
+          });
         }
       },
 

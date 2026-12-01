@@ -4,6 +4,7 @@ import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/Components/Button'
 import { Input, Textarea, Select } from '@/Components/Input'
 import { useUIStore } from '@/stores/ui'
+import { storefrontApi } from '@/services/api'
 import { Mail, Instagram, ShoppingCart, Clock, ChevronDown, CheckCircle2, Send } from 'lucide-react'
 
 export const Contact: React.FC = () => {
@@ -17,21 +18,43 @@ export const Contact: React.FC = () => {
 
   const { addToast } = useUIStore();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (honey) return; // Honeypot bot protection
-    if (!name || !email || !message) return;
+    if (honey) return;
+    if (!name.trim() || !email.trim() || message.trim().length < 10) {
+      addToast({
+        type: 'error',
+        title: 'Incomplete Message',
+        message: 'Please provide your name, email, and at least 10 characters in your message.',
+      });
+      return;
+    }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const res = await storefrontApi.submitContact({
+        name: name.trim(),
+        email: email.trim(),
+        subject,
+        message: message.trim(),
+        _honey: honey,
+      });
       setIsSent(true);
       addToast({
         type: 'success',
-        title: 'Message Dispatched',
-        message: 'We will review your inquiry and reply within 24 hours.',
+        title: 'Message Sent',
+        message: res.message || 'We will review your inquiry and reply within 24 hours.',
       });
-    }, 800);
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      addToast({
+        type: 'error',
+        title: 'Submission Failed',
+        message: apiMsg || 'Unable to send message right now. Please try again later.',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const faqs = [

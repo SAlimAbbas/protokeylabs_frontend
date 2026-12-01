@@ -5,6 +5,7 @@ import { Button } from '@/Components/Button'
 import { Package, ArrowRight, Loader2 } from 'lucide-react'
 import { Order, User } from '@/types'
 import { customerApi } from '@/services/api'
+import { FALLBACK_IMAGE } from '@/lib/images'
 
 export interface OrdersIndexProps {
   orders?: Order[];
@@ -104,7 +105,7 @@ export const OrdersIndex: React.FC<OrdersIndexProps> = ({
                     {firstItem && (
                       <div className="w-16 h-20 bg-[#12121A] rounded-xl overflow-hidden shrink-0 border border-[#2A2A34] p-1 flex items-center justify-center">
                         <img
-                          src={firstItem.product_image || 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80'}
+                          src={firstItem.product_image || FALLBACK_IMAGE}
                           alt={firstItem.product_name}
                           className="w-full h-full object-contain"
                         />
