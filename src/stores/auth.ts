@@ -18,6 +18,7 @@ export interface AdminUser {
   email: string
   avatar?: string
   is_super_admin: boolean
+  mfa_enabled?: boolean
 }
 
 interface AuthState {
@@ -34,7 +35,8 @@ interface AuthState {
   fetchCustomer: () => Promise<void>
 
   // Admin actions
-  loginAdmin: (data: Record<string, unknown>) => Promise<void>
+  loginAdmin: (data: Record<string, unknown>) => Promise<{ mfa_required?: boolean; mfa_token?: string }>
+  verifyAdminMfa: (data: { mfa_token: string; code: string }) => Promise<void>
   logoutAdmin: () => Promise<void>
   fetchAdmin: () => Promise<void>
 }
@@ -183,6 +185,22 @@ export const useAuthStore = create<AuthState>()((set) => ({
     set({ isLoading: true })
     try {
       const res = await adminApi.login(data)
+      if (res.mfa_required) {
+        set({ isLoading: false })
+        return { mfa_required: true, mfa_token: res.mfa_token }
+      }
+      set({ admin: res.admin, isLoading: false })
+      return { mfa_required: false }
+    } catch (err) {
+      set({ isLoading: false })
+      throw err
+    }
+  },
+
+  verifyAdminMfa: async (data) => {
+    set({ isLoading: true })
+    try {
+      const res = await adminApi.verifyMfa(data)
       set({ admin: res.admin, isLoading: false })
     } catch (err) {
       set({ isLoading: false })

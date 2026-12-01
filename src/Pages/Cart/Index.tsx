@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { Breadcrumb } from '@/Components/Breadcrumb'
@@ -8,14 +8,15 @@ import { Badge } from '@/Components/Badge'
 import { useCartStore } from '@/stores/cart'
 import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
-import { ShoppingBag, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Check, X } from 'lucide-react'
-import { User } from '@/types'
+import { ShoppingBag, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Check, X, AlertTriangle } from 'lucide-react'
+import { ProductVariation, User } from '@/types'
 
 export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
   const {
     items,
     updateQty,
     removeItem,
+    assignVariation,
     clearCart,
     subtotal,
     discount,
@@ -30,6 +31,34 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
   const [couponInput, setCouponInput] = useState('');
   const [couponError, setCouponError] = useState('');
   const [isApplying, setIsApplying] = useState(false);
+  const [productVariationsMap, setProductVariationsMap] = useState<Record<number, ProductVariation[]>>({});
+
+  const missingVarProductIds = Array.from(
+    new Set(items.filter((i) => !i.variation_id).map((i) => i.product_id))
+  );
+  const missingVarKey = missingVarProductIds.join(',');
+
+  useEffect(() => {
+    if (!missingVarKey) return;
+    storefrontApi
+      .getProducts({ ids: missingVarKey, per_page: 50 })
+      .then((res) => {
+        const list = res.products?.data || res.products || [];
+        const map: Record<number, ProductVariation[]> = {};
+        list.forEach((p: any) => {
+          if (Array.isArray(p.variations) && p.variations.length > 0) {
+            map[p.id] = p.variations;
+          }
+        });
+        setProductVariationsMap(map);
+      })
+      .catch(() => {});
+  }, [missingVarKey]);
+
+  const unresolvedVariantItems = items.filter(
+    (i) => !i.variation_id && (productVariationsMap[i.product_id]?.length || 0) > 0
+  );
+  const hasUnresolvedVariants = unresolvedVariantItems.length > 0;
 
   const freeShippingThreshold = 75;
   const currentSubtotal = subtotal();
@@ -107,15 +136,34 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start mt-8">
             {/* Left Column: Items List (7 cols / 60%) */}
             <div className="lg:col-span-7 space-y-4">
+              {hasUnresolvedVariants && (
+                <div className="p-4 rounded-2xl bg-[#E8A03A]/15 border border-[#E8A03A]/40 text-xs text-[#F4F2EE] flex items-start gap-3">
+                  <AlertTriangle className="w-5 h-5 text-[#E8A03A] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-[#E8A03A]">Scale selection required for saved cart items</p>
+                    <p className="text-[#A09FA8] mt-0.5">
+                      One or more figures in your cart require a scale variation before checkout. Select a scale below or open the product page to re-add it.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <AnimatePresence>
-                {items.map((item) => (
+                {items.map((item) => {
+                  const availableVars = !item.variation_id ? (productVariationsMap[item.product_id] || []) : [];
+                  const needsVariationSelection = availableVars.length > 0;
+                  return (
                   <motion.div
-                    key={`${item.product_id}-${item.scale || ''}`}
+                    key={`${item.product_id}-${item.variation_id || item.scale || ''}`}
                     layout
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-                    className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 group hover:border-[#E8A03A]/40 transition-colors"
+                    className={`bg-[#16161C] border rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 group transition-colors ${
+                      needsVariationSelection
+                        ? 'border-[#E8A03A]/70'
+                        : 'border-[#2A2A34] hover:border-[#E8A03A]/40'
+                    }`}
                   >
                     {/* Thumbnail & Info */}
                     <div className="flex items-center gap-4 flex-1 min-w-0">
@@ -136,11 +184,49 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                           )}
                         </div>
                         <h3 className="font-semibold text-sm sm:text-base text-[#F4F2EE] truncate">
-                          {item.name}
+                          <a href={`/shop/${item.slug}`} className="hover:text-[#E8A03A] transition-colors">
+                            {item.name}
+                          </a>
                         </h3>
                         <span className="font-mono text-xs text-[#8A8794] block mt-1">
                           Unit: ${Number(item.price).toFixed(2)} {item.height_cm ? `(~${item.height_cm} cm)` : ''}
                         </span>
+                        {needsVariationSelection && (
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <select
+                              aria-label={`Select scale for ${item.name}`}
+                              defaultValue=""
+                              onChange={(e) => {
+                                const selectedId = Number(e.target.value);
+                                const found = availableVars.find((v) => v.id === selectedId);
+                                if (found) {
+                                  assignVariation(item.product_id, item.scale, found);
+                                  addToast({
+                                    type: 'success',
+                                    title: 'Scale Updated',
+                                    message: `${item.name} updated to ${found.scale} Scale.`,
+                                  });
+                                }
+                              }}
+                              className="bg-[#0E0E12] border border-[#E8A03A]/60 text-xs text-[#F4F2EE] rounded-lg px-2.5 py-1.5 font-mono focus:outline-none focus:border-[#E8A03A]"
+                            >
+                              <option value="" disabled>
+                                Select required scale...
+                              </option>
+                              {availableVars.map((v) => (
+                                <option key={v.id} value={v.id} disabled={v.stock_qty <= 0}>
+                                  {v.scale} Scale — ${Number(v.price).toFixed(2)} ({v.stock_qty > 0 ? `${v.stock_qty} in stock` : 'Sold out'})
+                                </option>
+                              ))}
+                            </select>
+                            <a
+                              href={`/shop/${item.slug}`}
+                              className="text-[11px] font-mono text-[#E8A03A] underline"
+                            >
+                              View product page
+                            </a>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -149,7 +235,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                       <QuantityStepper
                         qty={item.qty}
                         max={item.stock_qty}
-                        onChange={(newQ) => updateQty(item.product_id, newQ, item.scale)}
+                        onChange={(newQ) => updateQty(item.product_id, newQ, item.scale, item.variation_id)}
                       />
 
                       <span className="font-mono text-base font-bold text-[#E8A03A] whitespace-nowrap text-right min-w-[75px]">
@@ -158,7 +244,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
 
                       <button
                         type="button"
-                        onClick={() => removeItem(item.product_id, item.scale)}
+                        onClick={() => removeItem(item.product_id, item.scale, item.variation_id)}
                         className="p-2 rounded-lg text-[#8A8794] hover:text-[#FF7A7A] hover:bg-[#C94040]/10 transition-colors cursor-pointer"
                         aria-label="Remove item"
                       >
@@ -166,7 +252,8 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                       </button>
                     </div>
                   </motion.div>
-                ))}
+                );
+                })}
               </AnimatePresence>
 
               {/* Bottom Actions */}
@@ -296,10 +383,12 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                 <Button
                   variant="primary"
                   size="lg"
+                  disabled={hasUnresolvedVariants}
                   className="w-full text-base py-4"
                   onClick={() => (window.location.href = '/checkout')}
                 >
-                  Proceed to Checkout <ArrowRight className="w-5 h-5" />
+                  {hasUnresolvedVariants ? 'Select Scale Above to Checkout' : 'Proceed to Checkout'}{' '}
+                  <ArrowRight className="w-5 h-5" />
                 </Button>
 
                 <div className="flex items-center justify-center gap-2 text-xs text-[#8A8794]">

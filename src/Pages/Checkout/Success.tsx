@@ -1,20 +1,52 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import { CheckoutLayout } from '@/Layouts/CheckoutLayout'
 import { Button } from '@/Components/Button'
-import { CheckCircle2, Package, ArrowRight, Home, ExternalLink } from 'lucide-react'
+import { useAuthStore } from '@/stores/auth'
+import { CheckCircle2, Package, Home } from 'lucide-react'
 
 export interface CheckoutSuccessProps {
   orderNumber?: string;
   customerEmail?: string;
 }
 
+interface StoredLastOrder {
+  order_number?: string;
+  email?: string;
+  guest_order_url?: string;
+}
+
 export const CheckoutSuccess: React.FC<CheckoutSuccessProps> = ({
-  orderNumber = 'PKL-20250801-0042',
-  customerEmail = 'collector@example.com',
+  orderNumber: propOrderNumber,
+  customerEmail: propCustomerEmail,
 }) => {
+  const { user } = useAuthStore();
+  const [resolvedOrderNumber, setResolvedOrderNumber] = useState<string>(propOrderNumber || '');
+  const [resolvedEmail, setResolvedEmail] = useState<string>(propCustomerEmail || '');
+  const [guestOrderUrl, setGuestOrderUrl] = useState<string>('');
+
   useEffect(() => {
+    const queryOrder = new URLSearchParams(window.location.search).get('order') || '';
+    let stored: StoredLastOrder | null = null;
+    try {
+      const raw = sessionStorage.getItem('last_order');
+      if (raw) stored = JSON.parse(raw);
+    } catch {
+      stored = null;
+    }
+
+    const finalOrder = propOrderNumber || queryOrder || stored?.order_number || '';
+    const matchesStored = !queryOrder || !stored?.order_number || stored.order_number === queryOrder;
+    const finalEmail =
+      propCustomerEmail || (matchesStored ? stored?.email : '') || user?.email || '';
+
+    setResolvedOrderNumber(finalOrder);
+    setResolvedEmail(finalEmail);
+    if (matchesStored && stored?.guest_order_url) {
+      setGuestOrderUrl(stored.guest_order_url);
+    }
+
     // Confetti burst on confirmation
     try {
       confetti({
@@ -26,7 +58,13 @@ export const CheckoutSuccess: React.FC<CheckoutSuccessProps> = ({
     } catch {
       // ignore
     }
-  }, []);
+  }, [propOrderNumber, propCustomerEmail, user?.email]);
+
+  const statusTarget = resolvedOrderNumber
+    ? user
+      ? `/account/orders/${resolvedOrderNumber}`
+      : guestOrderUrl || '/account/orders'
+    : '/account/orders';
 
   return (
     <CheckoutLayout>
@@ -52,15 +90,23 @@ export const CheckoutSuccess: React.FC<CheckoutSuccessProps> = ({
         </motion.h1>
 
         <p className="text-sm text-[#8A8794] max-w-md mx-auto mb-6 leading-relaxed">
-          Your figures are entering preparation at our studio. A confirmation receipt has been sent to{' '}
-          <span className="text-[#F4F2EE] font-semibold">{customerEmail}</span>.
+          {resolvedEmail ? (
+            <>
+              Your figures are entering preparation at our studio. A confirmation receipt has been sent to{' '}
+              <span className="text-[#F4F2EE] font-semibold">{resolvedEmail}</span>.
+            </>
+          ) : (
+            'Your figures are entering preparation at our studio.'
+          )}
         </p>
 
         {/* Order Number Badge */}
-        <div className="inline-flex items-center gap-2 bg-[#16161C] border border-[#2A2A34] px-5 py-2.5 rounded-full font-mono text-sm text-[#E8A03A] mb-12 shadow-md">
-          <span>Order Ref:</span>
-          <span className="font-bold tracking-wider">{orderNumber}</span>
-        </div>
+        {resolvedOrderNumber && (
+          <div className="inline-flex items-center gap-2 bg-[#16161C] border border-[#2A2A34] px-5 py-2.5 rounded-full font-mono text-sm text-[#E8A03A] mb-12 shadow-md">
+            <span>Order Ref:</span>
+            <span className="font-bold tracking-wider">{resolvedOrderNumber}</span>
+          </div>
+        )}
 
         {/* Timeline "What's Next" */}
         <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-8 mb-10 text-left">
@@ -72,7 +118,7 @@ export const CheckoutSuccess: React.FC<CheckoutSuccessProps> = ({
               { step: '2', title: 'Preparing', desc: 'Inspection & protective foam packaging', active: false },
               { step: '3', title: 'Shipped', desc: 'Handed to global air carrier', active: false },
               { step: '4', title: 'Delivered', desc: 'Safely on your display shelf', active: false },
-            ].map((t, idx) => (
+            ].map((t) => (
               <div key={t.step} className="flex flex-col gap-2 p-3 rounded-xl bg-[#12121A] border border-[#2A2A34]">
                 <div className="flex items-center gap-2">
                   <div
@@ -103,7 +149,7 @@ export const CheckoutSuccess: React.FC<CheckoutSuccessProps> = ({
           <Button
             variant="primary"
             size="lg"
-            onClick={() => (window.location.href = '/account/orders')}
+            onClick={() => (window.location.href = statusTarget)}
           >
             <Package className="w-5 h-5" /> View Order Status
           </Button>

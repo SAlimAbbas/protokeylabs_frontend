@@ -111,6 +111,12 @@ export const customerApi = {
 
 export const adminApi = {
   login: async (data: Record<string, unknown>) => (await apiClient.post('/admin/auth/login', data)).data,
+  verifyMfa: async (data: { mfa_token: string; code: string }) =>
+    (await apiClient.post('/admin/auth/mfa/verify', data)).data,
+  mfaSetup: async () => (await apiClient.post('/admin/auth/mfa/setup')).data,
+  mfaEnable: async (code: string) => (await apiClient.post('/admin/auth/mfa/enable', { code })).data,
+  mfaDisable: async (data: { password: string; code: string }) =>
+    (await apiClient.post('/admin/auth/mfa/disable', data)).data,
   getMe: async () => (await apiClient.get('/admin/auth/me')).data,
   logout: async () => (await apiClient.post('/admin/auth/logout')).data,
   getStats: async () => (await apiClient.get('/admin/stats')).data,

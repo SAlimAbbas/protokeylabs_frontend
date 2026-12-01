@@ -8,16 +8,27 @@ interface AdminLoginProps {
 }
 
 export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
-  const { loginAdmin, isLoading } = useAuthStore()
+  const { loginAdmin, verifyAdminMfa, isLoading } = useAuthStore()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [mfaToken, setMfaToken] = useState<string | null>(null)
+  const [mfaCode, setMfaCode] = useState('')
   const [error, setError] = useState('')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     try {
-      await loginAdmin({ email, password })
+      if (mfaToken) {
+        await verifyAdminMfa({ mfa_token: mfaToken, code: mfaCode })
+        onNavigate('/admin')
+        return
+      }
+      const result = await loginAdmin({ email, password })
+      if (result?.mfa_required && result.mfa_token) {
+        setMfaToken(result.mfa_token)
+        return
+      }
       onNavigate('/admin')
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Invalid administrator credentials.')
@@ -47,48 +58,85 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-[#8A8A9A] mb-1.5">
-              Admin Email
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-[#8A8A9A] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#E8A03A] transition-colors"
-                placeholder="admin@example.com"
-              />
-            </div>
-          </div>
+          {!mfaToken ? (
+            <>
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-[#8A8A9A] mb-1.5">
+                  Admin Email
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-[#8A8A9A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                    className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#E8A03A] transition-colors"
+                    placeholder="admin@example.com"
+                  />
+                </div>
+              </div>
 
-          <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-[#8A8A9A] mb-1.5">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-[#8A8A9A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-[#8A8A9A] mb-1.5">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-[#8A8A9A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                    className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#E8A03A] transition-colors"
+                    placeholder="Enter administrator password"
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <div>
+              <label className="block text-xs font-mono uppercase tracking-wider text-[#8A8A9A] mb-1.5">
+                Authenticator or Recovery Code
+              </label>
               <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                type="text"
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value)}
                 required
-                autoComplete="current-password"
-                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#E8A03A] transition-colors"
-                placeholder="Enter administrator password"
+                autoComplete="one-time-code"
+                autoFocus
+                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-4 py-3 text-sm font-mono tracking-widest text-white focus:outline-none focus:border-[#E8A03A] transition-colors"
+                placeholder="123456"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  setMfaToken(null)
+                  setMfaCode('')
+                  setError('')
+                }}
+                className="mt-2 text-xs font-mono text-[#8A8A9A] hover:text-white cursor-pointer"
+              >
+                ← Use another administrator account
+              </button>
             </div>
-          </div>
+          )}
 
           <button
             type="submit"
             disabled={isLoading}
             className="w-full mt-2 py-3.5 rounded-xl bg-[#E8A03A] hover:bg-[#d49030] text-[#0E0E12] font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
-            <span>{isLoading ? 'Authenticating...' : 'Sign In'}</span>
+            <span>
+              {isLoading
+                ? 'Authenticating...'
+                : mfaToken
+                  ? 'Verify Code & Sign In'
+                  : 'Sign In'}
+            </span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>

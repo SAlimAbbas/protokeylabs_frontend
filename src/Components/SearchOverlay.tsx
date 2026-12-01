@@ -107,29 +107,48 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
 
   const handleQuickAdd = (e: React.MouseEvent, product: Product) => {
     e.stopPropagation();
-    if (product.stock_qty <= 0) return;
+    const variations = product.variations || [];
+    const defaultVar = variations.find((v) => v.is_default) || variations[0];
+
+    if (variations.length > 0 && !defaultVar?.id) {
+      closeSearch();
+      handleSelect(product.slug);
+      return;
+    }
+
+    const effectiveStock = defaultVar ? defaultVar.stock_qty : product.stock_qty;
+    if (effectiveStock <= 0) return;
 
     const primaryImg =
       product.primary_image_url ||
       product.images?.[0]?.url ||
-      'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80';
+      '';
 
     addItem({
       product_id: product.id,
+      variation_id: defaultVar?.id,
+      scale: defaultVar?.scale,
+      height_cm: defaultVar?.height_cm,
       name: product.name,
       slug: product.slug,
       image: primaryImg,
-      price: Number(product.price),
-      compare_price: product.compare_price ? Number(product.compare_price) : null,
+      price: defaultVar ? Number(defaultVar.price) : Number(product.price),
+      compare_price: defaultVar?.compare_price
+        ? Number(defaultVar.compare_price)
+        : product.compare_price
+          ? Number(product.compare_price)
+          : null,
       qty: 1,
-      stock_qty: product.stock_qty,
+      stock_qty: effectiveStock,
       series: product.series?.name || 'ProtoKeyLabs',
     });
 
     addToast({
       type: 'success',
       title: 'Added to Shelf',
-      message: `${product.name} added to cart.`,
+      message: defaultVar?.scale
+        ? `${product.name} (${defaultVar.scale} Scale) added to cart.`
+        : `${product.name} added to cart.`,
     });
     closeSearch();
     openCartDrawer();

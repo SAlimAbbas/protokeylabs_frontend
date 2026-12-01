@@ -56,6 +56,14 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
   const { items, coupon, removeCoupon, subtotal, discount, total, clearCart } = useCartStore();
   const { addToast } = useUIStore();
 
+  // Item 14: Populate user fields cleanly after async fetchCustomer() completes on full reload
+  useEffect(() => {
+    if (!user) return;
+    setEmail((prev) => prev || user.email || '');
+    setPhone((prev) => prev || user.phone || '');
+    setName((prev) => prev || user.name || '');
+  }, [user]);
+
   const [serverQuote, setServerQuote] = useState<{
     subtotal: number;
     discount_amount: number;
@@ -64,6 +72,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
     total: number;
     free_shipping_threshold?: number;
   } | null>(null);
+  const [quoteError, setQuoteError] = useState<string>('');
 
   useEffect(() => {
     storefrontApi
@@ -82,38 +91,54 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
       .catch(() => {});
   }, []);
 
+  const itemsKey = JSON.stringify(
+    items.map((i) => ({ product_id: i.product_id, variation_id: i.variation_id, qty: i.qty }))
+  );
+  const trimmedEmail = email.trim();
+  const validQuoteEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail) ? trimmedEmail : undefined;
+
   useEffect(() => {
     if (items.length === 0) return;
 
-    storefrontApi
-      .getCheckoutQuote({
-        items: items.map((i) => ({
-          product_id: i.product_id,
-          variation_id: i.variation_id,
-          qty: i.qty,
-        })),
-        shipping_method: shippingMethod,
-        payment_method: paymentMethod,
-        coupon_code: coupon?.code || undefined,
-        email: email || undefined,
-      })
-      .then((res) => {
-        if (res?.success && res.quote) {
-          setServerQuote(res.quote);
-        }
-      })
-      .catch((err) => {
-        const msg = err?.response?.data?.errors?.coupon_code?.[0];
-        if (msg && coupon) {
-          removeCoupon();
-          addToast({
-            type: 'info',
-            title: 'Coupon Removed',
-            message: msg,
-          });
-        }
-      });
-  }, [items, shippingMethod, paymentMethod, coupon?.code, email]);
+    const timer = window.setTimeout(() => {
+      setQuoteError('');
+      storefrontApi
+        .getCheckoutQuote({
+          items: items.map((i) => ({
+            product_id: i.product_id,
+            variation_id: i.variation_id,
+            qty: i.qty,
+          })),
+          shipping_method: shippingMethod,
+          payment_method: paymentMethod,
+          coupon_code: coupon?.code || undefined,
+          email: validQuoteEmail,
+        })
+        .then((res) => {
+          if (res?.success && res.quote) {
+            setServerQuote(res.quote);
+            setQuoteError('');
+          }
+        })
+        .catch((err) => {
+          const couponErr = err?.response?.data?.errors?.coupon_code?.[0];
+          const itemErr = err?.response?.data?.errors?.items?.[0];
+          const msg = couponErr || itemErr || err?.response?.data?.message || 'Unable to verify order quote.';
+          setServerQuote(null);
+          setQuoteError(msg);
+          if (couponErr && coupon) {
+            removeCoupon();
+            addToast({
+              type: 'info',
+              title: 'Coupon Removed',
+              message: couponErr,
+            });
+          }
+        });
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [itemsKey, shippingMethod, paymentMethod, coupon?.code, validQuoteEmail]);
 
   const currentSubtotal = serverQuote ? serverQuote.subtotal : subtotal();
   const currentDiscount = serverQuote ? serverQuote.discount_amount : discount();
@@ -173,9 +198,10 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
           JSON.stringify({
             order_number: res.order_number,
             email,
+            guest_order_url: res.guest_order_url,
             shipping_name: name,
             shipping_address: `${addressLine1}, ${city}, ${state} ${pincode}`,
-            total: grandTotal,
+            total: res.order?.total ?? grandTotal,
             items,
             payment_method: 'Cash on Delivery',
           })
@@ -219,9 +245,10 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                 JSON.stringify({
                   order_number: res.order_number,
                   email,
+                  guest_order_url: res.guest_order_url,
                   shipping_name: name,
                   shipping_address: `${addressLine1}, ${city}, ${state} ${pincode}`,
-                  total: grandTotal,
+                  total: res.order?.total ?? grandTotal,
                   items,
                   payment_method: 'Razorpay Online',
                 })
@@ -635,6 +662,15 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
           {/* Right Sticky Order Summary (5 cols) */}
           <div className="lg:col-span-5 bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-8 space-y-6 sticky top-24">
             <h3 className="label-upper text-[#E8A03A]">YOUR ORDER ({items.length} FIGURES)</h3>
+
+            {quoteError && (
+              <div className="p-3.5 rounded-xl bg-[#C94040]/15 border border-[#C94040]/30 text-xs text-[#FF7A7A] space-y-1.5">
+                <p>{quoteError}</p>
+                <a href="/cart" className="underline font-mono text-[11px] text-[#E8A03A] inline-block">
+                  Review cart / scale selections →
+                </a>
+              </div>
+            )}
 
             <div className="max-h-60 overflow-y-auto space-y-3 pr-1">
               {items.map((it) => (

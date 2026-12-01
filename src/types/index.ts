@@ -208,6 +208,10 @@ export interface Order {
   tracking_number?: string | null;
   tracking_url?: string | null;
   shipping_carrier?: string | null;
+  confirmed_at?: string | null;
+  shipped_at?: string | null;
+  delivered_at?: string | null;
+  cancelled_at?: string | null;
   items?: OrderItem[];
   status_histories?: OrderStatusHistory[];
   created_at: string;

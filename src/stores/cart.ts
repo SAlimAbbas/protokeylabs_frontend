@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import { CartItem, Coupon } from '@/types'
+import { CartItem, Coupon, ProductVariation } from '@/types'
 import { customerApi } from '@/services/api'
 import { useAuthStore } from './auth'
 
@@ -9,8 +9,9 @@ interface CartStore {
   coupon: Coupon | null;
   setItems: (items: CartItem[]) => void;
   addItem: (product: CartItem) => void;
-  removeItem: (product_id: number, scale?: string) => void;
-  updateQty: (product_id: number, qty: number, scale?: string) => void;
+  removeItem: (product_id: number, scale?: string, variation_id?: number) => void;
+  updateQty: (product_id: number, qty: number, scale?: string, variation_id?: number) => void;
+  assignVariation: (product_id: number, oldScale: string | undefined, variation: ProductVariation) => void;
   clearCart: () => void;
   resetLocalCart: () => void;
   applyCoupon: (coupon: Coupon) => void;
@@ -22,8 +23,12 @@ interface CartStore {
   total: () => number;
 }
 
-const matchItem = (item: CartItem, product_id: number, scale?: string) => {
-  return item.product_id === product_id && (item.scale || '') === (scale || '');
+const matchItem = (item: CartItem, product_id: number, scale?: string, variation_id?: number) => {
+  if (item.product_id !== product_id) return false;
+  if (variation_id !== undefined && item.variation_id !== undefined) {
+    return item.variation_id === variation_id;
+  }
+  return (item.scale || '') === (scale || '');
 };
 
 const isAuthenticated = () => useAuthStore.getState().user !== null;
@@ -66,12 +71,16 @@ export const useCartStore = create<CartStore>()(
 
       addItem: (product) => {
         set((state) => {
-          const existing = state.items.find((item) => matchItem(item, product.product_id, product.scale));
+          const existing = state.items.find((item) =>
+            matchItem(item, product.product_id, product.scale, product.variation_id)
+          );
           if (existing) {
             const newQty = Math.min(existing.qty + product.qty, product.stock_qty);
             return {
               items: state.items.map((item) =>
-                matchItem(item, product.product_id, product.scale) ? { ...item, qty: newQty } : item
+                matchItem(item, product.product_id, product.scale, product.variation_id)
+                  ? { ...item, qty: newQty }
+                  : item
               ),
             };
           }
@@ -90,9 +99,9 @@ export const useCartStore = create<CartStore>()(
         }
       },
 
-      removeItem: (product_id, scale) => {
+      removeItem: (product_id, scale, variation_id) => {
         set((state) => ({
-          items: state.items.filter((item) => !matchItem(item, product_id, scale)),
+          items: state.items.filter((item) => !matchItem(item, product_id, scale, variation_id)),
         }));
 
         if (isAuthenticated()) {
@@ -100,10 +109,10 @@ export const useCartStore = create<CartStore>()(
         }
       },
 
-      updateQty: (product_id, qty, scale) => {
+      updateQty: (product_id, qty, scale, variation_id) => {
         set((state) => ({
           items: state.items.map((item) =>
-            matchItem(item, product_id, scale)
+            matchItem(item, product_id, scale, variation_id)
               ? { ...item, qty: Math.max(1, Math.min(qty, item.stock_qty)) }
               : item
           ),
@@ -111,6 +120,46 @@ export const useCartStore = create<CartStore>()(
 
         if (isAuthenticated()) {
           customerApi.updateCartQty(product_id, { qty, scale }).catch((err) => console.error('Cart qty DB sync error:', err));
+        }
+      },
+
+      assignVariation: (product_id, oldScale, variation) => {
+        const target = get().items.find(
+          (item) => item.product_id === product_id && (item.scale || '') === (oldScale || '') && !item.variation_id
+        );
+        if (!target) return;
+
+        set((state) => ({
+          items: state.items.map((item) =>
+            item === target
+              ? {
+                  ...item,
+                  variation_id: variation.id,
+                  scale: variation.scale,
+                  height_cm: variation.height_cm,
+                  price: Number(variation.price),
+                  compare_price: variation.compare_price ? Number(variation.compare_price) : item.compare_price,
+                  stock_qty: variation.stock_qty,
+                  qty: Math.min(item.qty, Math.max(1, variation.stock_qty)),
+                }
+              : item
+          ),
+        }));
+
+        if (isAuthenticated() && variation.id) {
+          customerApi
+            .removeFromCart(product_id, oldScale)
+            .catch(() => {})
+            .finally(() => {
+              customerApi
+                .addToCart({
+                  product_id,
+                  variation_id: variation.id,
+                  scale: variation.scale,
+                  qty: target.qty,
+                })
+                .catch(() => {});
+            });
         }
       },
 

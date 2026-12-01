@@ -171,7 +171,7 @@ export const AdminCustomOrders: React.FC = () => {
                     {selectedCommission.reference_images.map((_img: string, i: number) => {
                       const attachmentUrl = adminApi.getCustomOrderAttachmentUrl(selectedCommission.id, i)
                       return (
-                        <a key={i} href={attachmentUrl} target="_blank" rel="noreferrer">
+                        <a key={i} href={attachmentUrl} target="_blank" rel="noopener" referrerPolicy="origin">
                           <img src={attachmentUrl} alt={`Reference ${i + 1}`} className="w-16 h-16 rounded-lg object-cover border border-[#2A2A35]" />
                         </a>
                       )

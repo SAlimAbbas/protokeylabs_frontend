@@ -116,6 +116,42 @@ export const OrderShow: React.FC<OrderShowProps> = ({
   const currentOrder = orderState;
   const isCancellable = ['pending', 'confirmed'].includes(currentOrder.status);
 
+  const formatStepDate = (iso?: string | null) => {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const historyDate = (status: string) => {
+    const match = currentOrder.status_histories?.find((h) => h.to_status === status);
+    return formatStepDate(match?.created_at);
+  };
+
+  const placedDate = formatStepDate(currentOrder.created_at) || historyDate('pending') || '—';
+  const confirmedDate = formatStepDate(currentOrder.confirmed_at) || historyDate('confirmed');
+  const shippedDate = formatStepDate(currentOrder.shipped_at) || historyDate('shipped');
+  const deliveredDate = formatStepDate(currentOrder.delivered_at) || historyDate('delivered');
+  const cancelledDate = formatStepDate(currentOrder.cancelled_at) || historyDate('cancelled');
+
+  const isConfirmedDone =
+    ['confirmed', 'processing', 'shipped', 'delivered'].includes(currentOrder.status) || Boolean(confirmedDate);
+  const isShippedDone = ['shipped', 'delivered'].includes(currentOrder.status) || Boolean(shippedDate);
+  const isDeliveredDone = currentOrder.status === 'delivered' || Boolean(deliveredDate);
+  const isCancelled = currentOrder.status === 'cancelled';
+
+  const timelineSteps = isCancelled
+    ? [
+        { step: '1', title: 'Placed', date: placedDate, done: true },
+        { step: '2', title: 'Cancelled', date: cancelledDate || 'Cancelled', done: true },
+      ]
+    : [
+        { step: '1', title: 'Placed', date: placedDate, done: true },
+        { step: '2', title: 'Confirmed', date: confirmedDate || (isConfirmedDone ? placedDate : 'Pending'), done: isConfirmedDone },
+        { step: '3', title: 'Shipped', date: shippedDate || 'Awaiting dispatch', done: isShippedDone },
+        { step: '4', title: 'Delivered', date: deliveredDate || 'In progress', done: isDeliveredDone },
+      ];
+
   return (
     <AccountLayout user={safeUser} currentTab="orders">
       <div className="space-y-8">
@@ -147,7 +183,8 @@ export const OrderShow: React.FC<OrderShowProps> = ({
             <a
               href={`${API_BASE_URL}/account/orders/${currentOrder.order_number}/invoice`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener"
+              referrerPolicy="origin"
               className="px-4 py-2.5 rounded-xl bg-[#1E1E28] hover:bg-[#2A2A34] text-xs uppercase tracking-wider font-semibold text-[#F4F2EE] border border-[#2A2A34] flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Download className="w-4 h-4 text-[#E8A03A]" /> Download Invoice
@@ -170,13 +207,8 @@ export const OrderShow: React.FC<OrderShowProps> = ({
         <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-8 space-y-4">
           <h3 className="label-upper text-[#E8A03A]">DELIVERY TIMELINE</h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            {[
-              { step: '1', title: 'Placed', date: 'Aug 10', done: true },
-              { step: '2', title: 'Confirmed', date: 'Aug 10', done: true },
-              { step: '3', title: 'Shipped', date: 'Aug 12', done: currentOrder.status === 'shipped' || currentOrder.status === 'delivered' },
-              { step: '4', title: 'Delivered', date: 'Est. Aug 18', done: currentOrder.status === 'delivered' },
-            ].map((t) => (
+          <div className={`grid grid-cols-1 ${timelineSteps.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-4'} gap-4`}>
+            {timelineSteps.map((t) => (
               <div
                 key={t.step}
                 className={`p-4 rounded-xl border flex items-center gap-3 ${
