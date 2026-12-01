@@ -15,9 +15,12 @@ import {
   ExternalLink,
 } from 'lucide-react'
 import { adminApi } from '@/services/api'
+import { AdminPagination, PaginationMeta } from '@/Components/AdminPagination'
 
 export const AdminOrders: React.FC = () => {
   const [orders, setOrders] = useState<any[]>([])
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null)
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('all')
   const [search, setSearch] = useState('')
@@ -32,11 +35,13 @@ export const AdminOrders: React.FC = () => {
   const [updating, setUpdating] = useState(false)
   const [msg, setMsg] = useState('')
 
-  const loadOrders = async () => {
+  const loadOrders = async (targetPage = page) => {
     try {
       setLoading(true)
-      const res = await adminApi.getOrders()
+      const res = await adminApi.getOrders(targetPage)
       setOrders(res.orders || [])
+      setPagination(res.pagination || null)
+      setPage(targetPage)
     } catch (e) {
       console.error(e)
     } finally {
@@ -45,7 +50,7 @@ export const AdminOrders: React.FC = () => {
   }
 
   useEffect(() => {
-    loadOrders()
+    loadOrders(1)
   }, [])
 
   const openOrderModal = (order: any) => {
@@ -68,6 +73,22 @@ export const AdminOrders: React.FC = () => {
       setTimeout(() => setMsg(''), 4000)
     } catch (err: any) {
       alert(err?.response?.data?.message || 'Error updating status.')
+    } finally {
+      setUpdating(false)
+    }
+  }
+
+  const handleRetryRefund = async () => {
+    if (!selectedOrder) return
+    setUpdating(true)
+    try {
+      const res = await adminApi.retryOrderRefund(selectedOrder.id)
+      setSelectedOrder(res.order)
+      setMsg(res.message || 'Refund processed!')
+      loadOrders(page)
+      setTimeout(() => setMsg(''), 4000)
+    } catch (err: any) {
+      alert(err?.response?.data?.errors?.refund?.[0] || err?.response?.data?.message || 'Error retrying refund.')
     } finally {
       setUpdating(false)
     }
@@ -238,6 +259,8 @@ export const AdminOrders: React.FC = () => {
         </div>
       </div>
 
+      <AdminPagination pagination={pagination} onPageChange={(p) => loadOrders(p)} itemLabel="orders" />
+
       {/* Order Inspect & Manage Modal */}
       <AnimatePresence>
         {selectedOrder && (
@@ -319,6 +342,30 @@ export const AdminOrders: React.FC = () => {
                   ))}
                 </div>
               </div>
+
+              {/* Refund Needed Alert + Retry */}
+              {(selectedOrder.payment_data?.needs_refund ||
+                (selectedOrder.status === 'cancelled' && selectedOrder.payment_status === 'paid')) && (
+                <div className="p-4 rounded-xl bg-[#C94040]/15 border border-[#C94040]/40 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="font-mono text-[10px] font-bold uppercase text-[#FF7A7A]">
+                      Action Required: Gateway Refund Pending
+                    </div>
+                    <p className="text-[11px] text-[#F4F2EF] mt-0.5">
+                      {selectedOrder.payment_data?.refund_failure_reason ||
+                        'Automatic refund could not be completed. Retry the Razorpay refund now.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={updating}
+                    onClick={handleRetryRefund}
+                    className="px-4 py-2 rounded-xl bg-[#C94040] hover:bg-[#b53737] text-white font-semibold text-xs shrink-0 disabled:opacity-50 cursor-pointer"
+                  >
+                    {updating ? 'Processing...' : 'Retry Refund'}
+                  </button>
+                </div>
+              )}
 
               {/* Status Updater */}
               <div className="p-4 rounded-xl bg-[#1E1E26] border border-[#2A2A35] mb-4 space-y-3">

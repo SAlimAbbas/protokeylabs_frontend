@@ -51,6 +51,8 @@ export const storefrontApi = {
   getCategories: async () => (await apiClient.get('/categories')).data,
   validateCoupon: async (code: string, subtotal: number, email?: string) =>
     (await apiClient.post('/coupons/validate', { code, subtotal, email })).data,
+  getCheckoutQuote: async (data: Record<string, unknown>) =>
+    (await apiClient.post('/checkout/quote', data)).data,
   checkout: async (data: Record<string, unknown>) => (await apiClient.post('/checkout', data)).data,
   verifyPayment: async (data: Record<string, unknown>) => (await apiClient.post('/payment/verify', data)).data,
   submitCustomOrder: async (formData: FormData) =>
@@ -73,6 +75,8 @@ export const customerApi = {
     (await apiClient.post('/auth/forgot-password', data)).data,
   resetPassword: async (data: { token: string; email: string; password: string; password_confirmation: string }) =>
     (await apiClient.post('/auth/reset-password', data)).data,
+  resendVerificationEmail: async () =>
+    (await apiClient.post('/auth/email/verification-notification')).data,
   // Cart
   getCart: async () => (await apiClient.get('/account/cart')).data,
   syncCart: async (items: unknown[]) => (await apiClient.post('/account/cart/sync', { items })).data,
@@ -115,31 +119,33 @@ export const adminApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     })).data,
 
-  getProducts: async () => (await apiClient.get('/admin/products')).data,
+  getProducts: async (page = 1) => (await apiClient.get('/admin/products', { params: { page } })).data,
   createProduct: async (data: Record<string, unknown>) => (await apiClient.post('/admin/products', data)).data,
   updateProduct: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/products/${id}`, data)).data,
   deleteProduct: async (id: number) => (await apiClient.delete(`/admin/products/${id}`)).data,
 
-  getOrders: async () => (await apiClient.get('/admin/orders')).data,
+  getOrders: async (page = 1) => (await apiClient.get('/admin/orders', { params: { page } })).data,
   updateOrderStatus: async (id: number, status: string, note?: string) =>
     (await apiClient.put(`/admin/orders/${id}/status`, { status, note })).data,
+  retryOrderRefund: async (id: number) => (await apiClient.post(`/admin/orders/${id}/refund-retry`)).data,
   updateOrderTracking: async (id: number, carrier: string, trackingNumber: string, url?: string) =>
     (await apiClient.put(`/admin/orders/${id}/tracking`, { shipping_carrier: carrier, tracking_number: trackingNumber, tracking_url: url })).data,
 
-  getCustomers: async () => (await apiClient.get('/admin/customers')).data,
+  getCustomers: async (page = 1) => (await apiClient.get('/admin/customers', { params: { page } })).data,
   toggleCustomerActive: async (id: number) => (await apiClient.patch(`/admin/customers/${id}/toggle-active`)).data,
 
-  getCoupons: async () => (await apiClient.get('/admin/coupons')).data,
+  getCoupons: async (page = 1) => (await apiClient.get('/admin/coupons', { params: { page } })).data,
   createCoupon: async (data: Record<string, unknown>) => (await apiClient.post('/admin/coupons', data)).data,
   deleteCoupon: async (id: number) => (await apiClient.delete(`/admin/coupons/${id}`)).data,
 
-  getReviews: async () => (await apiClient.get('/admin/reviews')).data,
+  getReviews: async (page = 1) => (await apiClient.get('/admin/reviews', { params: { page } })).data,
   toggleReviewApproved: async (id: number) => (await apiClient.patch(`/admin/reviews/${id}/toggle-approved`)).data,
   replyReview: async (id: number, reply: string) => (await apiClient.post(`/admin/reviews/${id}/reply`, { admin_reply: reply })).data,
   deleteReview: async (id: number) => (await apiClient.delete(`/admin/reviews/${id}`)).data,
 
-  getCustomOrders: async () => (await apiClient.get('/admin/custom-orders')).data,
+  getCustomOrders: async (page = 1) => (await apiClient.get('/admin/custom-orders', { params: { page } })).data,
   updateCustomOrder: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/custom-orders/${id}`, data)).data,
+  getCustomOrderAttachmentUrl: (id: number, index: number) => `${API_BASE_URL}/admin/custom-orders/${id}/attachments/${index}`,
 
   getSeries: async () => (await apiClient.get('/admin/series')).data,
   createSeries: async (data: Record<string, unknown>) => (await apiClient.post('/admin/series', data)).data,

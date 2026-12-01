@@ -88,7 +88,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     const primaryImg =
       product.primary_image_url ||
       product.images?.[0]?.url ||
-      'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80';
+      '';
 
     addItem({
       product_id: product.id,
@@ -146,23 +146,20 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     setIsSubmittingReview(true);
 
     try {
-      const res = await customerApi.submitReview(product.id, {
+      await customerApi.submitReview(product.id, {
         rating: userRating,
-        title: reviewTitle || 'Verified Collector Review',
+        title: reviewTitle.trim() || undefined,
         body: reviewBody,
         author_name: authorName || user?.name || 'Collector',
       });
 
-      if (res.review) {
-        setReviewsList((prev) => [res.review, ...prev]);
-      }
       setReviewSubmitted(true);
       setReviewBody('');
       setReviewTitle('');
       addToast({
         type: 'success',
-        title: 'Review Published',
-        message: 'Thank you for reviewing! Your feedback is now live on this figure.',
+        title: 'Review Submitted',
+        message: 'Thank you for reviewing! Your feedback has been submitted for moderation.',
       });
     } catch (err: any) {
       addToast({
@@ -175,18 +172,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     }
   };
 
-  const defaultReviews: Review[] = reviewsList.length > 0 ? reviewsList : [
-    {
-      id: 1,
-      user_id: 1,
-      user: { name: 'Aarav M.' },
-      rating: 5,
-      title: 'Breathtaking finish and paint precision',
-      body: 'I collected many resin statues but the hand-painted gloss in the eyes and sharp blade highlights make this the centerpiece of my display cabinet.',
-      created_at: '2025-08-10',
-      admin_reply: 'Thank you so much Aarav! We spend 14+ hours hand detailing every piece.',
-    },
-  ];
+  const approvedReviews: Review[] = reviewsList;
+  const approvedCount = reviewStats?.count ?? approvedReviews.length;
+  const averageRating = approvedCount > 0 ? (reviewStats?.average ?? 5.0) : 0;
 
   return (
     <AppLayout user={user}>
@@ -224,12 +212,12 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
               {/* Rating row */}
               <div className="flex items-center gap-3 pt-2">
-                <StarRating rating={reviewStats?.average || 5.0} count={reviewStats?.count || 2} />
+                <StarRating rating={averageRating} count={approvedCount} />
                 <a
                   href="#reviews"
                   className="text-sm font-mono text-[#A09FA8] hover:text-[#E8A03A] underline transition-colors"
                 >
-                  Read Reviews ({reviewStats?.count || 2})
+                  {approvedCount > 0 ? `Read Reviews (${approvedCount})` : 'Be the first to review'}
                 </a>
               </div>
             </div>
@@ -473,13 +461,15 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             <div className="lg:col-span-4 bg-[#121212] rounded-2xl p-6 h-fit space-y-6">
               <div className="text-center pb-6 border-b border-[#1E1E1E]">
                 <span className="font-mono text-5xl font-bold text-[#E8A03A]">
-                  {(reviewStats?.average || 5.0).toFixed(1)}
+                  {approvedCount > 0 ? averageRating.toFixed(1) : '—'}
                 </span>
                 <div className="flex justify-center mt-2">
-                  <StarRating rating={reviewStats?.average || 5.0} />
+                  <StarRating rating={averageRating} />
                 </div>
                 <span className="text-sm text-[#A09FA8] mt-1 block">
-                  Based on {defaultReviews.length} verified collector reviews
+                  {approvedCount > 0
+                    ? `Based on ${approvedCount} verified collector ${approvedCount === 1 ? 'review' : 'reviews'}`
+                    : 'No approved reviews yet'}
                 </span>
               </div>
 
@@ -550,30 +540,38 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             </div>
 
             <div className="lg:col-span-8 space-y-4">
-              {defaultReviews.map((rev) => (
-                <div
-                  key={rev.id}
-                  className="bg-[#121212] rounded-2xl p-6 space-y-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-base text-[#F4F2EE]">
-                      {rev.user?.name || 'Collector'}
-                    </span>
-                    <StarRating rating={rev.rating} />
-                  </div>
-                  <h4 className="font-semibold text-base text-[#F4F2EE]">{rev.title}</h4>
-                  <p className="text-base text-[#A09FA8] leading-relaxed">{rev.body}</p>
-
-                  {rev.admin_reply && (
-                    <div className="mt-3 p-3 bg-[#0A0A0A] border-l-2 border-[#E8A03A] rounded-r-xl text-sm text-[#E8A03A]">
-                      <span className="font-bold block text-xs uppercase font-mono mb-1">
-                        ProtoKeyLabs Studio Artisan:
-                      </span>
-                      {rev.admin_reply}
-                    </div>
-                  )}
+              {approvedReviews.length === 0 ? (
+                <div className="bg-[#121212] rounded-2xl p-8 text-center text-[#A09FA8] text-sm">
+                  {reviewSubmitted
+                    ? 'Your review has been submitted for moderation and will appear once approved.'
+                    : 'No collector reviews have been approved for this figure yet.'}
                 </div>
-              ))}
+              ) : (
+                approvedReviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="bg-[#121212] rounded-2xl p-6 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-base text-[#F4F2EE]">
+                        {rev.user?.name || 'Collector'}
+                      </span>
+                      <StarRating rating={rev.rating} />
+                    </div>
+                    {rev.title && <h4 className="font-semibold text-base text-[#F4F2EE]">{rev.title}</h4>}
+                    <p className="text-base text-[#A09FA8] leading-relaxed">{rev.body}</p>
+
+                    {rev.admin_reply && (
+                      <div className="mt-3 p-3 bg-[#0A0A0A] border-l-2 border-[#E8A03A] rounded-r-xl text-sm text-[#E8A03A]">
+                        <span className="font-bold block text-xs uppercase font-mono mb-1">
+                          ProtoKeyLabs Studio Artisan:
+                        </span>
+                        {rev.admin_reply}
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>

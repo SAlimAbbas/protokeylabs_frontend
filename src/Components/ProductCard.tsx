@@ -37,9 +37,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     if (product.primary_image_url && !list.includes(product.primary_image_url)) {
       list.unshift(product.primary_image_url);
     }
-    if (list.length === 0) {
-      list.push('https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80');
-    }
     return list;
   }, [product]);
 
@@ -56,19 +53,35 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (product.stock_qty <= 0) return;
+    const variations = product.variations || [];
+    const defaultVar = variations.find((v) => v.is_default) || variations[0];
 
-    const currentImg = imageList[currentImgIndex] || imageList[0];
+    if (variations.length > 0 && !defaultVar?.id) {
+      window.location.href = `/shop/${product.slug}`;
+      return;
+    }
+
+    const effectiveStock = defaultVar ? defaultVar.stock_qty : product.stock_qty;
+    if (effectiveStock <= 0) return;
+
+    const currentImg = imageList[currentImgIndex] || imageList[0] || '';
 
     addItem({
       product_id: product.id,
+      variation_id: defaultVar?.id,
+      scale: defaultVar?.scale,
+      height_cm: defaultVar?.height_cm,
       name: product.name,
       slug: product.slug,
       image: currentImg,
-      price: Number(product.price),
-      compare_price: product.compare_price ? Number(product.compare_price) : null,
+      price: defaultVar ? Number(defaultVar.price) : Number(product.price),
+      compare_price: defaultVar?.compare_price
+        ? Number(defaultVar.compare_price)
+        : product.compare_price
+          ? Number(product.compare_price)
+          : null,
       qty: 1,
-      stock_qty: product.stock_qty,
+      stock_qty: effectiveStock,
       series: product.series?.name || 'ProtoKeyLabs',
     });
 

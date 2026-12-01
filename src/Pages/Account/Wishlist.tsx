@@ -30,10 +30,8 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
     let isMounted = true;
 
     const fetchWishlist = async () => {
-      const token = localStorage.getItem('pkl_token');
-
       // If user is authenticated, sync with server wishlist
-      if (token) {
+      if (user) {
         try {
           const res = await customerApi.getWishlist();
           if (isMounted && res.success) {
@@ -77,7 +75,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [ids.length]);
+  }, [ids.length, user?.id]);
 
   // Keep displayed items synced if user un-wishlists an item on this page
   const displayedFigures = wishlistProducts.filter((p) => ids.includes(p.id));

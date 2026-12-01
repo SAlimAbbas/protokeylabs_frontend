@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { CheckoutLayout } from '@/Layouts/CheckoutLayout'
 import { Button } from '@/Components/Button'
@@ -22,15 +22,21 @@ export interface CheckoutIndexProps {
   user?: User | null;
   addresses?: Address[];
   codEnabled?: boolean;
+  onlinePaymentEnabled?: boolean;
 }
 
 export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
   user,
   addresses = [],
-  codEnabled = true,
+  codEnabled: propCodEnabled = true,
+  onlinePaymentEnabled: propOnlineEnabled = false,
 }) => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  // Storefront settings
+  const [codEnabled, setCodEnabled] = useState<boolean>(propCodEnabled);
+  const [onlinePaymentEnabled, setOnlinePaymentEnabled] = useState<boolean>(propOnlineEnabled);
 
   // Form State
   const [email, setEmail] = useState(user?.email || '');
@@ -43,17 +49,84 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
   const [pincode, setPincode] = useState('');
   const [country, setCountry] = useState('India');
   const [shippingMethod, setShippingMethod] = useState<'standard' | 'express'>('standard');
-  const [paymentMethod, setPaymentMethod] = useState<'razorpay' | 'cod'>('razorpay');
+  const [paymentMethod, setPaymentMethod] = useState<'razorpay' | 'cod'>(
+    propOnlineEnabled ? 'razorpay' : 'cod'
+  );
 
-  const { items, subtotal, discount, total, clearCart } = useCartStore();
+  const { items, coupon, removeCoupon, subtotal, discount, total, clearCart } = useCartStore();
   const { addToast } = useUIStore();
 
-  const currentSubtotal = subtotal();
-  const currentDiscount = discount();
-  const isFreeShipping = currentSubtotal >= 75;
-  const shippingCharge = shippingMethod === 'express' ? 24.99 : isFreeShipping ? 0 : 9.99;
-  const codCharge = paymentMethod === 'cod' ? 2.0 : 0;
-  const grandTotal = total() + shippingCharge + codCharge;
+  const [serverQuote, setServerQuote] = useState<{
+    subtotal: number;
+    discount_amount: number;
+    shipping_charge: number;
+    cod_charge: number;
+    total: number;
+    free_shipping_threshold?: number;
+  } | null>(null);
+
+  useEffect(() => {
+    storefrontApi
+      .getHome()
+      .then((res) => {
+        if (res?.settings) {
+          const online = Boolean(res.settings.online_payment_enabled);
+          const cod = Boolean(res.settings.cod_enabled ?? true);
+          setOnlinePaymentEnabled(online);
+          setCodEnabled(cod);
+          if (!online && cod) {
+            setPaymentMethod('cod');
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (items.length === 0) return;
+
+    storefrontApi
+      .getCheckoutQuote({
+        items: items.map((i) => ({
+          product_id: i.product_id,
+          variation_id: i.variation_id,
+          qty: i.qty,
+        })),
+        shipping_method: shippingMethod,
+        payment_method: paymentMethod,
+        coupon_code: coupon?.code || undefined,
+        email: email || undefined,
+      })
+      .then((res) => {
+        if (res?.success && res.quote) {
+          setServerQuote(res.quote);
+        }
+      })
+      .catch((err) => {
+        const msg = err?.response?.data?.errors?.coupon_code?.[0];
+        if (msg && coupon) {
+          removeCoupon();
+          addToast({
+            type: 'info',
+            title: 'Coupon Removed',
+            message: msg,
+          });
+        }
+      });
+  }, [items, shippingMethod, paymentMethod, coupon?.code, email]);
+
+  const currentSubtotal = serverQuote ? serverQuote.subtotal : subtotal();
+  const currentDiscount = serverQuote ? serverQuote.discount_amount : discount();
+  const isFreeShipping = currentSubtotal >= (serverQuote?.free_shipping_threshold ?? 75);
+  const shippingCharge = serverQuote
+    ? serverQuote.shipping_charge
+    : shippingMethod === 'express'
+      ? 24.99
+      : isFreeShipping
+        ? 0
+        : 9.99;
+  const codCharge = serverQuote ? serverQuote.cod_charge : paymentMethod === 'cod' ? 2.0 : 0;
+  const grandTotal = serverQuote ? serverQuote.total : total() + shippingCharge + codCharge;
 
   const handleStep1Submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,8 +150,8 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
           variation_id: i.variation_id,
           scale: i.scale,
           qty: i.qty,
-          price: i.price,
         })),
+        coupon_code: coupon?.code || undefined,
         shipping_name: name,
         shipping_email: email,
         shipping_phone: phone,
@@ -179,20 +252,12 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
           const rzp = new (window as any).Razorpay(options);
           rzp.open();
         } else {
-          sessionStorage.setItem(
-            'last_order',
-            JSON.stringify({
-              order_number: res.order_number,
-              email,
-              shipping_name: name,
-              shipping_address: `${addressLine1}, ${city}, ${state} ${pincode}`,
-              total: grandTotal,
-              items,
-              payment_method: 'Razorpay Online',
-            })
-          );
-          clearCart();
-          window.location.href = `/checkout/success?order=${res.order_number}`;
+          setIsProcessing(false);
+          addToast({
+            type: 'error',
+            title: 'Payment Script Unavailable',
+            message: 'Online payment popup failed to initialize. Your order is saved as pending; please refresh or choose Cash on Delivery.',
+          });
         }
       }
     } catch (err: any) {
@@ -480,15 +545,17 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                   <div className="space-y-3">
                     {/* Razorpay Option */}
                     <div
-                      onClick={() => setPaymentMethod('razorpay')}
-                      className={`p-5 rounded-xl border cursor-pointer transition-all flex items-start gap-4 ${
-                        paymentMethod === 'razorpay'
-                          ? 'bg-[#1E1E28] border-[#E8A03A] shadow-[0_0_15px_rgba(232,160,58,0.2)]'
-                          : 'bg-[#12121A] border-[#2A2A34]'
+                      onClick={() => onlinePaymentEnabled && setPaymentMethod('razorpay')}
+                      className={`p-5 rounded-xl border transition-all flex items-start gap-4 ${
+                        !onlinePaymentEnabled
+                          ? 'bg-[#12121A]/50 border-[#2A2A34]/60 opacity-50 cursor-not-allowed'
+                          : paymentMethod === 'razorpay'
+                            ? 'bg-[#1E1E28] border-[#E8A03A] shadow-[0_0_15px_rgba(232,160,58,0.2)] cursor-pointer'
+                            : 'bg-[#12121A] border-[#2A2A34] cursor-pointer'
                       }`}
                     >
                       <div className="w-5 h-5 rounded-full border border-[#E8A03A] flex items-center justify-center mt-0.5 shrink-0">
-                        {paymentMethod === 'razorpay' && (
+                        {paymentMethod === 'razorpay' && onlinePaymentEnabled && (
                           <div className="w-2.5 h-2.5 rounded-full bg-[#E8A03A]" />
                         )}
                       </div>
@@ -500,7 +567,9 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                           <CreditCard className="w-5 h-5 text-[#E8A03A]" />
                         </div>
                         <p className="text-xs text-[#8A8794] mt-1">
-                          Seamlessly pay using Visa, Mastercard, RuPay, UPI, or PayPal with 256-bit encryption.
+                          {onlinePaymentEnabled
+                            ? 'Seamlessly pay using Visa, Mastercard, RuPay, UPI, or PayPal with 256-bit encryption.'
+                            : 'Online payment is currently unavailable. Please choose Cash on Delivery.'}
                         </p>
                       </div>
                     </div>
@@ -569,7 +638,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
 
             <div className="max-h-60 overflow-y-auto space-y-3 pr-1">
               {items.map((it) => (
-                <div key={it.product_id} className="flex items-center gap-3">
+                <div key={`${it.product_id}-${it.variation_id || it.scale || 'base'}`} className="flex items-center gap-3">
                   <div className="w-12 h-14 bg-[#12121A] rounded-lg overflow-hidden shrink-0 border border-[#2A2A34] p-1 flex items-center justify-center">
                     <img src={it.image} alt={it.name} className="w-full h-full object-contain" />
                   </div>

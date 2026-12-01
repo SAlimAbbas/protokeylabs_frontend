@@ -239,6 +239,10 @@ export const App: React.FC = () => {
     return <ResetPassword />
   }
 
+  if (currentPath === '/verify-email') {
+    return <VerifyEmail user={user} />
+  }
+
   if (currentPath === '/logout') {
     useAuthStore.getState().logoutCustomer().then(() => {
       window.location.href = '/'

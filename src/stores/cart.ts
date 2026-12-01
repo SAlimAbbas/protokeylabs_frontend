@@ -47,7 +47,19 @@ export const useCartStore = create<CartStore>()(
           if (res.success && Array.isArray(res.items)) {
             set({ items: res.items });
           }
-        } catch (err) {
+        } catch (err: any) {
+          if (err?.response?.status === 422) {
+            // Reconcile server cart if legacy localStorage item lacked variation_id
+            try {
+              const serverRes = await customerApi.getCart();
+              if (serverRes.success && Array.isArray(serverRes.items)) {
+                set({ items: serverRes.items });
+                return;
+              }
+            } catch {
+              // ignore nested recovery error
+            }
+          }
           console.error('Failed to sync cart with database:', err);
         }
       },
@@ -138,6 +150,9 @@ export const useCartStore = create<CartStore>()(
         if (!coupon) return 0;
         const sub = subtotal();
         if (coupon.min_order_value && sub < coupon.min_order_value) return 0;
+        if (typeof coupon.discount === 'number') {
+          return Math.min(coupon.discount, sub);
+        }
 
         if (coupon.type === 'percent') {
           const raw = sub * (coupon.value / 100);

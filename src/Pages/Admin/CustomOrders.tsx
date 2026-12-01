@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { Paintbrush, Search, Eye, Check, X, Clock, DollarSign, Image } from 'lucide-react'
 import { adminApi } from '@/services/api'
+import { AdminPagination, PaginationMeta } from '@/Components/AdminPagination'
 import { motion, AnimatePresence } from 'framer-motion'
 
 export const AdminCustomOrders: React.FC = () => {
   const [commissions, setCommissions] = useState<any[]>([])
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null)
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [selectedCommission, setSelectedCommission] = useState<any | null>(null)
   const [status, setStatus] = useState('')
@@ -13,11 +16,13 @@ export const AdminCustomOrders: React.FC = () => {
   const [updating, setUpdating] = useState(false)
   const [msg, setMsg] = useState('')
 
-  const loadCommissions = async () => {
+  const loadCommissions = async (targetPage = page) => {
     try {
       setLoading(true)
-      const res = await adminApi.getCustomOrders()
+      const res = await adminApi.getCustomOrders(targetPage)
       setCommissions(res.customOrders || [])
+      setPagination(res.pagination || null)
+      setPage(targetPage)
     } catch (e) {
       console.error(e)
     } finally {
@@ -26,7 +31,7 @@ export const AdminCustomOrders: React.FC = () => {
   }
 
   useEffect(() => {
-    loadCommissions()
+    loadCommissions(1)
   }, [])
 
   const openModal = (c: any) => {
@@ -127,6 +132,8 @@ export const AdminCustomOrders: React.FC = () => {
         )}
       </div>
 
+      <AdminPagination pagination={pagination} onPageChange={(p) => loadCommissions(p)} itemLabel="commissions" />
+
       {/* Quote / Manage Modal */}
       <AnimatePresence>
         {selectedCommission && (
@@ -161,11 +168,14 @@ export const AdminCustomOrders: React.FC = () => {
                 <div>
                   <div className="font-mono text-[#8A8A9A] text-[10px] uppercase mb-1">Attached References</div>
                   <div className="flex gap-2 overflow-x-auto">
-                    {selectedCommission.reference_images.map((img: string, i: number) => (
-                      <a key={i} href={img} target="_blank" rel="noreferrer">
-                        <img src={img} alt="Ref" className="w-16 h-16 rounded-lg object-cover border border-[#2A2A35]" />
-                      </a>
-                    ))}
+                    {selectedCommission.reference_images.map((_img: string, i: number) => {
+                      const attachmentUrl = adminApi.getCustomOrderAttachmentUrl(selectedCommission.id, i)
+                      return (
+                        <a key={i} href={attachmentUrl} target="_blank" rel="noreferrer">
+                          <img src={attachmentUrl} alt={`Reference ${i + 1}`} className="w-16 h-16 rounded-lg object-cover border border-[#2A2A35]" />
+                        </a>
+                      )
+                    })}
                   </div>
                 </div>
               )}
@@ -183,7 +193,7 @@ export const AdminCustomOrders: React.FC = () => {
                     <option value="quoted">Quoted to Client</option>
                     <option value="in_production">In Production (3D Print & Paint)</option>
                     <option value="completed">Completed & Dispatched</option>
-                    <option value="declined">Declined</option>
+                    <option value="cancelled">Cancelled / Declined</option>
                   </select>
                 </div>
 

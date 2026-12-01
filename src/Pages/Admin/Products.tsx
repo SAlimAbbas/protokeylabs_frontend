@@ -18,10 +18,13 @@ import {
   Play,
 } from 'lucide-react'
 import { adminApi, storefrontApi } from '@/services/api'
+import { AdminPagination, PaginationMeta } from '@/Components/AdminPagination'
 import { ProductVariation, ProductImage } from '@/types'
 
 export const AdminProducts: React.FC = () => {
   const [products, setProducts] = useState<any[]>([])
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null)
+  const [page, setPage] = useState(1)
   const [seriesList, setSeriesList] = useState<any[]>([])
   const [categories, setCategories] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -59,15 +62,17 @@ export const AdminProducts: React.FC = () => {
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
 
-  const loadData = async () => {
+  const loadData = async (targetPage = page) => {
     try {
       setLoading(true)
       const [pRes, sRes, cRes] = await Promise.all([
-        adminApi.getProducts(),
+        adminApi.getProducts(targetPage),
         storefrontApi.getSeries(),
         storefrontApi.getCategories(),
       ])
       setProducts(pRes.products || [])
+      setPagination(pRes.pagination || null)
+      setPage(targetPage)
       setSeriesList(sRes.series || [])
       setCategories(cRes.categories || [])
     } catch (e) {
@@ -78,7 +83,7 @@ export const AdminProducts: React.FC = () => {
   }
 
   useEffect(() => {
-    loadData()
+    loadData(1)
   }, [])
 
   const openCreateModal = () => {
@@ -100,14 +105,7 @@ export const AdminProducts: React.FC = () => {
       is_featured: false,
       is_new_arrival: true,
     })
-    setMediaList([
-      {
-        url: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800&auto=format&fit=crop&q=80',
-        media_type: 'image',
-        is_primary: true,
-        sort_order: 0,
-      },
-    ])
+    setMediaList([])
     setVariationsList([
       {
         scale: '1/8',
@@ -175,15 +173,17 @@ export const AdminProducts: React.FC = () => {
           sort_order: img.sort_order ?? idx,
         }))
       )
-    } else {
+    } else if (p.primary_image_url) {
       setMediaList([
         {
-          url: p.primary_image_url || 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800&auto=format&fit=crop&q=80',
+          url: p.primary_image_url,
           media_type: 'image',
           is_primary: true,
           sort_order: 0,
         },
       ])
+    } else {
+      setMediaList([])
     }
 
     // Load variations
@@ -221,91 +221,7 @@ export const AdminProducts: React.FC = () => {
     setModalOpen(true)
   }
 
-  // Cloudinary Upload Widget Trigger (Signed + Unsigned Support)
-  const openCloudinaryWidget = async () => {
-    try {
-      const res = await adminApi.getSettings()
-      const cloudName = res?.settings?.cloudinary_cloud_name || 'dkkpqo0w'
-      const uploadPreset = res?.settings?.cloudinary_upload_preset || ''
-      const apiKey = res?.settings?.cloudinary_api_key || ''
-
-      if ((window as any).cloudinary) {
-        const widgetConfig: any = {
-          cloudName: cloudName,
-          sources: ['local', 'url', 'camera', 'dropbox', 'google_drive', 'istock', 'shutterstock'],
-          resourceType: 'auto',
-          multiple: true,
-          folder: 'protokeylabs/products',
-          clientAllowedFormats: ['png', 'jpg', 'jpeg', 'webp', 'mp4', 'mov', 'webm'],
-          maxFileSize: 104857600, // 100MB
-          styles: {
-            palette: {
-              window: '#0E0E12',
-              windowBorder: '#2A2A34',
-              tabIcon: '#E8A03A',
-              menuIcons: '#8A8A9A',
-              textDark: '#0E0E12',
-              textLight: '#FFFFFF',
-              link: '#E8A03A',
-              action: '#E8A03A',
-              inactiveTabIcon: '#8A8A9A',
-              error: '#FF7A7A',
-              inProgress: '#E8A03A',
-              complete: '#4CAF7D',
-              sourceBg: '#16161C'
-            }
-          }
-        }
-
-        if (uploadPreset) {
-          widgetConfig.uploadPreset = uploadPreset
-        } else {
-          // Dynamic server-side signature for automatic authorization
-          widgetConfig.uploadSignature = (callback: any, paramsToSign: any) => {
-            adminApi.getCloudinarySignature(paramsToSign)
-              .then((sigRes) => {
-                if (sigRes.signature) {
-                  callback(sigRes.signature)
-                } else {
-                  callback(null)
-                }
-              })
-              .catch(() => callback(null))
-          }
-          if (apiKey) {
-            widgetConfig.apiKey = apiKey
-          }
-        }
-
-        const myWidget = (window as any).cloudinary.createUploadWidget(
-          widgetConfig,
-          (error: any, result: any) => {
-            if (!error && result && result.event === 'success') {
-              const info = result.info
-              const isVid = info.resource_type === 'video' || info.format === 'mp4' || info.format === 'mov'
-              setMediaList((prev) => [
-                ...prev,
-                {
-                  url: info.secure_url,
-                  media_type: isVid ? 'video' : 'image',
-                  thumbnail_url: info.thumbnail_url || (isVid ? info.secure_url.replace(/\.[^.]+$/, '.jpg') : info.secure_url),
-                  is_primary: prev.length === 0,
-                  sort_order: prev.length,
-                },
-              ])
-            }
-          }
-        )
-        myWidget.open()
-      } else {
-        fileInputRef.current?.click()
-      }
-    } catch (e) {
-      fileInputRef.current?.click()
-    }
-  }
-
-  // Cloudinary File Upload Handler
+  // File Upload Handler (via server-authenticated Cloudinary SDK endpoint)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files || files.length === 0) return
@@ -673,6 +589,8 @@ export const AdminProducts: React.FC = () => {
         </div>
       </div>
 
+      <AdminPagination pagination={pagination} onPageChange={(p) => loadData(p)} itemLabel="figures" />
+
       {/* Product & Variations Create/Edit Modal */}
       <AnimatePresence>
         {modalOpen && (
@@ -810,15 +728,6 @@ export const AdminProducts: React.FC = () => {
                     />
 
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={openCloudinaryWidget}
-                        className="px-3.5 py-2 rounded-xl bg-[#0070F3]/20 border border-[#0070F3]/50 text-[#00B0FF] font-mono text-xs flex items-center gap-2 hover:bg-[#0070F3]/30 transition-colors cursor-pointer shadow-[0_0_12px_rgba(0,112,243,0.2)]"
-                      >
-                        <UploadCloud className="w-4 h-4 text-[#00B0FF]" />
-                        <span>Cloudinary Widget</span>
-                      </button>
-
                       <button
                         type="button"
                         disabled={uploading}

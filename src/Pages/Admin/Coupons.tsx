@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { Ticket, Plus, Trash2, Check, X, Percent, DollarSign } from 'lucide-react'
 import { adminApi } from '@/services/api'
+import { AdminPagination, PaginationMeta } from '@/Components/AdminPagination'
 import { motion, AnimatePresence } from 'framer-motion'
 
 export const AdminCoupons: React.FC = () => {
   const [coupons, setCoupons] = useState<any[]>([])
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null)
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
   const [formData, setFormData] = useState({
@@ -18,11 +21,13 @@ export const AdminCoupons: React.FC = () => {
   })
   const [msg, setMsg] = useState('')
 
-  const loadCoupons = async () => {
+  const loadCoupons = async (targetPage = page) => {
     try {
       setLoading(true)
-      const res = await adminApi.getCoupons()
+      const res = await adminApi.getCoupons(targetPage)
       setCoupons(res.coupons || [])
+      setPagination(res.pagination || null)
+      setPage(targetPage)
     } catch (e) {
       console.error(e)
     } finally {
@@ -31,7 +36,7 @@ export const AdminCoupons: React.FC = () => {
   }
 
   useEffect(() => {
-    loadCoupons()
+    loadCoupons(1)
   }, [])
 
   const handleSave = async (e: React.FormEvent) => {
@@ -134,6 +139,8 @@ export const AdminCoupons: React.FC = () => {
           ))
         )}
       </div>
+
+      <AdminPagination pagination={pagination} onPageChange={(p) => loadCoupons(p)} itemLabel="coupons" />
 
       {/* Create Modal */}
       <AnimatePresence>

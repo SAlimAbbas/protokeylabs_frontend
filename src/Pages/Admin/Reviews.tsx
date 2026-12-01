@@ -1,19 +1,24 @@
 import React, { useState, useEffect } from 'react'
 import { MessageSquare, Star, Check, X, Trash2, Reply, CheckCircle2 } from 'lucide-react'
 import { adminApi } from '@/services/api'
+import { AdminPagination, PaginationMeta } from '@/Components/AdminPagination'
 
 export const AdminReviews: React.FC = () => {
   const [reviews, setReviews] = useState<any[]>([])
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null)
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [replyId, setReplyId] = useState<number | null>(null)
   const [replyText, setReplyText] = useState('')
   const [msg, setMsg] = useState('')
 
-  const loadReviews = async () => {
+  const loadReviews = async (targetPage = page) => {
     try {
       setLoading(true)
-      const res = await adminApi.getReviews()
+      const res = await adminApi.getReviews(targetPage)
       setReviews(res.reviews || [])
+      setPagination(res.pagination || null)
+      setPage(targetPage)
     } catch (e) {
       console.error(e)
     } finally {
@@ -22,7 +27,7 @@ export const AdminReviews: React.FC = () => {
   }
 
   useEffect(() => {
-    loadReviews()
+    loadReviews(1)
   }, [])
 
   const handleToggleApproved = async (id: number) => {
@@ -168,6 +173,8 @@ export const AdminReviews: React.FC = () => {
           ))
         )}
       </div>
+
+      <AdminPagination pagination={pagination} onPageChange={(p) => loadReviews(p)} itemLabel="reviews" />
     </div>
   )
 }

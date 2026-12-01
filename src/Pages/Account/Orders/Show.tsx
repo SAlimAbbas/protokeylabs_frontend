@@ -1,9 +1,10 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { AccountLayout } from '@/Layouts/AccountLayout'
 import { Badge } from '@/Components/Badge'
 import { Button } from '@/Components/Button'
 import { Modal } from '@/Components/Modal'
 import { useUIStore } from '@/stores/ui'
+import { API_BASE_URL, customerApi } from '@/services/api'
 import { Order, User } from '@/types'
 import {
   ArrowLeft,
@@ -22,69 +23,98 @@ export interface OrderShowProps {
 }
 
 export const OrderShow: React.FC<OrderShowProps> = ({
-  order,
+  order: initialOrder,
   user = null,
 }) => {
-  const safeUser: User = user || { id: 1, name: 'Collector', email: 'collector@example.com' };
+  const safeUser: User = user || { id: 0, name: 'Collector', email: '' };
+  const [orderState, setOrderState] = useState<Order | null>(initialOrder || null);
+  const [loading, setLoading] = useState<boolean>(!initialOrder);
+  const [loadError, setLoadError] = useState<string>('');
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
-  const [isCancelled, setIsCancelled] = useState(order?.status === 'cancelled');
+  const [cancelling, setCancelling] = useState(false);
   const { addToast } = useUIStore();
 
-  const currentOrder: Order = order || {
-    id: 1,
-    order_number: 'PKL-20250810-0042',
-    status: isCancelled ? 'cancelled' : 'shipped',
-    payment_status: 'paid',
-    payment_method: 'razorpay',
-    subtotal: 89.99,
-    discount_amount: 0,
-    shipping_charge: 0,
-    tax_amount: 0,
-    total: 89.99,
-    shipping_name: safeUser.name,
-    shipping_phone: '+91 98765 43210',
-    shipping_address_line1: '123 Collectors Ave',
-    shipping_city: 'Kanpur',
-    shipping_state: 'UP',
-    shipping_pincode: '208001',
-    shipping_country: 'India',
-    shipping_method: 'standard',
-    tracking_number: 'TRACK-IND-9948271',
-    tracking_url: 'https://carrier.example.com/track/TRACK-IND-9948271',
-    shipping_carrier: 'Global Air Cargo',
-    created_at: '2025-08-10',
-    items: [
-      {
-        id: 1,
-        order_id: 1,
-        product_name: 'Tanjiro Kamado — Hinokami Kagura',
-        product_sku: 'DS-TAN-01',
-        product_image:
-          'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80',
-        product_series: 'Demon Slayer',
-        price: 89.99,
-        qty: 1,
-        subtotal: 89.99,
-      },
-    ],
-    status_histories: [
-      { id: 1, order_id: 1, to_status: 'pending', note: 'Order placed by customer', created_at: '2025-08-10 10:30 AM' },
-      { id: 2, order_id: 1, to_status: 'confirmed', note: 'Payment verified via Razorpay', created_at: '2025-08-10 10:32 AM' },
-      { id: 3, order_id: 1, to_status: 'shipped', note: 'Dispatched via Global Air Cargo', created_at: '2025-08-12 02:15 PM' },
-    ],
+  useEffect(() => {
+    if (initialOrder) {
+      setOrderState(initialOrder);
+      setLoading(false);
+      return;
+    }
+
+    const segments = window.location.pathname.split('/account/orders/')[1];
+    const orderNumber = segments ? decodeURIComponent(segments.split('/')[0]) : '';
+    if (!orderNumber) {
+      setLoading(false);
+      setLoadError('Invalid order number.');
+      return;
+    }
+
+    setLoading(true);
+    customerApi
+      .getOrder(orderNumber)
+      .then((res) => {
+        if (res.success && res.order) {
+          setOrderState(res.order);
+        } else {
+          setLoadError('Order not found.');
+        }
+      })
+      .catch((err) => {
+        setLoadError(err?.response?.data?.message || 'Unable to load order details.');
+      })
+      .finally(() => setLoading(false));
+  }, [initialOrder]);
+
+  const handleConfirmCancel = async () => {
+    if (!orderState) return;
+    setCancelling(true);
+    try {
+      const res = await customerApi.cancelOrder(orderState.order_number, 'Cancelled by customer request.');
+      if (res.success) {
+        setOrderState((prev) => (prev ? { ...prev, status: 'cancelled' } : prev));
+        setCancelModalOpen(false);
+        addToast({
+          type: 'info',
+          title: 'Order Cancelled',
+          message: `Order #${orderState.order_number} has been cancelled.`,
+        });
+      }
+    } catch (err: any) {
+      addToast({
+        type: 'error',
+        title: 'Cancellation Failed',
+        message: err?.response?.data?.message || 'Could not cancel this order.',
+      });
+    } finally {
+      setCancelling(false);
+    }
   };
 
-  const handleConfirmCancel = () => {
-    setIsCancelled(true);
-    setCancelModalOpen(false);
-    addToast({
-      type: 'info',
-      title: 'Order Cancelled',
-      message: `Order #${currentOrder.order_number} has been cancelled. Refunds process within 24 hours.`,
-    });
-  };
+  if (loading) {
+    return (
+      <AccountLayout user={safeUser} currentTab="orders">
+        <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-10 text-center text-sm font-mono text-[#8A8794]">
+          Loading order details...
+        </div>
+      </AccountLayout>
+    );
+  }
 
-  const isCancellable = ['pending', 'confirmed'].includes(currentOrder.status) && !isCancelled;
+  if (!orderState) {
+    return (
+      <AccountLayout user={safeUser} currentTab="orders">
+        <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-10 text-center space-y-4">
+          <p className="text-sm text-[#FF7A7A]">{loadError || 'Order not found.'}</p>
+          <a href="/account/orders" className="text-xs font-mono text-[#E8A03A] underline">
+            ← Back to Orders
+          </a>
+        </div>
+      </AccountLayout>
+    );
+  }
+
+  const currentOrder = orderState;
+  const isCancellable = ['pending', 'confirmed'].includes(currentOrder.status);
 
   return (
     <AccountLayout user={safeUser} currentTab="orders">
@@ -115,7 +145,7 @@ export const OrderShow: React.FC<OrderShowProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             {/* Download Invoice PDF */}
             <a
-              href={`/account/orders/${currentOrder.order_number}/invoice`}
+              href={`${API_BASE_URL}/account/orders/${currentOrder.order_number}/invoice`}
               target="_blank"
               rel="noreferrer"
               className="px-4 py-2.5 rounded-xl bg-[#1E1E28] hover:bg-[#2A2A34] text-xs uppercase tracking-wider font-semibold text-[#F4F2EE] border border-[#2A2A34] flex items-center gap-2 transition-colors cursor-pointer"
@@ -291,7 +321,7 @@ export const OrderShow: React.FC<OrderShowProps> = ({
             <Button variant="ghost" onClick={() => setCancelModalOpen(false)}>
               Keep Order
             </Button>
-            <Button variant="destructive" onClick={handleConfirmCancel}>
+            <Button variant="destructive" isLoading={cancelling} onClick={handleConfirmCancel}>
               Confirm Cancellation
             </Button>
           </div>

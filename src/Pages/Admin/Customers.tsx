@@ -1,17 +1,22 @@
 import React, { useState, useEffect } from 'react'
 import { Users, Search, Shield, Check, X, Mail, Phone, Calendar } from 'lucide-react'
 import { adminApi } from '@/services/api'
+import { AdminPagination, PaginationMeta } from '@/Components/AdminPagination'
 
 export const AdminCustomers: React.FC = () => {
   const [customers, setCustomers] = useState<any[]>([])
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null)
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
 
-  const loadCustomers = async () => {
+  const loadCustomers = async (targetPage = page) => {
     try {
       setLoading(true)
-      const res = await adminApi.getCustomers()
+      const res = await adminApi.getCustomers(targetPage)
       setCustomers(res.customers || [])
+      setPagination(res.pagination || null)
+      setPage(targetPage)
     } catch (e) {
       console.error(e)
     } finally {
@@ -20,7 +25,7 @@ export const AdminCustomers: React.FC = () => {
   }
 
   useEffect(() => {
-    loadCustomers()
+    loadCustomers(1)
   }, [])
 
   const handleToggleActive = async (id: number) => {
@@ -145,6 +150,8 @@ export const AdminCustomers: React.FC = () => {
           </table>
         </div>
       </div>
+
+      <AdminPagination pagination={pagination} onPageChange={(p) => loadCustomers(p)} itemLabel="collectors" />
     </div>
   )
 }

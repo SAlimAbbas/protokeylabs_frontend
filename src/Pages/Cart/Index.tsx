@@ -7,6 +7,7 @@ import { QuantityStepper } from '@/Components/QuantityStepper'
 import { Badge } from '@/Components/Badge'
 import { useCartStore } from '@/stores/cart'
 import { useUIStore } from '@/stores/ui'
+import { storefrontApi } from '@/services/api'
 import { ShoppingBag, Trash2, ArrowRight, ArrowLeft, Tag, ShieldCheck, Check, X } from 'lucide-react'
 import { User } from '@/types'
 
@@ -40,35 +41,34 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
   const shippingCost = isFreeShipping ? 0 : 9.99;
   const grandTotal = currentTotal + shippingCost;
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
+  const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     setCouponError('');
     if (!couponInput.trim()) return;
 
+    const code = couponInput.trim().toUpperCase();
     setIsApplying(true);
-    setTimeout(() => {
-      setIsApplying(false);
-      const code = couponInput.trim().toUpperCase();
-      if (code === 'PROTO10') {
-        applyCoupon({ code: 'PROTO10', type: 'percent', value: 10 });
+    try {
+      const res = await storefrontApi.validateCoupon(code, currentSubtotal, user?.email);
+      if (res.success && res.coupon) {
+        applyCoupon({
+          code: res.coupon.code,
+          type: res.coupon.type,
+          value: Number(res.coupon.value),
+          discount: Number(res.coupon.discount_amount),
+        });
         addToast({
           type: 'success',
           title: 'Coupon Applied',
-          message: '10% discount has been applied to your order.',
+          message: res.message || `Coupon ${res.coupon.code} applied to your order.`,
         });
         setCouponInput('');
-      } else if (code === 'SAVE20') {
-        applyCoupon({ code: 'SAVE20', type: 'fixed', value: 20 });
-        addToast({
-          type: 'success',
-          title: 'Coupon Applied',
-          message: '$20 discount has been applied to your order.',
-        });
-        setCouponInput('');
-      } else {
-        setCouponError('Invalid or expired coupon code. Try PROTO10.');
       }
-    }, 400);
+    } catch (err: any) {
+      setCouponError(err?.response?.data?.message || 'Invalid or expired coupon code.');
+    } finally {
+      setIsApplying(false);
+    }
   };
 
   return (
