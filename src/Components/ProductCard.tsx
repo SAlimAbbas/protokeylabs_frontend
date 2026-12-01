@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Heart, ShoppingBag, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Product } from '@/types'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { useUIStore } from '@/stores/ui'
+import { storefrontApi } from '@/services/api'
+import { cloudinaryImageUrl, cloudinarySrcSet, FALLBACK_IMAGE } from '@/lib/images'
 
 export interface ProductCardProps {
   product: Product;
@@ -20,9 +23,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
+  const queryClient = useQueryClient();
   const addItem = useCartStore((state) => state.addItem);
   const { toggle, isWishlisted } = useWishlistStore();
   const { addToast, openCartDrawer } = useUIStore();
+
+  const handlePrefetch = () => {
+    setIsHovered(true);
+    if (product.slug) {
+      queryClient.prefetchQuery({
+        queryKey: ['product', product.slug],
+        queryFn: () => storefrontApi.getProduct(product.slug),
+        staleTime: 60_000,
+      });
+    }
+  };
 
   const wishlisted = isWishlisted(product.id);
 
@@ -121,7 +136,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <article
       onClick={handleClick}
-      onMouseEnter={() => setIsHovered(true)}
+      onMouseEnter={handlePrefetch}
       onMouseLeave={() => setIsHovered(false)}
       className="group relative flex flex-col cursor-pointer select-none transition-all duration-300"
       aria-label={product.name}
@@ -134,8 +149,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* Multi-Image Auto-Scroll Fade */}
         <AnimatePresence mode="wait">
           <motion.img
-            key={imageList[currentImgIndex]}
-            src={imageList[currentImgIndex]}
+            key={imageList[currentImgIndex] || FALLBACK_IMAGE}
+            src={cloudinaryImageUrl(imageList[currentImgIndex] || FALLBACK_IMAGE, 600)}
+            srcSet={cloudinarySrcSet(imageList[currentImgIndex], [400, 600, 800])}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            width={400}
+            height={500}
+            decoding="async"
             alt={`${product.name} - view ${currentImgIndex + 1}`}
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}

@@ -7,6 +7,27 @@ import { useCartStore } from '@/stores/cart'
 import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
 import { User, Address } from '@/types'
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if ((window as unknown as { Razorpay?: unknown }).Razorpay) {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true));
+      existing.addEventListener('error', () => resolve(false));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 import {
   CheckCircle2,
   Lock,
@@ -275,8 +296,10 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
           },
         };
 
-        if ((window as any).Razorpay) {
-          const rzp = new (window as any).Razorpay(options);
+        const loaded = await loadRazorpayScript();
+        const RazorpayCtor = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
+        if (loaded && RazorpayCtor) {
+          const rzp = new RazorpayCtor(options);
           rzp.open();
         } else {
           setIsProcessing(false);

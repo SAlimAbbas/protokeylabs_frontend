@@ -1,51 +1,57 @@
-import React, { useEffect, useCallback } from 'react'
+import React, { Suspense, lazy, useEffect, useCallback } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Home } from '@/Pages/Home'
-import { ShopIndex } from '@/Pages/Shop/Index'
-import { ShopShow } from '@/Pages/Shop/Show'
-import { CartIndex } from '@/Pages/Cart/Index'
-import { CheckoutIndex } from '@/Pages/Checkout/Index'
-import { CheckoutSuccess } from '@/Pages/Checkout/Success'
-import { GuestOrder } from '@/Pages/Checkout/GuestOrder'
-import { Login } from '@/Pages/Auth/Login'
-import { Register } from '@/Pages/Auth/Register'
-import { AuthCallback } from '@/Pages/Auth/Callback'
-import { ForgotPassword } from '@/Pages/Auth/ForgotPassword'
-import { ResetPassword } from '@/Pages/Auth/ResetPassword'
-import { VerifyEmail } from '@/Pages/Auth/VerifyEmail'
-import { OrdersIndex } from '@/Pages/Account/Orders/Index'
-import { OrderShow } from '@/Pages/Account/Orders/Show'
-import { WishlistPage } from '@/Pages/Account/Wishlist'
-import { Profile } from '@/Pages/Account/Profile'
-import { AddressesPage } from '@/Pages/Account/Addresses'
-import { ChangePassword } from '@/Pages/Account/ChangePassword'
-import { CustomOrderIndex } from '@/Pages/CustomOrder/Index'
-import { CustomOrderSuccess } from '@/Pages/CustomOrder/Success'
-import { About } from '@/Pages/About'
-import { Contact } from '@/Pages/Contact'
-import { PrivacyPolicy } from '@/Pages/Legal/Privacy'
-import { RefundPolicy } from '@/Pages/Legal/Refunds'
-import { ShippingPolicy } from '@/Pages/Legal/Shipping'
-import { TermsOfService } from '@/Pages/Legal/Terms'
-import { NotFound } from '@/Pages/Errors/404'
-
-// React Admin Portal
-import { AdminLayout } from '@/Layouts/AdminLayout'
-import { AdminDashboard } from '@/Pages/Admin/Dashboard'
-import { AdminLogin } from '@/Pages/Admin/Login'
-import { AdminProducts } from '@/Pages/Admin/Products'
-import { AdminOrders } from '@/Pages/Admin/Orders'
-import { AdminCustomers } from '@/Pages/Admin/Customers'
-import { AdminCoupons } from '@/Pages/Admin/Coupons'
-import { AdminReviews } from '@/Pages/Admin/Reviews'
-import { AdminCustomOrders } from '@/Pages/Admin/CustomOrders'
-import { AdminSeries } from '@/Pages/Admin/Series'
-import { AdminCategories } from '@/Pages/Admin/Categories'
-import { AdminSettings } from '@/Pages/Admin/Settings'
-
 import { API_BASE_URL, storefrontApi } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+
+const Home = lazy(() => import('@/Pages/Home').then((m) => ({ default: m.Home })))
+const ShopIndex = lazy(() => import('@/Pages/Shop/Index').then((m) => ({ default: m.ShopIndex })))
+const ShopShow = lazy(() => import('@/Pages/Shop/Show').then((m) => ({ default: m.ShopShow })))
+const CartIndex = lazy(() => import('@/Pages/Cart/Index').then((m) => ({ default: m.CartIndex })))
+const CheckoutIndex = lazy(() => import('@/Pages/Checkout/Index').then((m) => ({ default: m.CheckoutIndex })))
+const CheckoutSuccess = lazy(() => import('@/Pages/Checkout/Success').then((m) => ({ default: m.CheckoutSuccess })))
+const GuestOrder = lazy(() => import('@/Pages/Checkout/GuestOrder').then((m) => ({ default: m.GuestOrder })))
+const Login = lazy(() => import('@/Pages/Auth/Login').then((m) => ({ default: m.Login })))
+const Register = lazy(() => import('@/Pages/Auth/Register').then((m) => ({ default: m.Register })))
+const AuthCallback = lazy(() => import('@/Pages/Auth/Callback').then((m) => ({ default: m.AuthCallback })))
+const ForgotPassword = lazy(() => import('@/Pages/Auth/ForgotPassword').then((m) => ({ default: m.ForgotPassword })))
+const ResetPassword = lazy(() => import('@/Pages/Auth/ResetPassword').then((m) => ({ default: m.ResetPassword })))
+const VerifyEmail = lazy(() => import('@/Pages/Auth/VerifyEmail').then((m) => ({ default: m.VerifyEmail })))
+const OrdersIndex = lazy(() => import('@/Pages/Account/Orders/Index').then((m) => ({ default: m.OrdersIndex })))
+const OrderShow = lazy(() => import('@/Pages/Account/Orders/Show').then((m) => ({ default: m.OrderShow })))
+const WishlistPage = lazy(() => import('@/Pages/Account/Wishlist').then((m) => ({ default: m.WishlistPage })))
+const Profile = lazy(() => import('@/Pages/Account/Profile').then((m) => ({ default: m.Profile })))
+const AddressesPage = lazy(() => import('@/Pages/Account/Addresses').then((m) => ({ default: m.AddressesPage })))
+const ChangePassword = lazy(() => import('@/Pages/Account/ChangePassword').then((m) => ({ default: m.ChangePassword })))
+const CustomOrderIndex = lazy(() => import('@/Pages/CustomOrder/Index').then((m) => ({ default: m.CustomOrderIndex })))
+const CustomOrderSuccess = lazy(() => import('@/Pages/CustomOrder/Success').then((m) => ({ default: m.CustomOrderSuccess })))
+const About = lazy(() => import('@/Pages/About').then((m) => ({ default: m.About })))
+const Contact = lazy(() => import('@/Pages/Contact').then((m) => ({ default: m.Contact })))
+const PrivacyPolicy = lazy(() => import('@/Pages/Legal/Privacy').then((m) => ({ default: m.PrivacyPolicy })))
+const RefundPolicy = lazy(() => import('@/Pages/Legal/Refunds').then((m) => ({ default: m.RefundPolicy })))
+const ShippingPolicy = lazy(() => import('@/Pages/Legal/Shipping').then((m) => ({ default: m.ShippingPolicy })))
+const TermsOfService = lazy(() => import('@/Pages/Legal/Terms').then((m) => ({ default: m.TermsOfService })))
+const NotFound = lazy(() => import('@/Pages/Errors/404').then((m) => ({ default: m.NotFound })))
+
+// React Admin Portal (split completely from storefront chunk)
+const AdminLayout = lazy(() => import('@/Layouts/AdminLayout').then((m) => ({ default: m.AdminLayout })))
+const AdminDashboard = lazy(() => import('@/Pages/Admin/Dashboard').then((m) => ({ default: m.AdminDashboard })))
+const AdminLogin = lazy(() => import('@/Pages/Admin/Login').then((m) => ({ default: m.AdminLogin })))
+const AdminProducts = lazy(() => import('@/Pages/Admin/Products').then((m) => ({ default: m.AdminProducts })))
+const AdminOrders = lazy(() => import('@/Pages/Admin/Orders').then((m) => ({ default: m.AdminOrders })))
+const AdminCustomers = lazy(() => import('@/Pages/Admin/Customers').then((m) => ({ default: m.AdminCustomers })))
+const AdminCoupons = lazy(() => import('@/Pages/Admin/Coupons').then((m) => ({ default: m.AdminCoupons })))
+const AdminReviews = lazy(() => import('@/Pages/Admin/Reviews').then((m) => ({ default: m.AdminReviews })))
+const AdminCustomOrders = lazy(() => import('@/Pages/Admin/CustomOrders').then((m) => ({ default: m.AdminCustomOrders })))
+const AdminSeries = lazy(() => import('@/Pages/Admin/Series').then((m) => ({ default: m.AdminSeries })))
+const AdminCategories = lazy(() => import('@/Pages/Admin/Categories').then((m) => ({ default: m.AdminCategories })))
+const AdminSettings = lazy(() => import('@/Pages/Admin/Settings').then((m) => ({ default: m.AdminSettings })))
+
+const PageFallback: React.FC = () => (
+  <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#A09FA8] text-sm">
+    Loading...
+  </div>
+)
 
 const ShopShowRoute: React.FC = () => {
   const { slug = '' } = useParams<{ slug: string }>()
@@ -58,11 +64,7 @@ const ShopShowRoute: React.FC = () => {
   })
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#A09FA8] text-sm">
-        Loading product details...
-      </div>
-    )
+    return <PageFallback />
   }
 
   if (isError || !data?.success || !data?.product) {
@@ -86,25 +88,19 @@ const AdminRoute: React.FC = () => {
 
   const navigate = useCallback((path: string) => {
     routerNavigate(path)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0 })
   }, [routerNavigate])
 
   if (adminAuthStatus === 'idle' || adminAuthStatus === 'loading') {
-    return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#A09FA8] text-sm">
-        Verifying admin session...
-      </div>
-    )
+    return <PageFallback />
   }
 
   if (!admin) {
     return <Navigate to="/admin/login" replace />
   }
 
-  const currentPath = location.pathname
-
   return (
-    <AdminLayout currentPath={currentPath} onNavigate={navigate}>
+    <AdminLayout currentPath={location.pathname} onNavigate={navigate}>
       <Routes>
         <Route index element={<AdminDashboard onNavigate={navigate} />} />
         <Route path="products" element={<AdminProducts />} />
@@ -129,11 +125,7 @@ const GoogleRedirectRoute: React.FC = () => {
     window.location.href = `${API_BASE_URL}/auth/google/redirect${location.search}`
   }, [location.search])
 
-  return (
-    <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#E8A03A] text-sm">
-      Redirecting to Google Sign-In...
-    </div>
-  )
+  return <PageFallback />
 }
 
 const LogoutRoute: React.FC = () => {
@@ -145,11 +137,7 @@ const LogoutRoute: React.FC = () => {
     })
   }, [routerNavigate])
 
-  return (
-    <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#A09FA8] text-sm">
-      Signing out...
-    </div>
-  )
+  return <PageFallback />
 }
 
 export const App: React.FC = () => {
@@ -159,7 +147,7 @@ export const App: React.FC = () => {
 
   const navigate = useCallback((path: string) => {
     routerNavigate(path)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0 })
   }, [routerNavigate])
 
   useEffect(() => {
@@ -190,46 +178,48 @@ export const App: React.FC = () => {
   }, [location.pathname])
 
   return (
-    <Routes>
-      <Route path="/" element={<Home user={user} />} />
-      <Route path="/shop" element={<ShopIndex user={user} />} />
-      <Route path="/shop/:slug" element={<ShopShowRoute />} />
-      <Route path="/cart" element={<CartIndex user={user} />} />
-      <Route path="/checkout" element={<CheckoutIndex user={user} />} />
-      <Route path="/checkout/success" element={<CheckoutSuccess />} />
-      <Route path="/orders/guest/:orderNumber" element={<GuestOrder />} />
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        <Route path="/" element={<Home user={user} />} />
+        <Route path="/shop" element={<ShopIndex user={user} />} />
+        <Route path="/shop/:slug" element={<ShopShowRoute />} />
+        <Route path="/cart" element={<CartIndex user={user} />} />
+        <Route path="/checkout" element={<CheckoutIndex user={user} />} />
+        <Route path="/checkout/success" element={<CheckoutSuccess />} />
+        <Route path="/orders/guest/:orderNumber" element={<GuestOrder />} />
 
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/auth/callback" element={<AuthCallback onNavigate={navigate} />} />
-      <Route path="/login/google" element={<GoogleRedirectRoute />} />
-      <Route path="/auth/google" element={<GoogleRedirectRoute />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/verify-email" element={<VerifyEmail user={user} />} />
-      <Route path="/logout" element={<LogoutRoute />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/auth/callback" element={<AuthCallback onNavigate={navigate} />} />
+        <Route path="/login/google" element={<GoogleRedirectRoute />} />
+        <Route path="/auth/google" element={<GoogleRedirectRoute />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail user={user} />} />
+        <Route path="/logout" element={<LogoutRoute />} />
 
-      <Route path="/account/orders" element={<OrdersIndex user={user} />} />
-      <Route path="/account/orders/:orderNumber" element={<OrderShow user={user} />} />
-      <Route path="/wishlist" element={<WishlistPage user={user} />} />
-      <Route path="/account/wishlist" element={<WishlistPage user={user} />} />
-      <Route path="/account/profile" element={<Profile user={user} />} />
-      <Route path="/account/addresses" element={<AddressesPage user={user} />} />
-      <Route path="/account/change-password" element={<ChangePassword user={user} />} />
+        <Route path="/account/orders" element={<OrdersIndex user={user} />} />
+        <Route path="/account/orders/:orderNumber" element={<OrderShow user={user} />} />
+        <Route path="/wishlist" element={<WishlistPage user={user} />} />
+        <Route path="/account/wishlist" element={<WishlistPage user={user} />} />
+        <Route path="/account/profile" element={<Profile user={user} />} />
+        <Route path="/account/addresses" element={<AddressesPage user={user} />} />
+        <Route path="/account/change-password" element={<ChangePassword user={user} />} />
 
-      <Route path="/custom-order" element={<CustomOrderIndex user={user} />} />
-      <Route path="/custom-order/success" element={<CustomOrderSuccess />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-      <Route path="/refund-policy" element={<RefundPolicy />} />
-      <Route path="/shipping-policy" element={<ShippingPolicy />} />
-      <Route path="/terms" element={<TermsOfService />} />
+        <Route path="/custom-order" element={<CustomOrderIndex user={user} />} />
+        <Route path="/custom-order/success" element={<CustomOrderSuccess />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/refund-policy" element={<RefundPolicy />} />
+        <Route path="/shipping-policy" element={<ShippingPolicy />} />
+        <Route path="/terms" element={<TermsOfService />} />
 
-      <Route path="/admin/login" element={<AdminLogin onNavigate={navigate} />} />
-      <Route path="/admin/*" element={<AdminRoute />} />
+        <Route path="/admin/login" element={<AdminLogin onNavigate={navigate} />} />
+        <Route path="/admin/*" element={<AdminRoute />} />
 
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   )
 }

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { AppLayout } from "@/Layouts/AppLayout";
-import { FALLBACK_IMAGE } from "@/lib/images";
+import { cloudinaryImageUrl, cloudinarySrcSet, FALLBACK_IMAGE } from "@/lib/images";
 import { Product, Series, Review, User } from "@/types";
 import {
   Sparkles,
@@ -427,11 +427,6 @@ export const Home: React.FC<HomeProps> = ({
           onMouseEnter={() => setIsHeroHovered(true)}
           onMouseLeave={() => setIsHeroHovered(false)}
           className="relative min-h-[85vh] lg:min-h-[88vh] flex items-center justify-center overflow-hidden bg-[#0A0A0A] py-14 px-4 sm:px-6 lg:px-8 select-none"
-          style={{
-            backgroundImage: `radial-gradient(circle at center, rgba(14, 18, 28, 0.45) 0%, rgba(10, 10, 14, 0.88) 75%, #0A0A0A 100%), url('/images/hero-bg.jpg')`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
         >
           {/* Outer Centered Container with Floating Circular Prev / Next Buttons */}
           <div className="max-w-6xl w-full mx-auto relative flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
@@ -480,7 +475,14 @@ export const Home: React.FC<HomeProps> = ({
                     className="absolute -top-6 sm:-top-8 md:top-1/2 md:-translate-y-1/2 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-4 lg:left-8 w-[240px] sm:w-[280px] md:w-[330px] h-[300px] sm:h-[360px] md:h-[420px] z-30 pointer-events-none flex items-center justify-center"
                   >
                     <img
-                      src={heroImgUrl}
+                      src={cloudinaryImageUrl(heroImgUrl, 800)}
+                      srcSet={cloudinarySrcSet(heroImgUrl, [400, 800, 1200])}
+                      sizes="(max-width: 768px) 280px, 330px"
+                      width={330}
+                      height={420}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
                       alt={activeHero.name}
                       className="w-full h-full object-contain filter drop-shadow-[0_25px_35px_rgba(0,0,0,0.9)] select-none rounded-2xl"
                     />

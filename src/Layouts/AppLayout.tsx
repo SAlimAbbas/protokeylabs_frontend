@@ -1,6 +1,4 @@
 import React from 'react'
-import { LenisProvider } from '@/Components/LenisProvider'
-import { MagneticCursor } from '@/Components/MagneticCursor'
 import { Navbar } from '@/Components/Navbar'
 import { SearchOverlay } from '@/Components/SearchOverlay'
 import { CartDrawer } from '@/Components/CartDrawer'
@@ -22,16 +20,13 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   children,
 }) => {
   return (
-    <LenisProvider>
-      <MagneticCursor />
-      <div className="min-h-screen flex flex-col bg-[#0A0A0A] text-[#F4F2EE]">
-        <Navbar user={user} currentPath={currentPath} />
-        <SearchOverlay products={products} />
-        <CartDrawer />
-        <ToastProvider />
-        <main className="flex-1 pt-16">{children}</main>
-        <Footer />
-      </div>
-    </LenisProvider>
+    <div className="min-h-screen flex flex-col bg-[#0A0A0A] text-[#F4F2EE]">
+      <Navbar user={user} currentPath={currentPath} />
+      <SearchOverlay products={products} />
+      <CartDrawer />
+      <ToastProvider />
+      <main className="flex-1 pt-16">{children}</main>
+      <Footer />
+    </div>
   );
 };

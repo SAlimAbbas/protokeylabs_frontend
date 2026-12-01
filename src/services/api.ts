@@ -47,6 +47,7 @@ export const storefrontApi = {
   getHome: async () => (await apiClient.get('/home')).data,
   getProducts: async (params?: Record<string, unknown>) => (await apiClient.get('/products', { params })).data,
   getProduct: async (slug: string) => (await apiClient.get(`/products/${slug}`)).data,
+  recordProductView: async (slug: string) => (await apiClient.post(`/products/${slug}/view`)).data,
   getSeries: async () => (await apiClient.get('/series')).data,
   getCategories: async () => (await apiClient.get('/categories')).data,
   validateCoupon: async (code: string, subtotal: number, email?: string) =>

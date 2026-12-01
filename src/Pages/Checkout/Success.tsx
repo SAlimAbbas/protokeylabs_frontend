@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
-import confetti from 'canvas-confetti'
 import { CheckoutLayout } from '@/Layouts/CheckoutLayout'
 import { Button } from '@/Components/Button'
 import { useAuthStore } from '@/stores/auth'
@@ -46,18 +44,6 @@ export const CheckoutSuccess: React.FC<CheckoutSuccessProps> = ({
     if (matchesStored && stored?.guest_order_url) {
       setGuestOrderUrl(stored.guest_order_url);
     }
-
-    // Confetti burst on confirmation
-    try {
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ['#E8A03A', '#FFC773', '#FFFFFF', '#4CAF7D'],
-      });
-    } catch {
-      // ignore
-    }
   }, [propOrderNumber, propCustomerEmail, user?.email]);
 
   const getGuestFrontendPath = () => {
@@ -81,25 +67,13 @@ export const CheckoutSuccess: React.FC<CheckoutSuccessProps> = ({
   return (
     <CheckoutLayout>
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-center">
-        {/* Animated Checkmark */}
-        <motion.div
-          initial={{ scale: 0, rotate: -180 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', damping: 15, stiffness: 200 }}
-          className="w-20 h-20 rounded-full bg-[#E8A03A]/20 border-2 border-[#E8A03A] flex items-center justify-center mx-auto text-[#E8A03A] shadow-[0_0_30px_rgba(232,160,58,0.4)] mb-6"
-        >
+        <div className="w-20 h-20 rounded-full bg-[#E8A03A]/20 border-2 border-[#E8A03A] flex items-center justify-center mx-auto text-[#E8A03A] mb-6">
           <CheckCircle2 className="w-12 h-12" />
-        </motion.div>
+        </div>
 
-        {/* Title */}
-        <motion.h1
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="font-display text-4xl sm:text-6xl text-[#F4F2EE] uppercase tracking-wider mb-2"
-        >
+        <h1 className="font-display text-4xl sm:text-6xl text-[#F4F2EE] uppercase tracking-wider mb-2">
           ORDER CONFIRMED!
-        </motion.h1>
+        </h1>
 
         <p className="text-sm text-[#8A8794] max-w-md mx-auto mb-6 leading-relaxed">
           {resolvedEmail ? (

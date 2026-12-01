@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import * as Accordion from '@radix-ui/react-accordion'
 import { AppLayout } from '@/Layouts/AppLayout'
@@ -13,7 +13,7 @@ import { Product, ProductVariation, Review, ReviewStats, User } from '@/types'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { useUIStore } from '@/stores/ui'
-import { customerApi } from '@/services/api'
+import { customerApi, storefrontApi } from '@/services/api'
 import {
   Heart,
   ShoppingBag,
@@ -79,6 +79,12 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   const addItem = useCartStore((state) => state.addItem);
   const { toggle, isWishlisted } = useWishlistStore();
   const { addToast, openCartDrawer } = useUIStore();
+
+  useEffect(() => {
+    if (product?.slug) {
+      storefrontApi.recordProductView(product.slug).catch(() => {});
+    }
+  }, [product?.slug]);
 
   const wishlisted = isWishlisted(product.id);
 
