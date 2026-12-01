@@ -1,31 +1,18 @@
 import React, { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
 import * as Accordion from '@radix-ui/react-accordion'
 import { AppLayout } from '@/Layouts/AppLayout'
-import { ImageGallery } from '@/Components/ImageGallery'
-import { Breadcrumb } from '@/Components/Breadcrumb'
-import { Badge } from '@/Components/Badge'
-import { StarRating } from '@/Components/StarRating'
-import { QuantityStepper } from '@/Components/QuantityStepper'
-import { Button } from '@/Components/Button'
-import { ProductCard } from '@/Components/ProductCard'
+import { ImageGallery } from '@/components/ImageGallery'
+import { Breadcrumb } from '@/components/Breadcrumb'
+import { Badge } from '@/components/Badge'
+import { StarRating } from '@/components/StarRating'
+import { QuantityStepper } from '@/components/QuantityStepper'
+import { Button } from '@/components/Button'
+import { ProductCard } from '@/components/ProductCard'
 import { Product, ProductVariation, Review, ReviewStats, User } from '@/types'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { useUIStore } from '@/stores/ui'
 import { customerApi, storefrontApi } from '@/services/api'
-import {
-  Heart,
-  ShoppingBag,
-  Share2,
-  Check,
-  ChevronDown,
-  Truck,
-  ShieldCheck,
-  Sparkles,
-  Box,
-  Layers,
-} from 'lucide-react'
 
 export interface ShopShowProps {
   product: Product;
@@ -114,8 +101,8 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     setIsAdded(true);
     addToast({
       type: 'success',
-      title: 'Added to Shelf',
-      message: `${qty}× ${product.name} (${currentScale} Scale) added to your cart.`,
+      title: 'Added to cart',
+      message: `${qty}x ${product.name} (${currentScale}) added to your cart.`,
     });
     openCartDrawer();
 
@@ -254,16 +241,14 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               )}
             </div>
 
-            {/* Interactive Scale & Height Selector */}
             {product.variations && product.variations.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-mono uppercase tracking-wider text-[#A09FA8] flex items-center gap-1.5 font-semibold">
-                    <Layers className="w-4 h-4 text-[#E8A03A]" />
-                    Select Scale & Height:
+                  <span className="text-sm font-medium text-[#A09FA8]">
+                    Select scale & height
                   </span>
-                  <span className="text-sm font-mono text-[#E8A03A] font-bold">
-                    {selectedVariation?.scale_label || `${currentScale} Scale (${currentHeight} cm)`}
+                  <span className="text-sm font-mono text-[#E8A03A] font-semibold">
+                    {selectedVariation?.scale_label || `${currentScale} (${currentHeight} cm)`}
                   </span>
                 </div>
 
@@ -275,22 +260,21 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                         key={v.id || v.scale}
                         type="button"
                         onClick={() => setSelectedVariation(v)}
-                        className={`p-3 rounded-xl text-left transition-all cursor-pointer border ${
+                        className={`p-3 rounded-[6px] text-left cursor-pointer border ${
                           isSelected
-                            ? 'bg-[#E8A03A]/10 border-[#E8A03A] shadow-[0_0_15px_rgba(232,160,58,0.2)]'
-                            : 'bg-[#121212] border-[#222222] hover:border-[#333333] text-[#A09FA8]'
+                            ? 'bg-[#181818] border-[#E8A03A]'
+                            : 'bg-[#121212] border-[#262626] hover:border-[#A09FA8] text-[#A09FA8]'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className={`text-base font-display tracking-wider ${isSelected ? 'text-[#E8A03A]' : 'text-[#F4F2EE]'}`}>
-                            {v.scale} Scale
+                          <span className={`text-sm font-mono font-semibold ${isSelected ? 'text-[#E8A03A]' : 'text-[#F4F2EE]'}`}>
+                            {v.scale}
                           </span>
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#E8A03A]" />}
                         </div>
                         <div className="text-xs text-[#A09FA8] font-mono">
                           ~{v.height_cm || 25} cm
                         </div>
-                        <div className={`text-sm font-mono font-bold mt-1 ${isSelected ? 'text-[#F4F2EE]' : 'text-[#A09FA8]'}`}>
+                        <div className={`text-sm font-mono font-semibold mt-1 ${isSelected ? 'text-[#F4F2EE]' : 'text-[#A09FA8]'}`}>
                           ${Number(v.price).toFixed(2)}
                         </div>
                       </button>
@@ -300,75 +284,52 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               </div>
             )}
 
-            {/* Figure Physical Specs */}
             <div className="grid grid-cols-3 gap-3">
-              <div className="bg-[#121212] rounded-xl p-3 text-center">
-                <span className="text-xs uppercase font-mono font-semibold text-[#A09FA8] block">
-                  Scale
-                </span>
-                <span className="font-display text-xl text-[#E8A03A] block mt-0.5">
+              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-3 text-center">
+                <span className="text-xs text-[#A09FA8] block">Scale</span>
+                <span className="font-mono text-base font-semibold text-[#E8A03A] block mt-0.5">
                   {currentScale}
                 </span>
               </div>
-              <div className="bg-[#121212] rounded-xl p-3 text-center">
-                <span className="text-xs uppercase font-mono font-semibold text-[#A09FA8] block">
-                  Material
-                </span>
-                <span className="font-display text-xl text-[#F4F2EE] block mt-0.5 truncate">
-                  {product.material || '8K RESIN'}
+              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-3 text-center">
+                <span className="text-xs text-[#A09FA8] block">Material</span>
+                <span className="text-base font-semibold text-[#F4F2EE] block mt-0.5 truncate">
+                  {product.material || '8K Resin'}
                 </span>
               </div>
-              <div className="bg-[#121212] rounded-xl p-3 text-center">
-                <span className="text-xs uppercase font-mono font-semibold text-[#A09FA8] block">
-                  Height
-                </span>
-                <span className="font-display text-xl text-[#F4F2EE] block mt-0.5">
-                  {currentHeight} CM
+              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-3 text-center">
+                <span className="text-xs text-[#A09FA8] block">Height</span>
+                <span className="font-mono text-base font-semibold text-[#F4F2EE] block mt-0.5">
+                  {currentHeight} cm
                 </span>
               </div>
             </div>
 
-            {/* Stock Urgency Indicator */}
             {currentStock <= 10 && currentStock > 0 && (
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#FF7A7A] bg-[#C94040]/10 px-3.5 py-2.5 rounded-xl">
-                <span className="w-2 h-2 rounded-full bg-[#C94040] animate-ping" />
-                <span>🔥 Only {currentStock} left in stock for this scale — ships in 2-3 business days</span>
+              <div className="text-sm font-medium text-[#E5605A] bg-[#181818] border border-[#E5605A] px-3.5 py-2.5 rounded-[6px]">
+                Only {currentStock} left in stock for this scale - ships in 2-3 business days.
               </div>
             )}
 
-            {/* Quantity Stepper & Buy Actions */}
             <div className="space-y-4 pt-2">
               <div className="flex items-center justify-between gap-4">
-                <span className="text-sm font-mono uppercase tracking-wider text-[#A09FA8]">
-                  Quantity
-                </span>
-                <QuantityStepper
-                  qty={qty}
-                  max={currentStock}
-                  onChange={(newQ) => setQty(newQ)}
-                />
+                <span className="text-sm font-medium text-[#A09FA8]">Quantity</span>
+                <QuantityStepper qty={qty} max={currentStock} onChange={(newQ) => setQty(newQ)} />
               </div>
 
-              {/* Action Buttons */}
               <div className="flex flex-col gap-3">
                 <Button
                   variant="primary"
                   size="lg"
                   onClick={handleAddToCart}
                   disabled={currentStock <= 0}
-                  className="w-full text-lg py-4 shadow-[0_0_20px_rgba(232,160,58,0.3)] font-display tracking-wider"
+                  className="w-full"
                 >
-                  {isAdded ? (
-                    <span className="flex items-center gap-2">
-                      <Check className="w-5 h-5 text-[#0A0A0A]" /> Added to Shelf!
-                    </span>
-                  ) : currentStock <= 0 ? (
-                    'Out of Stock for Selected Scale'
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      <ShoppingBag className="w-5 h-5" /> Add {currentScale} Scale to Shelf — ${ (currentPrice * qty).toFixed(2) }
-                    </span>
-                  )}
+                  {isAdded
+                    ? 'Added to cart'
+                    : currentStock <= 0
+                      ? 'Out of stock'
+                      : `Add to cart - $${(currentPrice * qty).toFixed(2)}`}
                 </Button>
 
                 <div className="flex gap-3">
@@ -376,61 +337,43 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     variant="ghost"
                     size="md"
                     onClick={handleWishlistToggle}
-                    className="flex-1 py-3 text-sm font-mono border border-[#2A2A2A] hover:border-[#E8A03A]"
+                    className="flex-1"
                   >
-                    <Heart
-                      className={`w-4 h-4 mr-2 ${
-                        wishlisted ? 'fill-[#E8A03A] text-[#E8A03A]' : 'text-[#8A8794]'
-                      }`}
-                    />
-                    {wishlisted ? 'Wishlisted' : 'Save to Wishlist'}
+                    {wishlisted ? 'Saved' : 'Save to wishlist'}
                   </Button>
 
                   <Button
                     variant="ghost"
                     size="md"
                     onClick={handleShare}
-                    className="px-4 py-3 bg-[#121212] hover:bg-[#181818]"
                   >
-                    {copiedLink ? (
-                      <Check className="w-4 h-4 text-[#4CAF7D]" />
-                    ) : (
-                      <Share2 className="w-4 h-4 text-[#8A8794]" />
-                    )}
+                    {copiedLink ? 'Link copied' : 'Copy link'}
                   </Button>
                 </div>
               </div>
             </div>
 
-            {/* Value Props & Shipping details */}
-            <div className="border-t border-[#1E1E1E] pt-6 space-y-3">
-              <div className="flex items-center gap-3 text-sm text-[#A09FA8]">
-                <Truck className="w-4 h-4 text-[#E8A03A] shrink-0" />
-                <span>Complimentary custom foam shockproof packaging included.</span>
-              </div>
-              <div className="flex items-center gap-3 text-sm text-[#A09FA8]">
-                <ShieldCheck className="w-4 h-4 text-[#E8A03A] shrink-0" />
-                <span>Individually inspected and numbered certificate of authenticity.</span>
-              </div>
+            <div className="border-t border-[#262626] pt-6 space-y-2 text-sm text-[#A09FA8]">
+              <p>Custom foam shockproof packaging included.</p>
+              <p>Individually inspected and numbered certificate of authenticity.</p>
             </div>
           </div>
         </div>
 
-        {/* Product Accordion & Story */}
         <div className="mt-16 max-w-4xl">
-          <h2 className="font-display text-3xl text-[#F4F2EE] tracking-wider uppercase mb-6">
-            Studio Specifications & Lore
+          <h2 className="font-display text-3xl text-[#F4F2EE] tracking-wide uppercase mb-6">
+            Specifications
           </h2>
 
           <Accordion.Root type="single" collapsible className="space-y-3">
             <Accordion.Item
               value="description"
-              className="bg-[#121212] rounded-2xl overflow-hidden"
+              className="bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden"
             >
               <Accordion.Header>
-                <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left font-display text-xl text-[#F4F2EE] hover:text-[#E8A03A] transition-colors group cursor-pointer">
-                  <span>Figure Lore & Sculpt Description</span>
-                  <ChevronDown className="w-5 h-5 text-[#8A8794] transition-transform duration-300 group-data-[state=open]:rotate-180" />
+                <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left text-lg font-semibold text-[#F4F2EE] hover:text-[#E8A03A] cursor-pointer">
+                  <span>Description</span>
+                  <span className="text-xs font-mono text-[#A09FA8]">Toggle</span>
                 </Accordion.Trigger>
               </Accordion.Header>
               <Accordion.Content className="p-5 pt-0 text-base text-[#A09FA8] leading-relaxed">
@@ -440,12 +383,12 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
             <Accordion.Item
               value="materials"
-              className="bg-[#121212] rounded-2xl overflow-hidden"
+              className="bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden"
             >
               <Accordion.Header>
-                <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left font-display text-xl text-[#F4F2EE] hover:text-[#E8A03A] transition-colors group cursor-pointer">
-                  <span>Materials & Paintwork Technique</span>
-                  <ChevronDown className="w-5 h-5 text-[#8A8794] transition-transform duration-300 group-data-[state=open]:rotate-180" />
+                <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left text-lg font-semibold text-[#F4F2EE] hover:text-[#E8A03A] cursor-pointer">
+                  <span>Materials and finish</span>
+                  <span className="text-xs font-mono text-[#A09FA8]">Toggle</span>
                 </Accordion.Trigger>
               </Accordion.Header>
               <Accordion.Content className="p-5 pt-0 text-base text-[#A09FA8] leading-relaxed space-y-2">

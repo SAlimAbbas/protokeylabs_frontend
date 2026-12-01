@@ -1,17 +1,19 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/Layouts/AppLayout'
-import { Button } from '@/Components/Button'
-import { Input } from '@/Components/Input'
-import { GoogleLoginButton } from '@/Components/GoogleLoginButton'
-import { User, Mail, Lock, Phone, ArrowRight } from 'lucide-react'
+import { Button } from '@/components/Button'
+import { Input } from '@/components/Input'
+import { GoogleLoginButton } from '@/components/GoogleLoginButton'
 import { useAuthStore } from '@/stores/auth'
 
 export const Register: React.FC = () => {
+  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [honey, setHoney] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -21,7 +23,7 @@ export const Register: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreed) {
-      setError('Please agree to the Terms of Service & Privacy Policy.');
+      setError('Please agree to the Terms of Service and Privacy Policy.');
       return;
     }
     if (password !== passwordConfirmation) {
@@ -30,7 +32,7 @@ export const Register: React.FC = () => {
     }
 
     if (phone.trim() && !/^[\d\s+\-()]{7,20}$/.test(phone.trim())) {
-      setError('Please enter a valid phone number with digits only (e.g. +91 98765 43210). Letters are not allowed.');
+      setError('Please enter a valid phone number.');
       return;
     }
 
@@ -44,15 +46,18 @@ export const Register: React.FC = () => {
         phone: phone.trim() || undefined,
         password,
         password_confirmation: passwordConfirmation,
+        _honey: honey,
       });
       const urlParams = new URLSearchParams(window.location.search);
-      const redirectUrl = urlParams.get('redirect') || '/account/orders';
-      window.location.href = redirectUrl;
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-          'Registration failed. Please verify your details.'
-      );
+      const rawRedirect = urlParams.get('redirect') || '/account/orders';
+      const safeRedirect =
+        rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+          ? rawRedirect
+          : '/account/orders';
+      navigate(safeRedirect);
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(apiMsg || 'Registration failed. Please verify your details.');
     } finally {
       setIsLoading(false);
     }
@@ -73,52 +78,58 @@ export const Register: React.FC = () => {
   return (
     <AppLayout currentPath="/register">
       <div className="min-h-[85vh] flex items-center justify-center px-4 py-16 bg-[#0A0A0A]">
-        <div className="w-full max-w-md bg-[#16161C] border border-[#2A2A34] rounded-3xl p-8 sm:p-10 shadow-2xl space-y-6">
-          <div className="text-center space-y-2">
-            <h1 className="font-display text-4xl text-[#F4F2EE] uppercase tracking-wider">
-              BECOME A COLLECTOR
+        <div className="w-full max-w-md bg-[#121212] border border-[#262626] rounded-[10px] p-8 space-y-6">
+          <div className="space-y-2">
+            <h1 className="font-display text-4xl text-[#F4F2EE] uppercase tracking-wide">
+              Create account
             </h1>
-            <p className="text-xs text-[#8A8794]">
-              Create an account to track shipments and save custom wishlists.
+            <p className="text-base text-[#A09FA8]">
+              Track shipments, save items, and submit custom commissions.
             </p>
           </div>
 
           {error && (
-            <div className="p-3.5 bg-[#C94040]/15 border border-[#C94040]/30 rounded-xl text-xs text-[#FF7A7A]">
+            <div className="p-3.5 bg-[#181818] border border-[#E5605A] rounded-[6px] text-sm text-[#E5605A]">
               {error}
             </div>
           )}
 
-          {/* Continue with Google */}
           <GoogleLoginButton label="Sign up with Google" onError={(err) => setError(err)} />
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            <input
+              type="text"
+              name="_honey"
+              value={honey}
+              onChange={(e) => setHoney(e.target.value)}
+              style={{ display: 'none' }}
+              tabIndex={-1}
+              autoComplete="off"
+            />
+
             <Input
-              label="Full Name"
+              label="Full name"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Aarav Sharma"
-              leftIcon={<User className="w-4 h-4" />}
             />
 
             <Input
-              label="Email Address"
+              label="Email address"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="collector@example.com"
-              leftIcon={<Mail className="w-4 h-4" />}
+              placeholder="you@example.com"
             />
 
             <Input
-              label="Phone (Optional, for SMS updates)"
+              label="Phone (optional)"
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))}
               placeholder="+91 98765 43210"
-              leftIcon={<Phone className="w-4 h-4" />}
             />
 
             <div className="space-y-1.5">
@@ -128,30 +139,28 @@ export const Register: React.FC = () => {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                leftIcon={<Lock className="w-4 h-4" />}
+                placeholder="Minimum 8 characters"
               />
 
-              {/* Password Strength Meter */}
               {password && (
                 <div className="space-y-1 pt-1">
                   <div className="grid grid-cols-4 gap-1.5 h-1">
                     {[1, 2, 3, 4].map((level) => (
                       <div
                         key={level}
-                        className={`h-full rounded-full transition-all ${
+                        className={`h-full rounded-[6px] ${
                           strength >= level
                             ? strength <= 2
-                              ? 'bg-[#C94040]'
+                              ? 'bg-[#E5605A]'
                               : strength === 3
                               ? 'bg-[#E8A03A]'
                               : 'bg-[#4CAF7D]'
-                            : 'bg-[#2A2A34]'
+                            : 'bg-[#262626]'
                         }`}
                       />
                     ))}
                   </div>
-                  <span className="text-[10px] text-[#8A8794] block">
+                  <span className="text-xs text-[#A09FA8] block">
                     {strength <= 2 ? 'Weak password' : strength === 3 ? 'Good password' : 'Strong password'}
                   </span>
                 </div>
@@ -159,23 +168,21 @@ export const Register: React.FC = () => {
             </div>
 
             <Input
-              label="Confirm Password"
+              label="Confirm password"
               type="password"
               required
               value={passwordConfirmation}
               onChange={(e) => setPasswordConfirmation(e.target.value)}
-              placeholder="••••••••"
-              leftIcon={<Lock className="w-4 h-4" />}
+              placeholder="Repeat password"
             />
 
-            {/* Terms checkbox */}
-            <label className="flex items-start gap-2.5 text-xs text-[#8A8794] cursor-pointer pt-2">
+            <label className="flex items-start gap-2.5 text-sm text-[#A09FA8] cursor-pointer pt-1">
               <input
                 type="checkbox"
                 required
                 checked={agreed}
                 onChange={(e) => setAgreed(e.target.checked)}
-                className="w-4 h-4 mt-0.5 rounded border-[#2A2A34] bg-[#12121A] text-[#E8A03A] accent-[#E8A03A] shrink-0"
+                className="w-4 h-4 mt-1 border-[#262626] bg-[#181818] accent-[#E8A03A] shrink-0"
               />
               <span>
                 I agree to the{' '}
@@ -190,29 +197,19 @@ export const Register: React.FC = () => {
               </span>
             </label>
 
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              className="w-full text-sm py-3.5 mt-2 shadow-[0_0_20px_rgba(232,160,58,0.3)]"
-              isLoading={isLoading}
-            >
-              Create Account <ArrowRight className="w-4 h-4" />
+            <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isLoading}>
+              Create account
             </Button>
           </form>
 
-          <div className="text-center pt-2 border-t border-[#2A2A34]/50">
-            <p className="text-xs text-[#8A8794]">
-              Already have an account?{' '}
+          <div className="text-center pt-4 border-t border-[#262626]">
+            <p className="text-sm text-[#A09FA8]">
+              Already registered?{' '}
               <a
-                href={
-                  window.location.search
-                    ? `/login${window.location.search}`
-                    : '/login'
-                }
-                className="text-[#E8A03A] font-semibold hover:underline"
+                href={window.location.search ? `/login${window.location.search}` : '/login'}
+                className="text-[#E8A03A] font-medium hover:underline"
               >
-                Sign In
+                Sign in
               </a>
             </p>
           </div>

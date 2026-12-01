@@ -1,13 +1,11 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/Layouts/AppLayout'
-import { Button } from '@/Components/Button'
-import { Input, Textarea, Select } from '@/Components/Input'
-import { SectionHeader } from '@/Components/SectionHeader'
+import { Button } from '@/components/Button'
+import { Input, Textarea, Select } from '@/components/Input'
 import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
 import { User } from '@/types'
-import { Sparkles, Upload, ArrowRight, ShieldCheck, CheckCircle2, X } from 'lucide-react'
 
 interface UploadedImageItem {
   file: File;
@@ -56,8 +54,8 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
     if (!name.trim() || !characterName.trim() || !email.trim()) {
       addToast({
         type: 'error',
-        title: 'Required Fields Missing',
-        message: 'Please fill in your name, email, and character name.',
+        title: 'Missing fields',
+        message: 'Enter your name, email address, and character name.',
       });
       return;
     }
@@ -90,8 +88,8 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       addToast({
         type: 'error',
-        title: 'Commission Request Failed',
-        message: apiMsg || 'Unable to submit request. Please check your inputs and try again.',
+        title: 'Submission failed',
+        message: apiMsg || 'Unable to submit commission request.',
       });
     } finally {
       setIsSubmitting(false);
@@ -100,142 +98,35 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
 
   return (
     <AppLayout user={user} currentPath="/custom-order">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        {/* Hero Banner */}
-        <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
-          <div className="inline-flex items-center gap-2 bg-[#16161C] border border-[#2A2A34] px-4 py-1.5 rounded-full">
-            <Sparkles className="w-4 h-4 text-[#E8A03A]" />
-            <span className="label-upper text-[#E8A03A]">LIMITED COMMISSIONS OPEN</span>
-          </div>
-          <h1 className="font-display text-5xl sm:text-7xl text-[#F4F2EE] uppercase tracking-wide leading-tight">
-            YOUR CHARACTER, YOUR FIGURE
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-12">
+        <div className="max-w-3xl space-y-3">
+          <h1 className="font-display text-4xl sm:text-6xl text-[#F4F2EE] uppercase tracking-wide leading-tight">
+            Custom commission
           </h1>
-          <p className="text-sm sm:text-base text-[#8A8794] leading-relaxed">
-            Have a dream anime character, favorite gaming main, or original OC? We 3D sculpt, UV resin print, and hand-paint custom one-of-a-kind collector figures.
+          <p className="text-base text-[#A09FA8] leading-relaxed">
+            Submit reference artwork and pose notes for a bespoke 8K UV resin print and hand-painted finish.
           </p>
         </div>
 
-        {/* 3-Step Process Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[
-            { step: '01', title: 'Request & Quote', desc: 'Send reference images and pose details. We review and send a quote within 48 hours.' },
-            { step: '02', title: 'Sculpt & Approve', desc: 'We sculpt in 3D and send renders for your approval before entering print and painting.' },
-            { step: '03', title: 'Paint & Ship', desc: 'Hand-painted with layered acrylics, double-cured, safely packed, and shipped worldwide.' },
+            { step: '01', title: 'Request & quote', desc: 'Upload references and scale preferences. Receive a studio quote within 48 hours.' },
+            { step: '02', title: 'Sculpt & approval', desc: 'Review 3D turntable renders before resin printing begins.' },
+            { step: '03', title: 'Paint & ship', desc: 'Hand-painted in layered acrylics and shipped worldwide with tracking.' },
           ].map((s) => (
-            <div key={s.step} className="p-6 rounded-2xl bg-[#16161C] border border-[#2A2A34] flex flex-col justify-between">
-              <span className="font-mono text-3xl font-bold text-[#E8A03A] mb-4">{s.step}</span>
-              <div>
-                <h4 className="font-semibold text-base text-[#F4F2EE] mb-1">{s.title}</h4>
-                <p className="text-xs text-[#8A8794] leading-relaxed">{s.desc}</p>
-              </div>
+            <div key={s.step} className="p-6 rounded-[10px] bg-[#121212] border border-[#262626] space-y-2">
+              <span className="font-mono text-2xl font-bold text-[#E8A03A]">{s.step}</span>
+              <h4 className="font-semibold text-base text-[#F4F2EE]">{s.title}</h4>
+              <p className="text-sm text-[#A09FA8] leading-relaxed">{s.desc}</p>
             </div>
           ))}
         </div>
 
-        {/* 2-Column Form & Info Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Column: Form (7 cols) */}
-          <div className="lg:col-span-7 bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-10 space-y-6">
-            <h3 className="label-upper text-[#E8A03A]">COMMISSION INQUIRY</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7 bg-[#121212] border border-[#262626] rounded-[10px] p-6 sm:p-8 space-y-6">
+            <h2 className="text-lg font-semibold text-[#F4F2EE]">Commission form</h2>
 
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Personal Info */}
-              <div className="space-y-4">
-                <h4 className="text-xs uppercase tracking-wider font-semibold text-[#F4F2EE]">
-                  1. Your Information
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Input
-                    label="Your Name"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                  <Input
-                    label="Email Address"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-                <Input
-                  label="Phone Number (Optional)"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              </div>
-
-              {/* Character Details */}
-              <div className="space-y-4 pt-4 border-t border-[#2A2A34]">
-                <h4 className="text-xs uppercase tracking-wider font-semibold text-[#F4F2EE]">
-                  2. Character & Series
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Input
-                    label="Character Name"
-                    required
-                    value={characterName}
-                    onChange={(e) => setCharacterName(e.target.value)}
-                    placeholder="e.g. Satoru Gojo, Viper, Ellen Joe"
-                  />
-                  <Input
-                    label="Anime / Game Franchise"
-                    value={seriesReference}
-                    onChange={(e) => setSeriesReference(e.target.value)}
-                    placeholder="e.g. Jujutsu Kaisen, Valorant"
-                  />
-                </div>
-              </div>
-
-              {/* Size Selector Radio Cards */}
-              <div className="space-y-3 pt-4 border-t border-[#2A2A34]">
-                <h4 className="text-xs uppercase tracking-wider font-semibold text-[#F4F2EE]">
-                  3. Size Preference
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {[
-                    { id: 'chibi', label: 'Chibi', height: '~10cm', est: '$45–$65' },
-                    { id: 'standard', label: 'Standard', height: '~20cm', est: '$75–$100' },
-                    { id: 'large', label: 'Large Scale', height: '~30cm', est: '$120–$160' },
-                  ].map((sz) => {
-                    const isSelected = sizePreference === sz.id;
-                    return (
-                      <div
-                        key={sz.id}
-                        onClick={() => setSizePreference(sz.id as any)}
-                        className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                          isSelected
-                            ? 'bg-[#1E1E28] border-[#E8A03A] shadow-[0_0_15px_rgba(232,160,58,0.2)]'
-                            : 'bg-[#12121A] border-[#2A2A34]'
-                        }`}
-                      >
-                        <span className="font-semibold text-xs text-[#F4F2EE] block">{sz.label}</span>
-                        <span className="text-[11px] text-[#8A8794] block mt-0.5">{sz.height}</span>
-                        <span className="font-mono text-xs font-bold text-[#E8A03A] block mt-2">
-                          {sz.est}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Budget Range */}
-              <div className="space-y-2 pt-4 border-t border-[#2A2A34]">
-                <Select
-                  label="Estimated Budget Range"
-                  value={budgetRange}
-                  onChange={(e) => setBudgetRange(e.target.value)}
-                >
-                  <option value="₹3,500–₹4,500">₹3,500–₹4,500 (Chibi / Compact)</option>
-                  <option value="₹4,500–₹7,500">₹4,500–₹7,500 (Standard Detail)</option>
-                  <option value="₹7,500–₹12,000">₹7,500–₹12,000 (High Detail with Effects)</option>
-                  <option value="₹12,000+">₹12,000+ (Large Diorama / Masterwork)</option>
-                </Select>
-              </div>
-
               <input
                 type="text"
                 name="_honey"
@@ -246,51 +137,110 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
                 autoComplete="off"
               />
 
-              {/* Special Instructions */}
-              <div className="space-y-2 pt-4 border-t border-[#2A2A34]">
+              <div className="space-y-4">
+                <h3 className="text-sm font-medium text-[#A09FA8]">1. Contact details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input label="Your name" required value={name} onChange={(e) => setName(e.target.value)} />
+                  <Input label="Email address" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                </div>
+                <Input label="Phone number (optional)" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              </div>
+
+              <div className="space-y-4 pt-4 border-t border-[#262626]">
+                <h3 className="text-sm font-medium text-[#A09FA8]">2. Character details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label="Character name"
+                    required
+                    value={characterName}
+                    onChange={(e) => setCharacterName(e.target.value)}
+                    placeholder="Satoru Gojo, Viper..."
+                  />
+                  <Input
+                    label="Series or franchise"
+                    value={seriesReference}
+                    onChange={(e) => setSeriesReference(e.target.value)}
+                    placeholder="Jujutsu Kaisen, Valorant..."
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-4 border-t border-[#262626]">
+                <h3 className="text-sm font-medium text-[#A09FA8]">3. Size preference</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {[
+                    { id: 'chibi', label: 'Chibi (~10cm)' },
+                    { id: 'standard', label: 'Standard (~20cm)' },
+                    { id: 'large', label: 'Large (~30cm)' },
+                  ].map((sz) => {
+                    const isSelected = sizePreference === sz.id;
+                    return (
+                      <button
+                        type="button"
+                        key={sz.id}
+                        onClick={() => setSizePreference(sz.id as 'chibi' | 'standard' | 'large')}
+                        className={`p-3.5 rounded-[6px] border text-left text-sm cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#181818] border-[#E8A03A] text-[#E8A03A] font-semibold'
+                            : 'bg-[#0A0A0A] border-[#262626] text-[#F4F2EE]'
+                        }`}
+                      >
+                        {sz.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <Select
+                  label="Budget range"
+                  value={budgetRange}
+                  onChange={(e) => setBudgetRange(e.target.value)}
+                >
+                  <option value="₹3,500–₹4,500">₹3,500–₹4,500 (Compact)</option>
+                  <option value="₹4,500–₹7,500">₹4,500–₹7,500 (Standard)</option>
+                  <option value="₹7,500–₹12,000">₹7,500–₹12,000 (High detail)</option>
+                  <option value="₹12,000+">₹12,000+ (Large diorama)</option>
+                </Select>
+              </div>
+
+              <div className="pt-4 border-t border-[#262626]">
                 <Textarea
-                  label="Pose, Expression, & Special Instructions"
+                  label="Pose and instructions"
                   rows={4}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Describe your desired pose, weapon stance, base style (acrylic, flame resin, rock base), or specific outfit variant..."
+                  placeholder="Describe pose, base styling, and outfit details..."
                 />
               </div>
 
-              {/* Dropzone for Reference Images */}
-              <div className="space-y-3 pt-4 border-t border-[#2A2A34]">
-                <label className="text-xs uppercase tracking-wider font-semibold text-[#8A8794] block">
-                  Reference Images (Max 5 images)
+              <div className="space-y-3 pt-4 border-t border-[#262626]">
+                <label className="text-sm font-medium text-[#A09FA8] block">
+                  Reference images (max 5 images)
                 </label>
-                <div className="border-2 border-dashed border-[#2A2A34] hover:border-[#E8A03A] rounded-2xl p-6 text-center cursor-pointer bg-[#12121A] transition-colors relative">
+                <div className="border border-dashed border-[#262626] hover:border-[#E8A03A] rounded-[10px] p-6 text-center cursor-pointer bg-[#181818] relative">
                   <input
                     type="file"
                     accept="image/*"
+                    multiple
                     onChange={handleImageUpload}
                     className="absolute inset-0 opacity-0 cursor-pointer"
                   />
-                  <Upload className="w-8 h-8 text-[#E8A03A] mx-auto mb-2" />
-                  <p className="text-xs text-[#F4F2EE] font-semibold">
-                    Click to browse or drag & drop reference photos
+                  <p className="text-sm text-[#F4F2EE] font-medium">
+                    Select reference photos (PNG, JPG, WEBP)
                   </p>
-                  <p className="text-[10px] text-[#8A8794] mt-1">PNG, JPG, WEBP up to 5MB each</p>
                 </div>
 
-                {/* Uploaded Previews */}
                 {images.length > 0 && (
                   <div className="flex flex-wrap gap-3 pt-2">
                     {images.map((img, idx) => (
-                      <div
-                        key={idx}
-                        className="relative w-20 h-20 rounded-xl overflow-hidden border border-[#2A2A34] group"
-                      >
-                        <img src={img.previewUrl} alt="Uploaded reference" className="w-full h-full object-cover" />
+                      <div key={idx} className="relative w-20 h-20 rounded-[6px] overflow-hidden border border-[#262626]">
+                        <img src={img.previewUrl} alt="Reference upload" className="w-full h-full object-cover" />
                         <button
                           type="button"
                           onClick={() => removeImage(idx)}
-                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 text-white flex items-center justify-center cursor-pointer"
+                          className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-[#0A0A0A] border border-[#262626] text-[10px] text-[#E5605A] cursor-pointer"
                         >
-                          <X className="w-3 h-3" />
+                          Remove
                         </button>
                       </div>
                     ))}
@@ -298,49 +248,28 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
                 )}
               </div>
 
-              {/* Submit Button */}
-              <div className="pt-6">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  className="w-full text-base py-4"
-                  isLoading={isSubmitting}
-                >
-                  Submit Commission Request <ArrowRight className="w-5 h-5" />
-                </Button>
-              </div>
+              <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isSubmitting}>
+                Submit commission request
+              </Button>
             </form>
           </div>
 
-          {/* Right Column: Sticky Advice Panel (5 cols) */}
-          <div className="lg:col-span-5 bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-8 space-y-6 sticky top-24">
-            <h3 className="label-upper text-[#E8A03A]">WHAT TO EXPECT</h3>
+          <div className="lg:col-span-5 bg-[#121212] border border-[#262626] rounded-[10px] p-6 space-y-4 sticky top-24">
+            <h3 className="text-lg font-semibold text-[#F4F2EE]">Commission schedule</h3>
 
-            <div className="space-y-4 text-xs text-[#8A8794] leading-relaxed">
-              <div className="p-4 rounded-xl bg-[#12121A] border border-[#2A2A34]">
-                <h5 className="font-semibold text-sm text-[#F4F2EE] mb-1">⏱ 4–6 Week Turnaround</h5>
-                <p>Custom figures are digitally sculpted from scratch, 3D printed, cured, primed, and hand-painted in layered coats.</p>
+            <div className="space-y-3 text-sm text-[#A09FA8]">
+              <div className="p-4 rounded-[6px] bg-[#181818] border border-[#262626]">
+                <h4 className="font-medium text-[#F4F2EE] mb-1">4 to 6 week turnaround</h4>
+                <p>Sculpting, resin printing, curing, and layered hand-painting from approval.</p>
               </div>
-
-              <div className="p-4 rounded-xl bg-[#12121A] border border-[#2A2A34]">
-                <h5 className="font-semibold text-sm text-[#F4F2EE] mb-1">🎨 1 Round of 3D Approval</h5>
-                <p>You receive 3D turntable previews of the sculpt before physical print and paint begin.</p>
+              <div className="p-4 rounded-[6px] bg-[#181818] border border-[#262626]">
+                <h4 className="font-medium text-[#F4F2EE] mb-1">3D turntable approval</h4>
+                <p>Review renders before physical printing begins.</p>
               </div>
-
-              <div className="p-4 rounded-xl bg-[#12121A] border border-[#2A2A34]">
-                <h5 className="font-semibold text-sm text-[#F4F2EE] mb-1">💳 50% Milestone Deposit</h5>
-                <p>50% is billed upon quote approval to start 3D modeling, and the remaining 50% only when finished and ready to ship.</p>
+              <div className="p-4 rounded-[6px] bg-[#181818] border border-[#262626]">
+                <h4 className="font-medium text-[#F4F2EE] mb-1">50% milestone deposit</h4>
+                <p>Half upon quote approval and half prior to shipment.</p>
               </div>
-            </div>
-
-            <div className="pt-4 border-t border-[#2A2A34]">
-              <span className="text-xs uppercase tracking-wider font-semibold text-[#8A8794] block mb-2">
-                Studio Standards
-              </span>
-              <p className="text-xs text-[#A09FA8] leading-relaxed">
-                Every commission is sculpted to your pose brief, cured in 8K resin, and shipped with multi-layer foam protection.
-              </p>
             </div>
           </div>
         </div>

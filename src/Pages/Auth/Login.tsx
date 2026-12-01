@@ -1,12 +1,13 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/Layouts/AppLayout";
-import { Button } from "@/Components/Button";
-import { Input } from "@/Components/Input";
-import { GoogleLoginButton } from "@/Components/GoogleLoginButton";
-import { Eye, EyeOff, Lock, Mail, ArrowRight } from "lucide-react";
+import { Button } from "@/components/Button";
+import { Input } from "@/components/Input";
+import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { useAuthStore } from "@/stores/auth";
 
 export const Login: React.FC = () => {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -23,13 +24,15 @@ export const Login: React.FC = () => {
     try {
       await loginCustomer({ email, password });
       const urlParams = new URLSearchParams(window.location.search);
-      const redirectUrl = urlParams.get("redirect") || "/account/orders";
-      window.location.href = redirectUrl;
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-          "Invalid email or password. Please try again."
-      );
+      const rawRedirect = urlParams.get("redirect") || "/account/orders";
+      const safeRedirect =
+        rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
+          ? rawRedirect
+          : "/account/orders";
+      navigate(safeRedirect);
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(apiMsg || "Invalid email or password. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -38,94 +41,75 @@ export const Login: React.FC = () => {
   return (
     <AppLayout currentPath="/login">
       <div className="min-h-[80vh] flex items-center justify-center px-4 py-16 bg-[#0A0A0A]">
-        <div className="w-full max-w-md bg-[#16161C] border border-[#2A2A34] rounded-3xl p-8 sm:p-10 shadow-2xl space-y-6">
-          {/* Logo & Header */}
-          <div className="text-center space-y-2">
-            <h1 className="font-display text-4xl text-[#F4F2EE] uppercase tracking-wider">
-              WELCOME BACK
+        <div className="w-full max-w-md bg-[#121212] border border-[#262626] rounded-[10px] p-8 space-y-6">
+          <div className="space-y-2">
+            <h1 className="font-display text-4xl text-[#F4F2EE] uppercase tracking-wide">
+              Sign in
             </h1>
-            <p className="text-xs text-[#8A8794]">
-              Sign in to manage orders, saved wishlists, and commissions.
+            <p className="text-base text-[#A09FA8]">
+              Sign in to manage orders, saved items, and commissions.
             </p>
           </div>
 
           {error && (
-            <div className="p-3.5 bg-[#C94040]/15 border border-[#C94040]/30 rounded-xl text-xs text-[#FF7A7A]">
+            <div className="p-3.5 bg-[#181818] border border-[#E5605A] rounded-[6px] text-sm text-[#E5605A]">
               {error}
             </div>
           )}
 
-          {/* Continue with Google */}
           <GoogleLoginButton onError={(err) => setError(err)} />
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              label="Email Address"
+              label="Email address"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="collector@example.com"
-              leftIcon={<Mail className="w-4 h-4" />}
+              placeholder="you@example.com"
             />
 
-            <div className="space-y-1">
+            <div className="space-y-2">
               <Input
                 label="Password"
                 type={showPassword ? "text" : "password"}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                leftIcon={<Lock className="w-4 h-4" />}
+                placeholder="Enter password"
                 rightIcon={
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="hover:text-white cursor-pointer"
+                    className="text-xs text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
                   >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
+                    {showPassword ? "Hide" : "Show"}
                   </button>
                 }
               />
               <div className="flex justify-end">
                 <a
                   href="/forgot-password"
-                  className="text-[11px] text-[#8A8794] hover:text-[#E8A03A] transition-colors"
+                  className="text-sm text-[#A09FA8] hover:text-[#E8A03A]"
                 >
-                  Forgot Password?
+                  Forgot password?
                 </a>
               </div>
             </div>
 
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              className="w-full text-sm py-3.5 mt-2 shadow-[0_0_20px_rgba(232,160,58,0.3)]"
-              isLoading={isLoading}
-            >
-              Sign In <ArrowRight className="w-4 h-4" />
+            <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isLoading}>
+              Sign in
             </Button>
           </form>
 
-          {/* Bottom Register Link */}
-          <div className="text-center pt-2 border-t border-[#2A2A34]/50">
-            <p className="text-xs text-[#8A8794]">
-              New to ProtoKeyLabs?{" "}
+          <div className="text-center pt-4 border-t border-[#262626]">
+            <p className="text-sm text-[#A09FA8]">
+              Need an account?{" "}
               <a
-                href={
-                  window.location.search
-                    ? `/register${window.location.search}`
-                    : "/register"
-                }
-                className="text-[#E8A03A] font-semibold hover:underline"
+                href={window.location.search ? `/register${window.location.search}` : "/register"}
+                className="text-[#E8A03A] font-medium hover:underline"
               >
-                Create an account
+                Register
               </a>
             </p>
           </div>

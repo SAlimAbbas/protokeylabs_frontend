@@ -10,7 +10,7 @@ import '@fontsource/space-mono/400.css'
 import '@fontsource/space-mono/700.css'
 import '@fontsource/orbitron/700.css'
 import { App } from './App'
-import { ErrorBoundary } from './Components/ErrorBoundary'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import './styles/app.css'
 
 const queryClient = new QueryClient({

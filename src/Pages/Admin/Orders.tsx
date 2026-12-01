@@ -1,21 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  ShoppingBag,
-  Search,
-  Eye,
-  Truck,
-  CheckCircle,
-  Clock,
-  X,
-  AlertCircle,
-  FileText,
-  User,
-  MapPin,
-  ExternalLink,
-} from 'lucide-react'
 import { adminApi } from '@/services/api'
-import { AdminPagination, PaginationMeta } from '@/Components/AdminPagination'
+import { AdminPagination, PaginationMeta } from '@/components/AdminPagination'
 import { FALLBACK_IMAGE } from '@/lib/images'
 
 export const AdminOrders: React.FC = () => {
@@ -132,7 +117,7 @@ export const AdminOrders: React.FC = () => {
 
       {msg && (
         <div className="p-3.5 rounded-xl bg-[#4ECDC4]/15 border border-[#4ECDC4]/30 text-[#4ECDC4] text-xs font-mono flex items-center gap-2">
-          <CheckCircle className="w-4 h-4" />
+          
           <span>{msg}</span>
         </div>
       )}
@@ -156,7 +141,7 @@ export const AdminOrders: React.FC = () => {
         </div>
 
         <div className="relative w-full md:w-64">
-          <Search className="w-4 h-4 text-[#8A8A9A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          
           <input
             type="text"
             value={search}
@@ -248,7 +233,7 @@ export const AdminOrders: React.FC = () => {
                         onClick={() => openOrderModal(order)}
                         className="px-3 py-1.5 rounded-lg bg-[#1E1E26] hover:bg-[#E8A03A]/15 text-[#8A8A9A] hover:text-[#E8A03A] border border-[#2A2A35] transition-colors inline-flex items-center gap-1 font-mono text-[10px]"
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        View
                         <span>Manage</span>
                       </button>
                     </td>
@@ -263,13 +248,10 @@ export const AdminOrders: React.FC = () => {
       <AdminPagination pagination={pagination} onPageChange={(p) => loadOrders(p)} itemLabel="orders" />
 
       {/* Order Inspect & Manage Modal */}
-      <AnimatePresence>
+      
         {selectedOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E0E12]/80 backdrop-blur-md overflow-y-auto">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E0E12]/80 overflow-y-auto">
+            <div
               className="w-full max-w-2xl bg-[#16161C] border border-[#2A2A35] rounded-2xl p-6 shadow-2xl my-8 max-h-[90vh] overflow-y-auto text-xs"
             >
               <div className="flex items-center justify-between pb-4 border-b border-[#2A2A35] mb-6">
@@ -278,7 +260,7 @@ export const AdminOrders: React.FC = () => {
                   <h2 className="font-serif text-xl font-bold text-white tracking-wide">{selectedOrder.order_number}</h2>
                 </div>
                 <button onClick={() => setSelectedOrder(null)} className="p-2 text-[#8A8A9A] hover:text-white">
-                  <X className="w-5 h-5" />
+                  Close
                 </button>
               </div>
 
@@ -286,7 +268,7 @@ export const AdminOrders: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 <div className="p-4 rounded-xl bg-[#1E1E26] border border-[#2A2A35] space-y-1.5">
                   <div className="flex items-center gap-2 text-[#E8A03A] font-mono text-[10px] uppercase font-bold">
-                    <User className="w-3.5 h-3.5" />
+                    
                     <span>Collector Info</span>
                   </div>
                   <div className="text-white font-semibold">{selectedOrder.shipping_name}</div>
@@ -296,7 +278,7 @@ export const AdminOrders: React.FC = () => {
 
                 <div className="p-4 rounded-xl bg-[#1E1E26] border border-[#2A2A35] space-y-1.5">
                   <div className="flex items-center gap-2 text-[#E8A03A] font-mono text-[10px] uppercase font-bold">
-                    <MapPin className="w-3.5 h-3.5" />
+                    
                     <span>Delivery Address</span>
                   </div>
                   <div className="text-[#F4F2EF]">{selectedOrder.shipping_address_line1}</div>
@@ -452,10 +434,10 @@ export const AdminOrders: React.FC = () => {
                   {updating ? 'Saving...' : 'Save Tracking'}
                 </button>
               </div>
-            </motion.div>
+            </div>
           </div>
         )}
-      </AnimatePresence>
+      
     </div>
   )
 }

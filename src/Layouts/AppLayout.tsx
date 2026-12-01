@@ -1,9 +1,9 @@
 import React from 'react'
-import { Navbar } from '@/Components/Navbar'
-import { SearchOverlay } from '@/Components/SearchOverlay'
-import { CartDrawer } from '@/Components/CartDrawer'
-import { ToastProvider } from '@/Components/Toast'
-import { Footer } from '@/Components/Footer'
+import { Navbar } from '@/components/Navbar'
+import { SearchOverlay } from '@/components/SearchOverlay'
+import { CartDrawer } from '@/components/CartDrawer'
+import { ToastProvider } from '@/components/Toast'
+import { Footer } from '@/components/Footer'
 import { User, Product } from '@/types'
 
 export interface AppLayoutProps {

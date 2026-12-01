@@ -22,7 +22,7 @@ export const TermsOfService: React.FC = () => {
       <section id="products" className="space-y-2">
         <h2 className="font-display text-2xl text-[#F4F2EE] uppercase">2. Hand-Painted Variations</h2>
         <p>
-          Because every figure is sculpted and individually hand-painted with multi-layer acrylics, subtle paint stroke variations and gradient blends may exist between figures, giving each piece a truly unique artisan character.
+          Because every figure is sculpted and individually hand-painted with multi-layer acrylics, subtle brushwork and shading blends may exist between figures, giving each piece an individual artisan finish.
         </p>
       </section>
 

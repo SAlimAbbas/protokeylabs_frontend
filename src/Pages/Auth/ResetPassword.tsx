@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/Layouts/AppLayout'
-import { Button } from '@/Components/Button'
-import { Input } from '@/Components/Input'
-import { Lock, ArrowRight, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { Button } from '@/components/Button'
+import { Input } from '@/components/Input'
 import { customerApi } from '@/services/api'
 
 export const ResetPassword: React.FC = () => {
+  const navigate = useNavigate()
   const [token, setToken] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -17,16 +18,14 @@ export const ResetPassword: React.FC = () => {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const urlToken = params.get('token') || ''
-    const urlEmail = params.get('email') || ''
-    setToken(urlToken)
-    setEmail(urlEmail)
+    setToken(params.get('token') || '')
+    setEmail(params.get('email') || '')
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!token || !email) {
-      setError('Invalid reset link. Missing security token or email parameter.')
+      setError('Invalid reset link. Missing token or email parameter.')
       return
     }
 
@@ -54,13 +53,14 @@ export const ResetPassword: React.FC = () => {
       if (res.success) {
         setIsSuccess(true)
         setTimeout(() => {
-          window.location.href = '/login'
-        }, 2000)
+          navigate('/login')
+        }, 1500)
       } else {
         setError(res.message || 'Could not reset password. The link may have expired.')
       }
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to reset password. Please request a new recovery link.')
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      setError(apiMsg || 'Failed to reset password.')
     } finally {
       setIsLoading(false)
     }
@@ -69,75 +69,59 @@ export const ResetPassword: React.FC = () => {
   return (
     <AppLayout currentPath="/reset-password">
       <div className="min-h-[75vh] flex items-center justify-center px-4 py-16 bg-[#0A0A0A]">
-        <div className="w-full max-w-md bg-[#16161C] border border-[#2A2A34] rounded-3xl p-8 sm:p-10 shadow-2xl space-y-6">
-          <div className="text-center space-y-2">
-            <h1 className="font-display text-3xl text-[#F4F2EE] uppercase tracking-wider">
-              NEW PASSWORD
+        <div className="w-full max-w-md bg-[#121212] border border-[#262626] rounded-[10px] p-8 space-y-6">
+          <div className="space-y-2">
+            <h1 className="font-display text-3xl text-[#F4F2EE] uppercase tracking-wide">
+              New password
             </h1>
-            <p className="text-xs text-[#8A8794]">Choose a strong new password for your collector account.</p>
+            <p className="text-base text-[#A09FA8]">Choose a new password for your account.</p>
           </div>
 
           {error && (
-            <div className="p-3.5 bg-[#C94040]/15 border border-[#C94040]/30 rounded-xl text-xs text-[#FF7A7A] flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+            <div className="p-3.5 bg-[#181818] border border-[#E5605A] rounded-[6px] text-sm text-[#E5605A]">
+              {error}
             </div>
           )}
 
           {isSuccess ? (
-            <div className="text-center space-y-4 py-6">
-              <div className="w-14 h-14 rounded-full bg-[#4CAF7D]/15 border border-[#4CAF7D]/30 flex items-center justify-center mx-auto text-[#4CAF7D]">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-[#F4F2EE] uppercase tracking-wider">Password Updated!</h3>
-                <p className="text-xs text-[#8A8794]">Your password has been changed. Redirecting to login...</p>
-              </div>
-              <div className="pt-2">
-                <Button variant="primary" size="md" onClick={() => (window.location.href = '/login')}>
-                  Sign In Now <ArrowRight className="w-4 h-4" />
-                </Button>
-              </div>
+            <div className="space-y-4 py-4">
+              <h3 className="text-lg font-semibold text-[#4CAF7D]">Password updated</h3>
+              <p className="text-base text-[#A09FA8]">Redirecting to sign in...</p>
+              <Button variant="primary" size="md" onClick={() => navigate('/login')}>
+                Sign in
+              </Button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input
-                label="New Password (min 8 chars)"
+                label="New password (min 8 chars)"
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                leftIcon={<Lock className="w-4 h-4" />}
+                placeholder="Minimum 8 characters"
                 rightIcon={
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="hover:text-white cursor-pointer"
+                    className="text-xs text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? 'Hide' : 'Show'}
                   </button>
                 }
               />
 
               <Input
-                label="Confirm New Password"
+                label="Confirm new password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={passwordConfirmation}
                 onChange={(e) => setPasswordConfirmation(e.target.value)}
-                placeholder="••••••••"
-                leftIcon={<Lock className="w-4 h-4" />}
+                placeholder="Repeat password"
               />
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                className="w-full text-sm py-3.5 mt-2 shadow-[0_0_20px_rgba(232,160,58,0.3)]"
-                isLoading={isLoading}
-              >
-                Update Password <ArrowRight className="w-4 h-4" />
+              <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isLoading}>
+                Update password
               </Button>
             </form>
           )}

@@ -1,6 +1,4 @@
 import React, { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Shield, Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
 
 interface AdminLoginProps {
@@ -30,30 +28,23 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
         return
       }
       onNavigate('/admin')
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Invalid administrator credentials.')
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      setError(apiMsg || 'Invalid administrator credentials.')
     }
   }
 
   return (
-    <div className="min-h-screen bg-[#0E0E12] flex items-center justify-center p-4 relative overflow-hidden">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md bg-[#16161C] border border-[#2A2A35] rounded-2xl p-8 shadow-2xl relative z-10"
-      >
-        <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-[#E8A03A] flex items-center justify-center mx-auto mb-4">
-            <Shield className="w-7 h-7 text-[#0E0E12]" />
-          </div>
-          <h1 className="font-serif text-3xl font-bold tracking-wide text-white uppercase">Admin Sign In</h1>
-          <p className="text-xs font-mono text-[#8A8A9A] mt-1">PROTOKEYLABS ADMINISTRATION</p>
+    <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-[#121212] border border-[#262626] rounded-[10px] p-8 space-y-6">
+        <div className="space-y-1">
+          <h1 className="font-display text-3xl text-[#F4F2EE] uppercase tracking-wide">Admin sign in</h1>
+          <p className="text-sm text-[#A09FA8]">ProtoKeyLabs operations console</p>
         </div>
 
         {error && (
-          <div className="mb-6 p-3.5 rounded-xl bg-[#C94040]/15 border border-[#C94040]/30 text-[#C94040] text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
+          <div className="p-3.5 rounded-[6px] bg-[#181818] border border-[#E5605A] text-[#E5605A] text-sm">
+            {error}
           </div>
         )}
 
@@ -61,45 +52,39 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
           {!mfaToken ? (
             <>
               <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-[#8A8A9A] mb-1.5">
-                  Admin Email
+                <label className="block text-sm font-medium text-[#A09FA8] mb-1.5">
+                  Admin email
                 </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#8A8A9A] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    autoComplete="email"
-                    className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#E8A03A] transition-colors"
-                    placeholder="admin@example.com"
-                  />
-                </div>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-base text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                  placeholder="admin@example.com"
+                />
               </div>
 
               <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-[#8A8A9A] mb-1.5">
+                <label className="block text-sm font-medium text-[#A09FA8] mb-1.5">
                   Password
                 </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-[#8A8A9A] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    autoComplete="current-password"
-                    className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#E8A03A] transition-colors"
-                    placeholder="Enter administrator password"
-                  />
-                </div>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete="current-password"
+                  className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-base text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                  placeholder="Enter password"
+                />
               </div>
             </>
           ) : (
             <div>
-              <label className="block text-xs font-mono uppercase tracking-wider text-[#8A8A9A] mb-1.5">
-                Authenticator or Recovery Code
+              <label className="block text-sm font-medium text-[#A09FA8] mb-1.5">
+                Authenticator or recovery code
               </label>
               <input
                 type="text"
@@ -108,7 +93,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
                 required
                 autoComplete="one-time-code"
                 autoFocus
-                className="w-full bg-[#1E1E26] border border-[#2A2A35] rounded-xl px-4 py-3 text-sm font-mono tracking-widest text-white focus:outline-none focus:border-[#E8A03A] transition-colors"
+                className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-base font-mono tracking-widest text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
                 placeholder="123456"
               />
               <button
@@ -118,9 +103,9 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
                   setMfaCode('')
                   setError('')
                 }}
-                className="mt-2 text-xs font-mono text-[#8A8A9A] hover:text-white cursor-pointer"
+                className="mt-2 text-sm text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
               >
-                ← Use another administrator account
+                Use another account
               </button>
             </div>
           )}
@@ -128,19 +113,12 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full mt-2 py-3.5 rounded-xl bg-[#E8A03A] hover:bg-[#d49030] text-[#0E0E12] font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full py-2.5 rounded-[6px] bg-[#E8A03A] hover:bg-[#C4821E] text-[#0A0A0A] font-semibold text-base cursor-pointer disabled:opacity-50"
           >
-            <span>
-              {isLoading
-                ? 'Authenticating...'
-                : mfaToken
-                  ? 'Verify Code & Sign In'
-                  : 'Sign In'}
-            </span>
-            <ArrowRight className="w-4 h-4" />
+            {isLoading ? 'Signing in...' : mfaToken ? 'Verify code & sign in' : 'Sign in'}
           </button>
         </form>
-      </motion.div>
+      </div>
     </div>
   )
 }

@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { CheckoutLayout } from '@/Layouts/CheckoutLayout'
-import { Button } from '@/Components/Button'
-import { Input, Select } from '@/Components/Input'
+import { Button } from '@/components/Button'
+import { Input, Select } from '@/components/Input'
 import { useCartStore } from '@/stores/cart'
 import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
@@ -28,16 +27,6 @@ function loadRazorpayScript(): Promise<boolean> {
     document.body.appendChild(script);
   });
 }
-import {
-  CheckCircle2,
-  Lock,
-  CreditCard,
-  Truck,
-  ShieldCheck,
-  ArrowRight,
-  ArrowLeft,
-  DollarSign,
-} from 'lucide-react'
 
 export interface CheckoutIndexProps {
   user?: User | null;
@@ -381,42 +370,32 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Main Wizard Form Steps (7 cols) */}
-          <div className="lg:col-span-7 bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-8 space-y-6">
-            <AnimatePresence mode="wait">
-              {/* STEP 1: CONTACT */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7 bg-[#121212] border border-[#262626] rounded-[10px] p-6 sm:p-8 space-y-6">
               {step === 1 && (
-                <motion.form
-                  key="step1"
-                  initial={{ opacity: 0, x: -15 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 15 }}
-                  onSubmit={handleStep1Submit}
-                  className="space-y-6"
-                >
-                  <div className="flex items-center justify-between pb-4 border-b border-[#2A2A34]">
+                <form onSubmit={handleStep1Submit} className="space-y-6">
+                  <div className="flex items-center justify-between pb-4 border-b border-[#262626]">
                     <h2 className="font-display text-2xl text-[#F4F2EE] uppercase">
-                      1. CONTACT DETAILS
+                      1. Contact details
                     </h2>
                     {!user && (
-                      <a href="/login" className="text-xs text-[#E8A03A] hover:underline">
+                      <a href="/login" className="text-sm text-[#E8A03A] hover:underline">
                         Sign in for faster checkout
                       </a>
                     )}
                   </div>
 
                   <Input
-                    label="Email Address (for order updates)"
+                    label="Email address"
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="collector@example.com"
+                    placeholder="you@example.com"
                   />
 
                   <Input
-                    label="Phone Number (for delivery carrier SMS)"
+                    label="Phone number"
                     type="tel"
                     required
                     value={phone}
@@ -424,90 +403,46 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                     placeholder="+91 98765 43210"
                   />
 
-                  <div className="pt-4 flex justify-end">
+                  <div className="pt-2 flex justify-end">
                     <Button type="submit" variant="primary" size="lg">
-                      Continue to Shipping <ArrowRight className="w-4 h-4" />
+                      Continue to shipping
                     </Button>
                   </div>
-                </motion.form>
+                </form>
               )}
 
-              {/* STEP 2: SHIPPING ADDRESS */}
               {step === 2 && (
-                <motion.form
-                  key="step2"
-                  initial={{ opacity: 0, x: -15 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 15 }}
-                  onSubmit={handleStep2Submit}
-                  className="space-y-6"
-                >
-                  <div className="flex items-center justify-between pb-4 border-b border-[#2A2A34]">
+                <form onSubmit={handleStep2Submit} className="space-y-6">
+                  <div className="flex items-center justify-between pb-4 border-b border-[#262626]">
                     <h2 className="font-display text-2xl text-[#F4F2EE] uppercase">
-                      2. SHIPPING ADDRESS
+                      2. Shipping address
                     </h2>
                     <button
                       type="button"
                       onClick={() => setStep(1)}
-                      className="text-xs text-[#8A8794] hover:text-[#F4F2EE]"
+                      className="text-sm text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
                     >
-                      ← Back
+                      Back
                     </button>
                   </div>
 
-                  <Input
-                    label="Full Recipient Name"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Jane Doe"
-                  />
-
-                  <Input
-                    label="Street Address / House No."
-                    required
-                    value={addressLine1}
-                    onChange={(e) => setAddressLine1(e.target.value)}
-                    placeholder="123 Figure Collector Blvd, Apt 4B"
-                  />
-
-                  <Input
-                    label="Apartment, Suite, Landmark (Optional)"
-                    value={addressLine2}
-                    onChange={(e) => setAddressLine2(e.target.value)}
-                    placeholder="Near Central Park"
-                  />
+                  <Input label="Recipient name" required value={name} onChange={(e) => setName(e.target.value)} />
+                  <Input label="Street address" required value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} />
+                  <Input label="Apartment or landmark (optional)" value={addressLine2} onChange={(e) => setAddressLine2(e.target.value)} />
 
                   <div className="grid grid-cols-2 gap-4">
-                    <Input
-                      label="City"
-                      required
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="Kanpur / New York"
-                    />
-                    <Input
-                      label="State / Province"
-                      required
-                      value={state}
-                      onChange={(e) => setState(e.target.value)}
-                      placeholder="Uttar Pradesh / NY"
-                    />
+                    <Input label="City" required value={city} onChange={(e) => setCity(e.target.value)} />
+                    <Input label="State" required value={state} onChange={(e) => setState(e.target.value)} />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <Input
-                      label="Pincode / Postal Code"
+                      label="Pincode / Postal code"
                       required
                       value={pincode}
                       onChange={(e) => setPincode(e.target.value.replace(/[^0-9A-Za-z\s\-]/g, ''))}
-                      placeholder="208001"
                     />
-                    <Select
-                      label="Country"
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                    >
+                    <Select label="Country" value={country} onChange={(e) => setCountry(e.target.value)}>
                       <option value="India">India</option>
                       <option value="United States">United States</option>
                       <option value="United Kingdom">United Kingdom</option>
@@ -518,153 +453,118 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                     </Select>
                   </div>
 
-                  {/* Shipping Method Options */}
-                  <div className="space-y-3 pt-4 border-t border-[#2A2A34]">
-                    <span className="text-xs uppercase tracking-wider font-semibold text-[#8A8794]">
-                      Select Delivery Speed
-                    </span>
+                  <div className="space-y-3 pt-4 border-t border-[#262626]">
+                    <span className="text-sm font-medium text-[#A09FA8] block">Delivery method</span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div
+                      <button
+                        type="button"
                         onClick={() => setShippingMethod('standard')}
-                        className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                          shippingMethod === 'standard'
-                            ? 'bg-[#1E1E28] border-[#E8A03A]'
-                            : 'bg-[#12121A] border-[#2A2A34]'
+                        className={`p-4 rounded-[6px] border text-left cursor-pointer ${
+                          shippingMethod === 'standard' ? 'bg-[#181818] border-[#E8A03A]' : 'bg-[#0A0A0A] border-[#262626]'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-bold text-[#F4F2EE]">Standard Air</span>
-                          <span className="font-mono text-xs font-bold text-[#E8A03A]">
-                            {isFreeShipping ? 'FREE' : '$9.99'}
+                          <span className="text-sm font-semibold text-[#F4F2EE]">Standard</span>
+                          <span className="font-mono text-sm font-semibold text-[#E8A03A]">
+                            {isFreeShipping ? 'Free' : '$9.99'}
                           </span>
                         </div>
-                        <span className="text-[11px] text-[#8A8794]">7–21 Business Days</span>
-                      </div>
+                        <span className="text-xs text-[#A09FA8]">7-21 business days</span>
+                      </button>
 
-                      <div
+                      <button
+                        type="button"
                         onClick={() => setShippingMethod('express')}
-                        className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                          shippingMethod === 'express'
-                            ? 'bg-[#1E1E28] border-[#E8A03A]'
-                            : 'bg-[#12121A] border-[#2A2A34]'
+                        className={`p-4 rounded-[6px] border text-left cursor-pointer ${
+                          shippingMethod === 'express' ? 'bg-[#181818] border-[#E8A03A]' : 'bg-[#0A0A0A] border-[#262626]'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-bold text-[#F4F2EE]">Express Courier</span>
-                          <span className="font-mono text-xs font-bold text-[#E8A03A]">$24.99</span>
+                          <span className="text-sm font-semibold text-[#F4F2EE]">Express</span>
+                          <span className="font-mono text-sm font-semibold text-[#E8A03A]">$24.99</span>
                         </div>
-                        <span className="text-[11px] text-[#8A8794]">3–7 Business Days</span>
-                      </div>
+                        <span className="text-xs text-[#A09FA8]">3-7 business days</span>
+                      </button>
                     </div>
                   </div>
 
-                  <div className="pt-4 flex items-center justify-between">
+                  <div className="pt-2 flex items-center justify-between">
                     <Button type="button" variant="ghost" onClick={() => setStep(1)}>
-                      <ArrowLeft className="w-4 h-4" /> Back
+                      Back
                     </Button>
                     <Button type="submit" variant="primary" size="lg">
-                      Continue to Payment <ArrowRight className="w-4 h-4" />
+                      Continue to payment
                     </Button>
                   </div>
-                </motion.form>
+                </form>
               )}
 
-              {/* STEP 3: PAYMENT */}
               {step === 3 && (
-                <motion.div
-                  key="step3"
-                  initial={{ opacity: 0, x: -15 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 15 }}
-                  className="space-y-6"
-                >
-                  <div className="flex items-center justify-between pb-4 border-b border-[#2A2A34]">
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between pb-4 border-b border-[#262626]">
                     <h2 className="font-display text-2xl text-[#F4F2EE] uppercase">
-                      3. PAYMENT METHOD
+                      3. Payment method
                     </h2>
                     <button
                       type="button"
                       onClick={() => setStep(2)}
-                      className="text-xs text-[#8A8794] hover:text-[#F4F2EE]"
+                      className="text-sm text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
                     >
-                      ← Edit Address
+                      Edit address
                     </button>
                   </div>
 
-                  {/* Payment Method Cards */}
                   <div className="space-y-3">
-                    {/* Razorpay Option */}
                     <div
                       onClick={() => onlinePaymentEnabled && setPaymentMethod('razorpay')}
-                      className={`p-5 rounded-xl border transition-all flex items-start gap-4 ${
+                      className={`p-5 rounded-[6px] border flex items-start gap-4 ${
                         !onlinePaymentEnabled
-                          ? 'bg-[#12121A]/50 border-[#2A2A34]/60 opacity-50 cursor-not-allowed'
+                          ? 'bg-[#0A0A0A] border-[#262626] opacity-50 cursor-not-allowed'
                           : paymentMethod === 'razorpay'
-                            ? 'bg-[#1E1E28] border-[#E8A03A] shadow-[0_0_15px_rgba(232,160,58,0.2)] cursor-pointer'
-                            : 'bg-[#12121A] border-[#2A2A34] cursor-pointer'
+                            ? 'bg-[#181818] border-[#E8A03A] cursor-pointer'
+                            : 'bg-[#0A0A0A] border-[#262626] cursor-pointer'
                       }`}
                     >
-                      <div className="w-5 h-5 rounded-full border border-[#E8A03A] flex items-center justify-center mt-0.5 shrink-0">
-                        {paymentMethod === 'razorpay' && onlinePaymentEnabled && (
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#E8A03A]" />
-                        )}
-                      </div>
                       <div className="flex-1">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-sm text-[#F4F2EE]">
-                            Razorpay (Cards, UPI, NetBanking, International)
-                          </span>
-                          <CreditCard className="w-5 h-5 text-[#E8A03A]" />
-                        </div>
-                        <p className="text-xs text-[#8A8794] mt-1">
+                        <span className="font-semibold text-base text-[#F4F2EE]">
+                          Online payment (Razorpay)
+                        </span>
+                        <p className="text-sm text-[#A09FA8] mt-1">
                           {onlinePaymentEnabled
-                            ? 'Seamlessly pay using Visa, Mastercard, RuPay, UPI, or PayPal with 256-bit encryption.'
-                            : 'Online payment is currently unavailable. Please choose Cash on Delivery.'}
+                            ? 'Pay using cards, UPI, or net banking.'
+                            : 'Online payment is disabled. Choose Cash on Delivery below.'}
                         </p>
                       </div>
                     </div>
 
-                    {/* COD Option */}
                     {codEnabled && (
                       <div
                         onClick={() => setPaymentMethod('cod')}
-                        className={`p-5 rounded-xl border cursor-pointer transition-all flex items-start gap-4 ${
+                        className={`p-5 rounded-[6px] border cursor-pointer flex items-start gap-4 ${
                           paymentMethod === 'cod'
-                            ? 'bg-[#1E1E28] border-[#E8A03A] shadow-[0_0_15px_rgba(232,160,58,0.2)]'
-                            : 'bg-[#12121A] border-[#2A2A34]'
+                            ? 'bg-[#181818] border-[#E8A03A]'
+                            : 'bg-[#0A0A0A] border-[#262626]'
                         }`}
                       >
-                        <div className="w-5 h-5 rounded-full border border-[#E8A03A] flex items-center justify-center mt-0.5 shrink-0">
-                          {paymentMethod === 'cod' && (
-                            <div className="w-2.5 h-2.5 rounded-full bg-[#E8A03A]" />
-                          )}
-                        </div>
                         <div className="flex-1">
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold text-sm text-[#F4F2EE]">
-                              Cash on Delivery (COD)
-                            </span>
-                            <DollarSign className="w-5 h-5 text-[#E8A03A]" />
-                          </div>
-                          <p className="text-xs text-[#8A8794] mt-1">
-                            Pay upon package delivery. ₹150 / $2 COD handling fee applies.
+                          <span className="font-semibold text-base text-[#F4F2EE]">
+                            Cash on delivery
+                          </span>
+                          <p className="text-sm text-[#A09FA8] mt-1">
+                            Pay upon package delivery. Handling fee applies.
                           </p>
                         </div>
                       </div>
                     )}
                   </div>
 
-                  {/* Trust Signal */}
-                  <div className="p-4 rounded-xl bg-[#12121A] border border-[#2A2A34] flex items-center gap-3 text-xs text-[#8A8794]">
-                    <ShieldCheck className="w-5 h-5 text-[#4CAF7D] shrink-0" />
-                    <span>
-                      Your payment information is tokenized and never stored on our servers.
-                    </span>
+                  <div className="p-4 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#A09FA8]">
+                    Payment credentials are encrypted and never stored on this server.
                   </div>
 
-                  <div className="pt-4 flex items-center justify-between">
+                  <div className="pt-2 flex items-center justify-between">
                     <Button type="button" variant="ghost" onClick={() => setStep(2)}>
-                      <ArrowLeft className="w-4 h-4" /> Back
+                      Back
                     </Button>
                     <Button
                       type="button"
@@ -673,18 +573,15 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                       isLoading={isProcessing}
                       onClick={handleFinalPayment}
                     >
-                      {paymentMethod === 'cod' ? 'Confirm COD Order' : 'Authorize & Pay'} $
-                      {grandTotal.toFixed(2)}
+                      {paymentMethod === 'cod' ? 'Place COD order' : 'Pay'} ${grandTotal.toFixed(2)}
                     </Button>
                   </div>
-                </motion.div>
+                </div>
               )}
-            </AnimatePresence>
           </div>
 
-          {/* Right Sticky Order Summary (5 cols) */}
-          <div className="lg:col-span-5 bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-8 space-y-6 sticky top-24">
-            <h3 className="label-upper text-[#E8A03A]">YOUR ORDER ({items.length} FIGURES)</h3>
+          <div className="lg:col-span-5 bg-[#121212] border border-[#262626] rounded-[10px] p-6 sm:p-8 space-y-6 sticky top-24">
+            <h3 className="text-base font-semibold text-[#F4F2EE]">Order summary ({items.length})</h3>
 
             {quoteError && (
               <div className="p-3.5 rounded-xl bg-[#C94040]/15 border border-[#C94040]/30 text-xs text-[#FF7A7A] space-y-1.5">

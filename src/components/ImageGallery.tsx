@@ -1,0 +1,162 @@
+import React, { useState, useEffect } from 'react'
+import { ProductImage } from '@/types'
+import { cloudinaryImageUrl, cloudinarySrcSet, FALLBACK_IMAGE } from '@/lib/images'
+
+export interface ImageGalleryProps {
+  images?: ProductImage[];
+  productName: string;
+}
+
+export const ImageGallery: React.FC<ImageGalleryProps> = ({
+  images = [],
+  productName,
+}) => {
+  const fallbackList: ProductImage[] =
+    images.length > 0
+      ? images
+      : [
+          {
+            id: 1,
+            url: FALLBACK_IMAGE,
+            media_type: 'image',
+            sort_order: 0,
+            is_primary: true,
+          },
+        ];
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+
+  const activeMedia = fallbackList[activeIndex] || fallbackList[0];
+  const isVideo =
+    activeMedia.media_type === 'video' ||
+    activeMedia.url?.endsWith('.mp4') ||
+    activeMedia.url?.endsWith('.webm') ||
+    activeMedia.url?.includes('/video/');
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') {
+        setActiveIndex((prev) => (prev + 1) % fallbackList.length);
+      } else if (e.key === 'ArrowLeft') {
+        setActiveIndex((prev) => (prev - 1 + fallbackList.length) % fallbackList.length);
+      } else if (e.key === 'Escape') {
+        setIsLightboxOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [fallbackList.length]);
+
+  return (
+    <div className="flex flex-col gap-4 w-full">
+      <div className="relative aspect-[3/4] w-full bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden flex items-center justify-center p-4">
+        {isVideo ? (
+          <video
+            src={activeMedia.url}
+            controls
+            muted
+            loop
+            playsInline
+            className="w-full h-full object-contain rounded-[6px]"
+          />
+        ) : (
+          <img
+            src={cloudinaryImageUrl(activeMedia.url, 900)}
+            srcSet={cloudinarySrcSet(activeMedia.url, [500, 900, 1200])}
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            decoding="async"
+            loading="eager"
+            alt={activeMedia.alt_text || productName}
+            onClick={() => setIsLightboxOpen(true)}
+            className="w-full h-full object-contain cursor-zoom-in"
+          />
+        )}
+
+        {!isVideo && (
+          <button
+            type="button"
+            onClick={() => setIsLightboxOpen(true)}
+            className="absolute bottom-3 right-3 bg-[#181818] border border-[#262626] text-xs text-[#F4F2EE] hover:border-[#E8A03A] px-2.5 py-1 rounded-[6px] cursor-pointer"
+          >
+            Expand
+          </button>
+        )}
+      </div>
+
+      {fallbackList.length > 1 && (
+        <div className="flex items-center gap-3 overflow-x-auto pb-1">
+          {fallbackList.map((media, idx) => {
+            const isActive = idx === activeIndex;
+            const itemIsVideo =
+              media.media_type === 'video' ||
+              media.url?.endsWith('.mp4') ||
+              media.url?.includes('/video/');
+
+            return (
+              <button
+                key={media.id || idx}
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                className={`relative w-[72px] h-[90px] shrink-0 rounded-[6px] bg-[#121212] border overflow-hidden cursor-pointer p-1 ${
+                  isActive ? 'border-[#E8A03A]' : 'border-[#262626] hover:border-[#A09FA8]'
+                }`}
+              >
+                {itemIsVideo ? (
+                  <div className="w-full h-full flex items-center justify-center bg-[#181818] text-xs font-mono text-[#E8A03A]">
+                    Video
+                  </div>
+                ) : (
+                  <img
+                    src={cloudinaryImageUrl(media.thumbnail_url || media.url, 200)}
+                    loading="lazy"
+                    decoding="async"
+                    alt={media.alt_text || `${productName} view ${idx + 1}`}
+                    className="w-full h-full object-contain"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {isLightboxOpen && !isVideo && (
+        <div className="fixed inset-0 z-[250] bg-black/95 flex items-center justify-center p-4">
+          <button
+            type="button"
+            onClick={() => setIsLightboxOpen(false)}
+            className="absolute top-6 right-6 px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
+          >
+            Close
+          </button>
+
+          {fallbackList.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveIndex((prev) => (prev - 1 + fallbackList.length) % fallbackList.length)}
+                className="absolute left-6 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveIndex((prev) => (prev + 1) % fallbackList.length)}
+                className="absolute right-6 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
+              >
+                Next
+              </button>
+            </>
+          )}
+
+          <img
+            src={cloudinaryImageUrl(activeMedia.url, 1400)}
+            alt={activeMedia.alt_text || productName}
+            className="max-w-full max-h-[85vh] object-contain"
+          />
+        </div>
+      )}
+    </div>
+  );
+};

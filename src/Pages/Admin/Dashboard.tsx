@@ -1,18 +1,4 @@
 import React, { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import {
-  DollarSign,
-  ShoppingBag,
-  Users,
-  Paintbrush,
-  TrendingUp,
-  AlertTriangle,
-  ArrowUpRight,
-  Sparkles,
-  PackageCheck,
-  Clock,
-  ChevronRight,
-} from 'lucide-react'
 import { adminApi } from '@/services/api'
 import { FALLBACK_IMAGE } from '@/lib/images'
 
@@ -68,38 +54,22 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   const cards = [
     {
       label: 'Gross Studio Revenue',
-      value: `$${Number(metrics.totalRevenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
-      icon: DollarSign,
-      color: 'text-[#E8A03A]',
-      bg: 'from-[#E8A03A]/20 to-[#E8A03A]/5',
-      border: 'border-[#E8A03A]/30',
+      value: `$${Number(metrics.totalRevenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,      color: 'text-[#E8A03A]',      border: 'border-[#E8A03A]/30',
       change: '+14.8% vs last month',
     },
     {
       label: 'Fulfilled & Active Orders',
-      value: metrics.totalOrders || 0,
-      icon: ShoppingBag,
-      color: 'text-[#5B9CF6]',
-      bg: 'from-[#5B9CF6]/20 to-[#5B9CF6]/5',
-      border: 'border-[#5B9CF6]/30',
+      value: metrics.totalOrders || 0,      color: 'text-[#5B9CF6]',      border: 'border-[#5B9CF6]/30',
       change: `${metrics.totalOrders} total recorded`,
     },
     {
       label: 'Registered Collectors',
-      value: metrics.totalCustomers || 0,
-      icon: Users,
-      color: 'text-[#4ECDC4]',
-      bg: 'from-[#4ECDC4]/20 to-[#4ECDC4]/5',
-      border: 'border-[#4ECDC4]/30',
+      value: metrics.totalCustomers || 0,      color: 'text-[#4ECDC4]',      border: 'border-[#4ECDC4]/30',
       change: 'Verified buyers & members',
     },
     {
       label: 'Active Commissions',
-      value: metrics.openCommissions || 0,
-      icon: Paintbrush,
-      color: 'text-[#C94040]',
-      bg: 'from-[#C94040]/20 to-[#C94040]/5',
-      border: 'border-[#C94040]/30',
+      value: metrics.openCommissions || 0,      color: 'text-[#C94040]',      border: 'border-[#C94040]/30',
       change: 'Custom figure requests',
     },
   ]
@@ -116,9 +86,9 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         <div className="flex items-center gap-3">
           <button
             onClick={() => onNavigate('/admin/products')}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#E8A03A] to-[#d49030] text-[#0E0E12] font-semibold text-xs transition-all shadow-md shadow-[#E8A03A]/20 flex items-center gap-2 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-[#E8A03A] text-[#0E0E12] font-semibold text-xs transition-all shadow-md shadow-[#E8A03A]/20 flex items-center gap-2 cursor-pointer"
           >
-            <Sparkles className="w-4 h-4" />
+            
             <span>Add New Figure</span>
           </button>
         </div>
@@ -126,29 +96,23 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {cards.map((card, i) => {
-          const Icon = card.icon
-          return (
-            <motion.div
+        {cards.map((card, i) => {          return (
+            <div
               key={card.label}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
               className={`p-5 rounded-2xl bg-[#16161C] border ${card.border} relative overflow-hidden group hover:border-opacity-60 transition-all`}
             >
-              <div className={`absolute top-0 right-0 w-28 h-28 bg-gradient-to-bl ${card.bg} rounded-bl-full pointer-events-none`} />
-              <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-mono text-[#8A8A9A]">{card.label}</span>
                 <div className={`p-2 rounded-xl bg-[#1E1E26] ${card.color}`}>
-                  <Icon className="w-4 h-4" />
+                  
                 </div>
               </div>
               <div className="font-serif text-3xl font-bold text-white tracking-wide">{card.value}</div>
               <div className="text-[11px] font-mono text-[#8A8A9A] mt-2 flex items-center gap-1">
-                <TrendingUp className="w-3 h-3 text-[#4ECDC4]" />
+                
                 <span>{card.change}</span>
               </div>
-            </motion.div>
+            </div>
           )
         })}
       </div>
@@ -160,7 +124,7 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           <div>
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5 text-[#E8A03A]" />
+                
                 <h2 className="font-serif text-xl font-bold text-white tracking-wide">Recent Orders</h2>
               </div>
               <button
@@ -168,7 +132,7 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 className="text-xs font-mono text-[#E8A03A] hover:underline flex items-center gap-1"
               >
                 <span>View All Orders</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                
               </button>
             </div>
 
@@ -212,7 +176,7 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                             onClick={() => onNavigate('/admin/orders')}
                             className="p-1.5 rounded-lg bg-[#1E1E26] text-[#8A8A9A] hover:text-[#E8A03A] transition-colors"
                           >
-                            <ArrowUpRight className="w-4 h-4" />
+                            
                           </button>
                         </td>
                       </tr>
@@ -232,7 +196,7 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         <div className="space-y-6">
           <div className="bg-[#16161C] border border-[#2A2A35] rounded-2xl p-6">
             <div className="flex items-center gap-2 mb-4">
-              <AlertTriangle className="w-5 h-5 text-[#C94040]" />
+              
               <h2 className="font-serif text-lg font-bold text-white tracking-wide">Low Stock Alert</h2>
             </div>
             <p className="text-xs text-[#8A8A9A] mb-4">Figures with critical workshop inventory levels.</p>

@@ -1,24 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Sparkles,
-  Search,
-  Plus,
-  Edit2,
-  Trash2,
-  X,
-  Check,
-  Image as ImageIcon,
-  Video,
-  UploadCloud,
-  Layers,
-  DollarSign,
-  AlertCircle,
-  TrendingUp,
-  Play,
-} from 'lucide-react'
 import { adminApi, storefrontApi } from '@/services/api'
-import { AdminPagination, PaginationMeta } from '@/Components/AdminPagination'
+import { AdminPagination, PaginationMeta } from '@/components/AdminPagination'
 import { FALLBACK_IMAGE } from '@/lib/images'
 import { ProductVariation, ProductImage } from '@/types'
 
@@ -406,16 +388,16 @@ export const AdminProducts: React.FC = () => {
 
         <button
           onClick={openCreateModal}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#E8A03A] to-[#d49030] text-[#0E0E12] font-semibold text-xs transition-all shadow-md shadow-[#E8A03A]/20 flex items-center gap-2 cursor-pointer w-fit"
+          className="px-4 py-2.5 rounded-xl bg-[#E8A03A] text-[#0E0E12] font-semibold text-xs transition-all shadow-md shadow-[#E8A03A]/20 flex items-center gap-2 cursor-pointer w-fit"
         >
-          <Plus className="w-4 h-4" />
+          
           <span>Add New Figure</span>
         </button>
       </div>
 
       {msg && (
         <div className="p-3.5 rounded-xl bg-[#4ECDC4]/15 border border-[#4ECDC4]/30 text-[#4ECDC4] text-xs font-mono flex items-center gap-2">
-          <Check className="w-4 h-4" />
+          
           <span>{msg}</span>
         </div>
       )}
@@ -423,7 +405,7 @@ export const AdminProducts: React.FC = () => {
       {/* Filter Bar */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#8A8A9A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          
           <input
             type="text"
             placeholder="Search figures by sculpt name or SKU..."
@@ -498,7 +480,7 @@ export const AdminProducts: React.FC = () => {
                             <img src={pImg} alt={p.name} className="w-full h-full object-contain" />
                             {hasVideo && (
                               <div className="absolute bottom-0.5 right-0.5 bg-[#E8A03A] text-[#0E0E12] rounded p-0.5">
-                                <Video className="w-2.5 h-2.5" />
+                                
                               </div>
                             )}
                           </div>
@@ -570,14 +552,14 @@ export const AdminProducts: React.FC = () => {
                             className="p-1.5 rounded-lg bg-[#2A2A34] text-[#8A8A9A] hover:text-[#E8A03A] hover:bg-[#3A3A48] transition-colors cursor-pointer"
                             title="Edit figure & variations"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            Edit
                           </button>
                           <button
                             onClick={() => handleDelete(p.id, p.name)}
                             className="p-1.5 rounded-lg bg-[#2A2A34] text-[#8A8A9A] hover:text-[#FF7A7A] hover:bg-[#3A3A48] transition-colors cursor-pointer"
                             title="Archive figure"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            Delete
                           </button>
                         </div>
                       </td>
@@ -593,13 +575,10 @@ export const AdminProducts: React.FC = () => {
       <AdminPagination pagination={pagination} onPageChange={(p) => loadData(p)} itemLabel="figures" />
 
       {/* Product & Variations Create/Edit Modal */}
-      <AnimatePresence>
+      
         {modalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+          <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+            <div
               className="bg-[#16161C] border border-[#2A2A34] rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 space-y-6 shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-[#2A2A34] pb-4">
@@ -615,7 +594,7 @@ export const AdminProducts: React.FC = () => {
                   onClick={() => setModalOpen(false)}
                   className="p-2 rounded-xl bg-[#0E0E12] border border-[#2A2A34] text-[#8A8A9A] hover:text-white cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  Close
                 </button>
               </div>
 
@@ -623,7 +602,7 @@ export const AdminProducts: React.FC = () => {
                 {/* 1. Basic Details */}
                 <div className="space-y-4">
                   <h4 className="font-mono text-xs uppercase tracking-wider text-[#E8A03A] flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5" /> Figure Overview
+                     Figure Overview
                   </h4>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -712,7 +691,7 @@ export const AdminProducts: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="font-mono text-xs uppercase tracking-wider text-[#E8A03A] flex items-center gap-2">
-                        <UploadCloud className="w-3.5 h-3.5" /> Cloudinary Media Assets (Images & Videos)
+                         Cloudinary Media Assets (Images & Videos)
                       </h4>
                       <p className="text-[11px] text-[#8A8A9A] mt-0.5">
                         Upload high-resolution photography, 360 turnaround reels, and teaser clips (.jpg, .png, .webp, .mp4, .mov)
@@ -735,7 +714,7 @@ export const AdminProducts: React.FC = () => {
                         onClick={() => fileInputRef.current?.click()}
                         className="px-3.5 py-2 rounded-xl bg-[#E8A03A]/15 border border-[#E8A03A]/40 text-[#E8A03A] font-mono text-xs flex items-center gap-2 hover:bg-[#E8A03A]/25 transition-colors cursor-pointer"
                       >
-                        <UploadCloud className="w-4 h-4" />
+                        
                         <span>{uploading ? 'Uploading via SDK...' : 'Upload Files'}</span>
                       </button>
                     </div>
@@ -752,7 +731,7 @@ export const AdminProducts: React.FC = () => {
                       >
                         {media.media_type === 'video' || media.url.endsWith('.mp4') ? (
                           <div className="w-full h-full flex flex-col items-center justify-center bg-[#12121A] text-[#E8A03A]">
-                            <Video className="w-6 h-6 mb-1" />
+                            
                             <span className="text-[8px] font-mono">VIDEO REEL</span>
                           </div>
                         ) : (
@@ -787,7 +766,7 @@ export const AdminProducts: React.FC = () => {
                             onClick={() => removeMedia(idx)}
                             className="p-1 rounded bg-[#FF7A7A]/20 text-[#FF7A7A] hover:bg-[#FF7A7A] hover:text-white transition-colors cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            Delete
                           </button>
                         </div>
                       </div>
@@ -818,7 +797,7 @@ export const AdminProducts: React.FC = () => {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <h4 className="font-mono text-xs uppercase tracking-wider text-[#E8A03A] flex items-center gap-2">
-                        <Layers className="w-3.5 h-3.5" /> Dynamic Scale & Height Variations with Custom Pricing
+                         Dynamic Scale & Height Variations with Custom Pricing
                       </h4>
                       <p className="text-[11px] text-[#8A8A9A] mt-0.5">
                         Define multiple scale options (e.g. 1/8, 1/6, 1/4) with their own height, price, and stock
@@ -948,7 +927,7 @@ export const AdminProducts: React.FC = () => {
                                   onClick={() => removeVariation(idx)}
                                   className="p-1 text-[#FF7A7A] hover:bg-[#FF7A7A]/20 rounded cursor-pointer"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  Delete
                                 </button>
                               )}
                             </td>
@@ -1017,16 +996,16 @@ export const AdminProducts: React.FC = () => {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#E8A03A] to-[#d49030] text-[#0E0E12] font-semibold text-xs transition-all shadow-md shadow-[#E8A03A]/20 cursor-pointer"
+                    className="px-6 py-2.5 rounded-xl bg-[#E8A03A] text-[#0E0E12] font-semibold text-xs transition-all shadow-md shadow-[#E8A03A]/20 cursor-pointer"
                   >
                     {saving ? 'Saving to Database...' : editingProduct ? 'Update Figure & Variations' : 'Publish Figure Sculpt'}
                   </button>
                 </div>
               </form>
-            </motion.div>
+            </div>
           </div>
         )}
-      </AnimatePresence>
+      
     </div>
   )
 }

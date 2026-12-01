@@ -1,13 +1,12 @@
 import React, { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { AccountLayout } from '@/Layouts/AccountLayout'
-import { Button } from '@/Components/Button'
-import { Input } from '@/Components/Input'
+import { Button } from '@/components/Button'
+import { Input } from '@/components/Input'
 import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
 import { customerApi } from '@/services/api'
 import { User } from '@/types'
-import { Lock, Check } from 'lucide-react'
 
 export const ChangePassword: React.FC<{ user?: User | null }> = ({ user: propUser = null }) => {
   const storeUser = useAuthStore((s) => s.user);
@@ -25,14 +24,14 @@ export const ChangePassword: React.FC<{ user?: User | null }> = ({ user: propUse
     return <Navigate to="/login" replace />;
   }
 
-  const safeUser: User = activeUser || { id: 0, name: 'Collector', email: '' };
+  const safeUser: User = activeUser || { id: 0, name: 'Account', email: '' };
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
       addToast({
         type: 'error',
-        title: 'Password Mismatch',
+        title: 'Password mismatch',
         message: 'New password and confirmation do not match.',
       });
       return;
@@ -52,16 +51,16 @@ export const ChangePassword: React.FC<{ user?: User | null }> = ({ user: propUse
       setConfirmPassword('');
       addToast({
         type: 'success',
-        title: 'Password Updated',
-        message: res.message || 'Your account password has been updated securely.',
+        title: 'Password updated',
+        message: res.message || 'Your password has been updated.',
       });
       setTimeout(() => setIsUpdated(false), 2500);
     } catch (err: unknown) {
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       addToast({
         type: 'error',
-        title: 'Update Failed',
-        message: apiMsg || 'Unable to change password. Verify your current password.',
+        title: 'Update failed',
+        message: apiMsg || 'Unable to change password.',
       });
     } finally {
       setIsSubmitting(false);
@@ -70,58 +69,49 @@ export const ChangePassword: React.FC<{ user?: User | null }> = ({ user: propUse
 
   return (
     <AccountLayout user={safeUser} currentTab="password">
-      <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-10 max-w-xl space-y-6">
+      <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-6 sm:p-8 max-w-xl space-y-6">
         <div>
-          <h1 className="font-display text-3xl text-[#F4F2EE] uppercase tracking-wider">
-            SECURITY & PASSWORD
+          <h1 className="font-display text-3xl text-[#F4F2EE] uppercase tracking-wide">
+            Change password
           </h1>
-          <p className="text-xs text-[#8A8794]">
-            Ensure your account is using a secure password of at least 8 characters.
+          <p className="text-base text-[#A09FA8]">
+            Use a strong password of at least 8 characters.
           </p>
         </div>
 
         <form onSubmit={handleUpdate} className="space-y-4">
           <Input
-            label="Current Password"
+            label="Current password"
             type="password"
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Enter current password"
-            leftIcon={<Lock className="w-4 h-4" />}
           />
 
           <Input
-            label="New Password (min 8 chars)"
+            label="New password"
             type="password"
             required
             minLength={8}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Enter new password"
-            leftIcon={<Lock className="w-4 h-4" />}
+            placeholder="Minimum 8 characters"
           />
 
           <Input
-            label="Confirm New Password"
+            label="Confirm new password"
             type="password"
             required
             minLength={8}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Confirm new password"
-            leftIcon={<Lock className="w-4 h-4" />}
           />
 
-          <div className="pt-4 flex justify-end">
+          <div className="pt-2 flex justify-end">
             <Button type="submit" variant="primary" size="md" isLoading={isSubmitting}>
-              {isUpdated ? (
-                <>
-                  <Check className="w-4 h-4" /> Password Updated
-                </>
-              ) : (
-                'Update Password'
-              )}
+              {isUpdated ? 'Password updated' : 'Update password'}
             </Button>
           </div>
         </form>

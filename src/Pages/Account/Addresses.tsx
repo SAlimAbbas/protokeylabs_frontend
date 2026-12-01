@@ -2,15 +2,15 @@ import React, { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AccountLayout } from '@/Layouts/AccountLayout'
-import { Button } from '@/Components/Button'
-import { Input, Select } from '@/Components/Input'
-import { Modal } from '@/Components/Modal'
-import { Badge } from '@/Components/Badge'
+import { Button } from '@/components/Button'
+import { Input, Select } from '@/components/Input'
+import { Modal } from '@/components/Modal'
+import { Badge } from '@/components/Badge'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
 import { customerApi } from '@/services/api'
 import { Address, User } from '@/types'
-import { Plus, Trash2, Check } from 'lucide-react'
 
 export interface AddressesPageProps {
   addresses?: Address[];
@@ -51,7 +51,7 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
     return <Navigate to="/login" replace />;
   }
 
-  const safeUser: User = activeUser || { id: 0, name: 'Collector', email: '' };
+  const safeUser: User = activeUser || { id: 0, name: 'Account', email: '' };
 
   const handleAddAddress = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,15 +78,15 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
       setPincode('');
       addToast({
         type: 'success',
-        title: 'Address Added',
-        message: res.message || 'Shipping address saved to your address book.',
+        title: 'Address saved',
+        message: res.message || 'Shipping address added.',
       });
     } catch (err: unknown) {
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       addToast({
         type: 'error',
-        title: 'Save Failed',
-        message: apiMsg || 'Unable to save address. Check your fields and try again.',
+        title: 'Save failed',
+        message: apiMsg || 'Unable to save address.',
       });
     } finally {
       setIsSaving(false);
@@ -97,17 +97,9 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
     try {
       await customerApi.setDefaultAddress(id);
       await queryClient.invalidateQueries({ queryKey: ['account-addresses'] });
-      addToast({
-        type: 'info',
-        title: 'Default Updated',
-        message: 'Default shipping destination updated.',
-      });
+      addToast({ type: 'info', title: 'Default updated', message: 'Default shipping address updated.' });
     } catch {
-      addToast({
-        type: 'error',
-        title: 'Update Failed',
-        message: 'Could not update default address.',
-      });
+      addToast({ type: 'error', title: 'Update failed', message: 'Could not update default address.' });
     }
   };
 
@@ -115,59 +107,48 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
     try {
       await customerApi.deleteAddress(id);
       await queryClient.invalidateQueries({ queryKey: ['account-addresses'] });
-      addToast({
-        type: 'info',
-        title: 'Address Removed',
-        message: 'Address deleted from address book.',
-      });
+      addToast({ type: 'info', title: 'Address removed', message: 'Address deleted.' });
     } catch {
-      addToast({
-        type: 'error',
-        title: 'Delete Failed',
-        message: 'Could not delete address.',
-      });
+      addToast({ type: 'error', title: 'Delete failed', message: 'Could not delete address.' });
     }
   };
 
   return (
     <AccountLayout user={safeUser} currentTab="addresses">
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-4xl text-[#F4F2EE] uppercase tracking-wider">
-              ADDRESS BOOK
+            <h1 className="font-display text-3xl sm:text-4xl text-[#F4F2EE] uppercase tracking-wide">
+              Saved addresses
             </h1>
-            <p className="text-xs text-[#8A8794]">Manage shipping destinations for checkout.</p>
+            <p className="text-base text-[#A09FA8]">Manage delivery addresses for checkout.</p>
           </div>
 
           <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
-            <Plus className="w-4 h-4" /> Add Address
+            Add address
           </Button>
         </div>
 
         {isLoading ? (
-          <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-8 text-sm text-[#8A8794]">
-            Loading saved addresses...
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Skeleton className="h-44 w-full rounded-[10px]" />
+            <Skeleton className="h-44 w-full rounded-[10px]" />
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {addressList.map((addr) => (
               <div
                 key={addr.id}
-                className={`bg-[#16161C] border rounded-2xl p-6 relative flex flex-col justify-between transition-colors ${
-                  addr.is_default ? 'border-[#E8A03A]' : 'border-[#2A2A34]'
+                className={`bg-[#121212] border rounded-[10px] p-6 flex flex-col justify-between ${
+                  addr.is_default ? 'border-[#E8A03A]' : 'border-[#262626]'
                 }`}
               >
-                <div className="space-y-2 mb-6">
+                <div className="space-y-2 mb-5">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-sm text-[#F4F2EE]">{addr.name}</span>
-                    {addr.is_default && (
-                      <Badge variant="default" className="text-[10px] border-[#E8A03A] text-[#E8A03A]">
-                        Default
-                      </Badge>
-                    )}
+                    <span className="font-semibold text-base text-[#F4F2EE]">{addr.name}</span>
+                    {addr.is_default && <Badge variant="status" status="active">Default</Badge>}
                   </div>
-                  <p className="text-xs text-[#8A8794] leading-relaxed">
+                  <p className="text-sm text-[#A09FA8] leading-relaxed">
                     {addr.address_line1}
                     {addr.address_line2 ? `, ${addr.address_line2}` : ''}
                     <br />
@@ -175,31 +156,28 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
                     <br />
                     {addr.country}
                   </p>
-                  <p className="text-xs font-mono text-[#A09FA8]">{addr.phone}</p>
+                  <p className="text-sm font-mono text-[#A09FA8]">{addr.phone}</p>
                 </div>
 
-                <div className="flex items-center justify-between pt-4 border-t border-[#2A2A34] text-xs font-semibold">
+                <div className="flex items-center justify-between pt-4 border-t border-[#262626] text-sm">
                   {!addr.is_default ? (
                     <button
                       type="button"
                       onClick={() => handleSetDefault(addr.id)}
                       className="text-[#E8A03A] hover:underline cursor-pointer"
                     >
-                      Set as Default
+                      Set default
                     </button>
                   ) : (
-                    <span className="text-[#4CAF7D] text-[11px] flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" /> Primary Destination
-                    </span>
+                    <span className="text-[#4CAF7D]">Default address</span>
                   )}
 
                   <button
                     type="button"
                     onClick={() => handleDelete(addr.id)}
-                    className="text-[#8A8794] hover:text-[#FF7A7A] cursor-pointer p-1"
-                    aria-label="Delete address"
+                    className="text-[#E5605A] hover:underline cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    Delete
                   </button>
                 </div>
               </div>
@@ -208,12 +186,9 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="border-2 border-dashed border-[#2A2A34] hover:border-[#E8A03A] bg-[#16161C]/50 rounded-2xl p-8 flex flex-col items-center justify-center gap-2 text-[#8A8794] hover:text-[#E8A03A] transition-colors cursor-pointer min-h-[180px]"
+              className="border border-dashed border-[#262626] hover:border-[#E8A03A] bg-[#121212] rounded-[10px] p-8 flex items-center justify-center text-base text-[#A09FA8] hover:text-[#E8A03A] cursor-pointer min-h-[160px]"
             >
-              <Plus className="w-8 h-8" />
-              <span className="text-xs font-semibold uppercase tracking-wider">
-                Add New Address
-              </span>
+              Add new address
             </button>
           </div>
         )}
@@ -221,52 +196,24 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
         <Modal
           isOpen={modalOpen}
           onClose={() => setModalOpen(false)}
-          title="ADD NEW ADDRESS"
-          description="Enter recipient and delivery location details."
+          title="Add address"
+          description="Enter delivery recipient and street details."
         >
-          <form onSubmit={handleAddAddress} className="space-y-4 mt-4">
+          <form onSubmit={handleAddAddress} className="space-y-4">
+            <Input label="Recipient name" required value={name} onChange={(e) => setName(e.target.value)} />
             <Input
-              label="Full Recipient Name"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-
-            <Input
-              label="Phone Number"
+              label="Phone number"
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\-\s()]/g, ''))}
               placeholder="+91 98765 43210"
             />
-
-            <Input
-              label="Street Address"
-              required
-              value={line1}
-              onChange={(e) => setLine1(e.target.value)}
-              placeholder="123 Station Road"
-            />
-
-            <Input
-              label="Apartment / Suite (Optional)"
-              value={line2}
-              onChange={(e) => setLine2(e.target.value)}
-            />
+            <Input label="Street address" required value={line1} onChange={(e) => setLine1(e.target.value)} />
+            <Input label="Apartment or suite (optional)" value={line2} onChange={(e) => setLine2(e.target.value)} />
 
             <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="City"
-                required
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-              />
-              <Input
-                label="State"
-                required
-                value={state}
-                onChange={(e) => setState(e.target.value)}
-              />
+              <Input label="City" required value={city} onChange={(e) => setCity(e.target.value)} />
+              <Input label="State" required value={state} onChange={(e) => setState(e.target.value)} />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -276,11 +223,7 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value.replace(/[^0-9A-Za-z\s\-]/g, ''))}
               />
-              <Select
-                label="Country"
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-              >
+              <Select label="Country" value={country} onChange={(e) => setCountry(e.target.value)}>
                 <option value="India">India</option>
                 <option value="United States">United States</option>
                 <option value="United Kingdom">United Kingdom</option>
@@ -289,12 +232,12 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
               </Select>
             </div>
 
-            <div className="pt-4 flex justify-end gap-3">
+            <div className="pt-2 flex justify-end gap-3">
               <Button type="button" variant="ghost" onClick={() => setModalOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="primary" isLoading={isSaving}>
-                Save Address
+                Save
               </Button>
             </div>
           </form>

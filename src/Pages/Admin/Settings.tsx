@@ -1,12 +1,4 @@
 import React, { useState, useEffect } from "react";
-import {
-  Save,
-  Check,
-  ShieldCheck,
-  Truck,
-  DollarSign,
-  Globe,
-} from "lucide-react";
 import { adminApi } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 
@@ -161,7 +153,7 @@ export const AdminSettings: React.FC = () => {
 
       {msg && (
         <div className="p-3.5 rounded-xl bg-[#4CAF7D]/15 border border-[#4CAF7D]/30 text-[#4CAF7D] text-xs font-mono flex items-center gap-2">
-          <Check className="w-4 h-4" />
+          
           <span>{msg}</span>
         </div>
       )}
@@ -172,25 +164,24 @@ export const AdminSettings: React.FC = () => {
         </div>
       )}
 
-      <div className="flex items-center gap-2 border-b border-[#2A2A35] pb-2 text-xs font-mono overflow-x-auto scrollbar-none">
+      <div className="flex items-center gap-2 border-b border-[#262626] pb-2 text-sm overflow-x-auto">
         {[
-          { id: "profile", label: "Store Identity", icon: Globe },
-          { id: "shipping", label: "Shipping Fees", icon: Truck },
-          { id: "payments", label: "Payments & COD", icon: DollarSign },
-          { id: "social", label: "Social & Environment", icon: ShieldCheck },
-          { id: "security", label: "Admin MFA", icon: ShieldCheck },
+          { id: "profile", label: "Store Identity" },
+          { id: "shipping", label: "Shipping Fees" },
+          { id: "payments", label: "Payments & COD" },
+          { id: "social", label: "Social & Integrations" },
+          { id: "security", label: "Admin MFA" },
         ].map((tab) => (
           <button
             type="button"
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-xl flex items-center gap-2 transition-all shrink-0 cursor-pointer ${
+            className={`px-4 py-2 rounded-[6px] shrink-0 cursor-pointer ${
               activeTab === tab.id
-                ? "bg-[#E8A03A] text-[#0E0E12] font-semibold"
-                : "text-[#8A8A9A] hover:text-white hover:bg-[#16161C]"
+                ? "bg-[#E8A03A] text-[#0A0A0A] font-semibold"
+                : "text-[#A09FA8] hover:text-[#F4F2EE] hover:bg-[#121212]"
             }`}
           >
-            <tab.icon className="w-3.5 h-3.5" />
             <span>{tab.label}</span>
           </button>
         ))}
@@ -363,7 +354,7 @@ export const AdminSettings: React.FC = () => {
               disabled={saving}
               className="px-6 py-2.5 rounded-xl bg-[#E8A03A] text-[#0E0E12] font-semibold text-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              <Save className="w-4 h-4" />
+              
               <span>{saving ? "Saving..." : "Save Settings"}</span>
             </button>
           </div>

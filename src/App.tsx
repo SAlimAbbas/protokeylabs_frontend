@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 're
 import { useQuery } from '@tanstack/react-query'
 import { API_BASE_URL, storefrontApi } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const Home = lazy(() => import('@/Pages/Home').then((m) => ({ default: m.Home })))
 const ShopIndex = lazy(() => import('@/Pages/Shop/Index').then((m) => ({ default: m.ShopIndex })))
@@ -48,8 +49,14 @@ const AdminCategories = lazy(() => import('@/Pages/Admin/Categories').then((m) =
 const AdminSettings = lazy(() => import('@/Pages/Admin/Settings').then((m) => ({ default: m.AdminSettings })))
 
 const PageFallback: React.FC = () => (
-  <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-[#A09FA8] text-sm">
-    Loading...
+  <div className="min-h-screen bg-[#0A0A0A] max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-24 space-y-6">
+    <Skeleton className="h-10 w-64" />
+    <Skeleton className="h-64 w-full rounded-[10px]" />
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <Skeleton className="h-48 w-full rounded-[10px]" />
+      <Skeleton className="h-48 w-full rounded-[10px]" />
+      <Skeleton className="h-48 w-full rounded-[10px]" />
+    </div>
   </div>
 )
 

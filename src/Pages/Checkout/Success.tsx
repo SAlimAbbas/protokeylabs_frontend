@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { CheckoutLayout } from '@/Layouts/CheckoutLayout'
-import { Button } from '@/Components/Button'
+import { Button } from '@/components/Button'
 import { useAuthStore } from '@/stores/auth'
-import { CheckCircle2, Package, Home } from 'lucide-react'
 
 export interface CheckoutSuccessProps {
   orderNumber?: string;
@@ -19,6 +19,7 @@ export const CheckoutSuccess: React.FC<CheckoutSuccessProps> = ({
   orderNumber: propOrderNumber,
   customerEmail: propCustomerEmail,
 }) => {
+  const navigate = useNavigate();
   const { user } = useAuthStore();
   const [resolvedOrderNumber, setResolvedOrderNumber] = useState<string>(propOrderNumber || '');
   const [resolvedEmail, setResolvedEmail] = useState<string>(propCustomerEmail || '');
@@ -66,87 +67,58 @@ export const CheckoutSuccess: React.FC<CheckoutSuccessProps> = ({
 
   return (
     <CheckoutLayout>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-center">
-        <div className="w-20 h-20 rounded-full bg-[#E8A03A]/20 border-2 border-[#E8A03A] flex items-center justify-center mx-auto text-[#E8A03A] mb-6">
-          <CheckCircle2 className="w-12 h-12" />
-        </div>
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 text-center space-y-6">
+        <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-8 sm:p-10 space-y-6">
+          <h1 className="font-display text-4xl sm:text-5xl text-[#4CAF7D] uppercase tracking-wide">
+            Order confirmed
+          </h1>
 
-        <h1 className="font-display text-4xl sm:text-6xl text-[#F4F2EE] uppercase tracking-wider mb-2">
-          ORDER CONFIRMED!
-        </h1>
+          <p className="text-base text-[#A09FA8] max-w-md mx-auto leading-relaxed">
+            {resolvedEmail ? (
+              <>
+                Your order is confirmed. A confirmation receipt has been sent to{' '}
+                <span className="text-[#F4F2EE] font-medium">{resolvedEmail}</span>.
+              </>
+            ) : (
+              'Your order is confirmed and entering production.'
+            )}
+          </p>
 
-        <p className="text-sm text-[#8A8794] max-w-md mx-auto mb-6 leading-relaxed">
-          {resolvedEmail ? (
-            <>
-              Your figures are entering preparation at our studio. A confirmation receipt has been sent to{' '}
-              <span className="text-[#F4F2EE] font-semibold">{resolvedEmail}</span>.
-            </>
-          ) : (
-            'Your figures are entering preparation at our studio.'
+          {resolvedOrderNumber && (
+            <div className="inline-flex items-center gap-2 bg-[#181818] border border-[#262626] px-4 py-2 rounded-[6px] font-mono text-sm text-[#E8A03A]">
+              <span>Order reference:</span>
+              <span className="font-bold">{resolvedOrderNumber}</span>
+            </div>
           )}
-        </p>
 
-        {/* Order Number Badge */}
-        {resolvedOrderNumber && (
-          <div className="inline-flex items-center gap-2 bg-[#16161C] border border-[#2A2A34] px-5 py-2.5 rounded-full font-mono text-sm text-[#E8A03A] mb-12 shadow-md">
-            <span>Order Ref:</span>
-            <span className="font-bold tracking-wider">{resolvedOrderNumber}</span>
-          </div>
-        )}
-
-        {/* Timeline "What's Next" */}
-        <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sm:p-8 mb-10 text-left">
-          <h3 className="label-upper text-[#E8A03A] mb-6">WHAT HAPPENS NEXT</h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 relative">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-left pt-4 border-t border-[#262626]">
             {[
-              { step: '1', title: 'Confirmed', desc: 'Order placed & verified', active: true },
-              { step: '2', title: 'Preparing', desc: 'Inspection & protective foam packaging', active: false },
-              { step: '3', title: 'Shipped', desc: 'Handed to global air carrier', active: false },
-              { step: '4', title: 'Delivered', desc: 'Safely on your display shelf', active: false },
+              { step: '1', title: 'Confirmed', desc: 'Order recorded', active: true },
+              { step: '2', title: 'Preparing', desc: 'Inspection & packing', active: false },
+              { step: '3', title: 'Shipped', desc: 'Courier dispatch', active: false },
+              { step: '4', title: 'Delivered', desc: 'Package received', active: false },
             ].map((t) => (
-              <div key={t.step} className="flex flex-col gap-2 p-3 rounded-xl bg-[#12121A] border border-[#2A2A34]">
-                <div className="flex items-center gap-2">
-                  <div
-                    className={`w-6 h-6 rounded-full font-mono text-xs font-bold flex items-center justify-center ${
-                      t.active
-                        ? 'bg-[#E8A03A] text-[#0E0E12]'
-                        : 'bg-[#1E1E28] text-[#8A8794]'
-                    }`}
-                  >
-                    {t.step}
-                  </div>
-                  <span
-                    className={`text-xs font-semibold uppercase ${
-                      t.active ? 'text-[#E8A03A]' : 'text-[#8A8794]'
-                    }`}
-                  >
-                    {t.title}
-                  </span>
-                </div>
-                <p className="text-[11px] text-[#5C5A66] leading-relaxed">{t.desc}</p>
+              <div
+                key={t.step}
+                className={`p-3 rounded-[6px] border ${
+                  t.active ? 'bg-[#181818] border-[#E8A03A]' : 'bg-[#0A0A0A] border-[#262626]'
+                }`}
+              >
+                <div className="text-xs font-mono text-[#E8A03A]">Step {t.step}</div>
+                <div className="text-sm font-semibold text-[#F4F2EE] mt-0.5">{t.title}</div>
+                <div className="text-xs text-[#A09FA8] mt-0.5">{t.desc}</div>
               </div>
             ))}
           </div>
-        </div>
 
-        {/* Action CTAs */}
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <Button
-            variant="primary"
-            size="lg"
-            onClick={() => (window.location.href = statusTarget)}
-          >
-            <Package className="w-5 h-5" /> View Order Status
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="lg"
-            onClick={() => (window.location.href = '/shop')}
-          >
-            <Home className="w-5 h-5" /> Continue Browsing
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Button variant="primary" size="lg" onClick={() => navigate(statusTarget)}>
+              View order status
+            </Button>
+            <Button variant="ghost" size="lg" onClick={() => navigate('/shop')}>
+              Continue shopping
+            </Button>
+          </div>
         </div>
       </div>
     </CheckoutLayout>

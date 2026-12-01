@@ -1,6 +1,6 @@
 import React from 'react'
 import { AppLayout } from '@/Layouts/AppLayout'
-import { Breadcrumb } from '@/Components/Breadcrumb'
+import { Breadcrumb } from '@/components/Breadcrumb'
 
 export interface LegalLayoutProps {
   title: string;
@@ -17,35 +17,32 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
 }) => {
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="mb-8">
           <Breadcrumb
             items={[
               { label: 'Home', href: '/' },
-              { label: 'Legal & Policies', href: '#' },
+              { label: 'Legal' },
               { label: title },
             ]}
           />
-          <h1 className="font-display text-4xl sm:text-5xl text-[#F4F2EE] uppercase tracking-wider mt-4">
+          <h1 className="font-display text-4xl sm:text-5xl text-[#F4F2EE] uppercase tracking-wide mt-4">
             {title}
           </h1>
-          <p className="text-xs text-[#8A8794] mt-1 font-mono">Last updated: {lastUpdated}</p>
+          <p className="text-sm text-[#A09FA8] mt-1 font-mono">Updated: {lastUpdated}</p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-          {/* Table of Contents (sticky on desktop) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {sections.length > 0 && (
             <aside className="lg:col-span-4 hidden lg:block">
-              <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl p-6 sticky top-24 space-y-4">
-                <h4 className="text-xs font-semibold uppercase tracking-widest text-[#E8A03A]">
-                  Table of Contents
-                </h4>
+              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-5 sticky top-24 space-y-3">
+                <h4 className="text-sm font-semibold text-[#E8A03A]">Contents</h4>
                 <nav className="space-y-2">
                   {sections.map((sec) => (
                     <a
                       key={sec.id}
                       href={`#${sec.id}`}
-                      className="block text-xs text-[#8A8794] hover:text-[#F4F2EE] transition-colors py-1 leading-relaxed"
+                      className="block text-sm text-[#A09FA8] hover:text-[#F4F2EE] py-1"
                     >
                       {sec.title}
                     </a>
@@ -55,11 +52,10 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
             </aside>
           )}
 
-          {/* Document Content */}
           <article
             className={`${
               sections.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'
-            } prose prose-invert max-w-none text-[#8A8794] text-sm leading-relaxed space-y-6`}
+            } max-w-none text-[#A09FA8] text-base leading-relaxed space-y-6`}
           >
             {children}
           </article>
