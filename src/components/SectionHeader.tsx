@@ -1,7 +1,6 @@
 import React from 'react'
 
 export interface SectionHeaderProps {
-  eyebrow?: string;
   title: string;
   subtitle?: string;
   align?: 'left' | 'center' | 'right';

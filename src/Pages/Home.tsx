@@ -195,15 +195,16 @@ export const Home: React.FC<HomeProps> = ({
             </div>
 
             <div className="lg:col-span-7 space-y-6">
-              {activeHero.series && (
-                <span className="inline-block px-3 py-1 rounded-[6px] bg-[#181818] border border-[#262626] text-xs font-medium text-[#E8A03A]">
-                  {activeHero.series.name}
-                </span>
-              )}
-
-              <h1 className="font-display text-4xl sm:text-5xl text-[#F4F2EE] uppercase tracking-wide leading-tight">
-                {activeHero.name}
-              </h1>
+              <div>
+                <h1 className="font-display text-4xl sm:text-5xl text-[#F4F2EE] uppercase tracking-wide leading-tight">
+                  {activeHero.name}
+                </h1>
+                {activeHero.series && (
+                  <p className="text-sm text-[#A09FA8] mt-1">
+                    {activeHero.series.name}
+                  </p>
+                )}
+              </div>
 
               <p className="text-base text-[#A09FA8] leading-relaxed max-w-2xl">
                 {activeHero.short_description}

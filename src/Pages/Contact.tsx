@@ -3,6 +3,7 @@ import * as Accordion from '@radix-ui/react-accordion'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/components/Button'
 import { Input, Textarea, Select } from '@/components/Input'
+import { TurnstileWidget, isTurnstileConfigured } from '@/components/TurnstileWidget'
 import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
 
@@ -12,6 +13,8 @@ export const Contact: React.FC = () => {
   const [subject, setSubject] = useState('Order Issue');
   const [message, setMessage] = useState('');
   const [honey, setHoney] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [isSent, setIsSent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -29,6 +32,15 @@ export const Contact: React.FC = () => {
       return;
     }
 
+    if (isTurnstileConfigured() && !turnstileToken) {
+      addToast({
+        type: 'error',
+        title: 'Security verification required',
+        message: 'Please complete the security verification challenge before submitting.',
+      });
+      return;
+    }
+
     setIsLoading(true);
     try {
       const res = await storefrontApi.submitContact({
@@ -37,6 +49,7 @@ export const Contact: React.FC = () => {
         subject,
         message: message.trim(),
         _honey: honey,
+        ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
       });
       setIsSent(true);
       addToast({
@@ -46,6 +59,8 @@ export const Contact: React.FC = () => {
       });
     } catch (err: unknown) {
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
       addToast({
         type: 'error',
         title: 'Submission failed',
@@ -151,6 +166,8 @@ export const Contact: React.FC = () => {
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Write your question or order number..."
                 />
+
+                <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />
 
                 <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isLoading}>
                   Send message

@@ -3,11 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { TurnstileWidget, isTurnstileConfigured } from '@/components/TurnstileWidget'
 import { customerApi } from '@/services/api'
 
 export const ForgotPassword: React.FC = () => {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
+  const [honey, setHoney] = useState('')
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const [isSent, setIsSent] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -15,12 +19,20 @@ export const ForgotPassword: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email) return
+    if (!email || honey) return
+    if (isTurnstileConfigured() && !turnstileToken) {
+      setError('Please complete the security verification challenge.')
+      return
+    }
     setIsLoading(true)
     setError('')
 
     try {
-      const res = await customerApi.forgotPassword({ email })
+      const res = await customerApi.forgotPassword({
+        email,
+        _honey: honey,
+        ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
+      })
       if (res.success) {
         setIsSent(true)
         if (res.reset_url) {
@@ -28,10 +40,14 @@ export const ForgotPassword: React.FC = () => {
         }
       } else {
         setError(res.message || 'Could not process password recovery request.')
+        setTurnstileToken('')
+        setTurnstileResetKey((k) => k + 1)
       }
     } catch (err: unknown) {
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
       setError(apiMsg || 'Failed to send recovery instructions.')
+      setTurnstileToken('')
+      setTurnstileResetKey((k) => k + 1)
     } finally {
       setIsLoading(false)
     }
@@ -78,6 +94,15 @@ export const ForgotPassword: React.FC = () => {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              <input
+                type="text"
+                name="_honey"
+                value={honey}
+                onChange={(e) => setHoney(e.target.value)}
+                style={{ display: 'none' }}
+                tabIndex={-1}
+                autoComplete="off"
+              />
               <Input
                 label="Email address"
                 type="email"
@@ -86,6 +111,8 @@ export const ForgotPassword: React.FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
               />
+
+              <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />
 
               <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isLoading}>
                 Send reset link

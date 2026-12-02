@@ -191,17 +191,14 @@ export const ShopShow: React.FC<ShopShowProps> = ({
           {/* Right Column: Figure Details & Purchase */}
           <div className="lg:col-span-5 flex flex-col space-y-6">
             <div>
-              {product.series && (
-                <span
-                  className="text-xs font-mono tracking-widest uppercase font-bold"
-                  style={{ color: product.series.accent_color || '#E8A03A' }}
-                >
-                  {product.series.name}
-                </span>
-              )}
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl text-[#F4F2EE] tracking-wider uppercase leading-tight mt-2">
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl text-[#F4F2EE] uppercase leading-tight">
                 {product.name}
               </h1>
+              {product.series && (
+                <p className="text-sm text-[#A09FA8] mt-1">
+                  {product.series.name}
+                </p>
+              )}
 
               {/* Rating row */}
               <div className="flex items-center gap-3 pt-2">
@@ -391,10 +388,12 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   <span className="text-xs font-mono text-[#A09FA8]">Toggle</span>
                 </Accordion.Trigger>
               </Accordion.Header>
-              <Accordion.Content className="p-5 pt-0 text-base text-[#A09FA8] leading-relaxed space-y-2">
-                <p>• Sculpted at 8K UV Resin precision to eliminate visible layer stepping.</p>
-                <p>• Hand-airbrushed with high-pigment acrylic lacquers and UV-resistant top coat.</p>
-                <p>• Base features embedded magnetic keyways for effortless assembly without glue.</p>
+              <Accordion.Content className="p-5 pt-0 text-base text-[#A09FA8] leading-relaxed">
+                <ul className="list-disc pl-5 space-y-2">
+                  <li>Sculpted at 8K UV Resin precision to eliminate visible layer stepping.</li>
+                  <li>Hand-airbrushed with high-pigment acrylic lacquers and UV-resistant top coat.</li>
+                  <li>Base features embedded magnetic keyways for effortless assembly without glue.</li>
+                </ul>
               </Accordion.Content>
             </Accordion.Item>
           </Accordion.Root>
@@ -402,15 +401,15 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
         {/* Customer Reviews Section */}
         <div id="reviews" className="mt-20">
-          <h2 className="font-display text-3xl text-[#F4F2EE] tracking-wider uppercase mb-6">
+          <h2 className="font-display text-3xl text-[#F4F2EE] uppercase mb-6">
             Collector Reviews
           </h2>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-4 bg-[#121212] rounded-2xl p-6 h-fit space-y-6">
-              <div className="text-center pb-6 border-b border-[#1E1E1E]">
+            <div className="lg:col-span-4 bg-[#121212] border border-[#262626] rounded-[10px] p-6 h-fit space-y-6">
+              <div className="text-center pb-6 border-b border-[#262626]">
                 <span className="font-mono text-5xl font-bold text-[#E8A03A]">
-                  {approvedCount > 0 ? averageRating.toFixed(1) : '—'}
+                  {approvedCount > 0 ? averageRating.toFixed(1) : '0.0'}
                 </span>
                 <div className="flex justify-center mt-2">
                   <StarRating rating={averageRating} />
@@ -424,23 +423,10 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
               {/* Submit Review Form */}
               <form onSubmit={handleReviewSubmit} className="space-y-3.5">
-                <h4 className="font-display text-lg uppercase text-[#F4F2EE]">Leave a Review</h4>
+                <h3 className="text-lg font-semibold text-[#F4F2EE]">Leave a review</h3>
                 <div>
-                  <label className="text-xs text-[#A09FA8] block mb-1">Your Rating</label>
-                  <div className="flex gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setUserRating(star)}
-                        className={`text-xl cursor-pointer ${
-                          star <= userRating ? 'text-[#E8A03A]' : 'text-[#333333]'
-                        }`}
-                      >
-                        ★
-                      </button>
-                    ))}
-                  </div>
+                  <label className="text-sm text-[#A09FA8] block mb-1.5">Your rating</label>
+                  <StarRating interactive rating={userRating} onChange={setUserRating} />
                 </div>
 
                 <div>
@@ -511,9 +497,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     <p className="text-base text-[#A09FA8] leading-relaxed">{rev.body}</p>
 
                     {rev.admin_reply && (
-                      <div className="mt-3 p-3 bg-[#0A0A0A] border-l-2 border-[#E8A03A] rounded-r-xl text-sm text-[#E8A03A]">
-                        <span className="font-bold block text-xs uppercase font-mono mb-1">
-                          ProtoKeyLabs Studio Artisan:
+                      <div className="mt-3 p-3 bg-[#181818] border-l-2 border-[#E8A03A] rounded-r-[6px] text-sm text-[#F4F2EE]">
+                        <span className="font-semibold block text-sm text-[#E8A03A] mb-1">
+                          Studio response
                         </span>
                         {rev.admin_reply}
                       </div>

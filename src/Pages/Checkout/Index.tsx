@@ -313,8 +313,8 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
     return (
       <CheckoutLayout>
         <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-          <h2 className="font-display text-4xl text-[#F4F2EE]">YOUR SHELF IS EMPTY</h2>
-          <p className="text-sm text-[#8A8794]">Add figures to your shelf before checking out.</p>
+          <h2 className="font-display text-4xl text-[#F4F2EE] uppercase">Your cart is empty</h2>
+          <p className="text-base text-[#A09FA8]">Add figures to your cart before checking out.</p>
           <Button variant="primary" size="lg" onClick={() => (window.location.href = '/shop')}>
             Browse Figures
           </Button>
@@ -347,19 +347,19 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
               return (
                 <div key={s.num} className="flex flex-col items-center gap-1.5 z-10">
                   <div
-                    className={`w-8 h-8 rounded-full font-mono text-xs font-bold flex items-center justify-center transition-all ${
+                    className={`w-8 h-8 rounded-[6px] font-mono text-xs font-bold flex items-center justify-center border ${
                       isPassed
-                        ? 'bg-[#4CAF7D] text-[#0E0E12]'
+                        ? 'bg-[#4CAF7D] text-[#0A0A0A] border-[#4CAF7D]'
                         : isCurrent
-                        ? 'bg-[#E8A03A] text-[#0E0E12] ring-4 ring-[#E8A03A]/20'
-                        : 'bg-[#16161C] border border-[#2A2A34] text-[#8A8794]'
+                        ? 'bg-[#E8A03A] text-[#0A0A0A] border-[#E8A03A]'
+                        : 'bg-[#121212] border-[#262626] text-[#A09FA8]'
                     }`}
                   >
-                    {isPassed ? '✓' : s.num}
+                    {s.num}
                   </div>
                   <span
-                    className={`text-[11px] font-semibold uppercase tracking-wider ${
-                      isCurrent ? 'text-[#E8A03A]' : 'text-[#8A8794]'
+                    className={`text-sm font-medium ${
+                      isCurrent ? 'text-[#E8A03A]' : isPassed ? 'text-[#4CAF7D]' : 'text-[#A09FA8]'
                     }`}
                   >
                     {s.label}
@@ -584,10 +584,10 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
             <h3 className="text-base font-semibold text-[#F4F2EE]">Order summary ({items.length})</h3>
 
             {quoteError && (
-              <div className="p-3.5 rounded-xl bg-[#C94040]/15 border border-[#C94040]/30 text-xs text-[#FF7A7A] space-y-1.5">
+              <div className="p-3.5 rounded-[6px] bg-[#181818] border border-[#E5605A] text-sm text-[#E5605A] space-y-1.5">
                 <p>{quoteError}</p>
-                <a href="/cart" className="underline font-mono text-[11px] text-[#E8A03A] inline-block">
-                  Review cart / scale selections →
+                <a href="/cart" className="underline text-sm text-[#E8A03A] inline-block">
+                  Review cart and scale selections
                 </a>
               </div>
             )}
@@ -595,18 +595,18 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
             <div className="max-h-60 overflow-y-auto space-y-3 pr-1">
               {items.map((it) => (
                 <div key={`${it.product_id}-${it.variation_id || it.scale || 'base'}`} className="flex items-center gap-3">
-                  <div className="w-12 h-14 bg-[#12121A] rounded-lg overflow-hidden shrink-0 border border-[#2A2A34] p-1 flex items-center justify-center">
+                  <div className="w-12 h-14 bg-[#181818] rounded-[6px] overflow-hidden shrink-0 border border-[#262626] p-1 flex items-center justify-center">
                     <img src={it.image} alt={it.name} className="w-full h-full object-contain" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h5 className="text-xs font-semibold text-[#F4F2EE] truncate">
+                    <h5 className="text-sm font-medium text-[#F4F2EE] truncate">
                       {it.name}
                     </h5>
-                    <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-[#8A8794]">
+                    <div className="flex items-center gap-2 mt-0.5 text-xs text-[#A09FA8]">
                       <span>Qty: {it.qty}</span>
                       {it.scale && (
                         <span className="font-mono text-[#E8A03A]">
-                          • {it.scale} Scale
+                          Scale: {it.scale}
                         </span>
                       )}
                     </div>

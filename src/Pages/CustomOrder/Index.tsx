@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/components/Button'
 import { Input, Textarea, Select } from '@/components/Input'
+import { TurnstileWidget, isTurnstileConfigured } from '@/components/TurnstileWidget'
 import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
 import { User } from '@/types'
@@ -23,6 +24,8 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
   const [budgetRange, setBudgetRange] = useState('₹4,500–₹7,500');
   const [notes, setNotes] = useState('');
   const [honey, setHoney] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [images, setImages] = useState<UploadedImageItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -60,6 +63,15 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
       return;
     }
 
+    if (isTurnstileConfigured() && !turnstileToken) {
+      addToast({
+        type: 'error',
+        title: 'Security verification required',
+        message: 'Please complete the security verification challenge before submitting.',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const formData = new FormData();
@@ -72,6 +84,7 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
       if (budgetRange) formData.append('budget_range', budgetRange);
       if (notes.trim()) formData.append('notes', notes.trim());
       if (honey) formData.append('_honey', honey);
+      if (turnstileToken) formData.append('turnstile_token', turnstileToken);
       images.forEach((item) => {
         formData.append('reference_images[]', item.file);
       });
@@ -86,6 +99,8 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
       }
     } catch (err: unknown) {
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
       addToast({
         type: 'error',
         title: 'Submission failed',
@@ -238,7 +253,7 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
                         <button
                           type="button"
                           onClick={() => removeImage(idx)}
-                          className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-[#0A0A0A] border border-[#262626] text-[10px] text-[#E5605A] cursor-pointer"
+                          className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-[#0A0A0A] border border-[#262626] text-xs text-[#E5605A] cursor-pointer"
                         >
                           Remove
                         </button>
@@ -247,6 +262,8 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
                   </div>
                 )}
               </div>
+
+              <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />
 
               <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isSubmitting}>
                 Submit commission request

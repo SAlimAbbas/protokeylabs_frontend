@@ -3,22 +3,55 @@ import { adminApi, storefrontApi } from '@/services/api'
 import { AdminPagination, PaginationMeta } from '@/components/AdminPagination'
 import { FALLBACK_IMAGE } from '@/lib/images'
 import { ProductVariation, ProductImage } from '@/types'
+import { Skeleton } from '@/components/ui/skeleton'
+
+interface AdminSeriesItem {
+  id: number
+  name: string
+}
+
+interface AdminCategoryItem {
+  id: number
+  name: string
+}
+
+interface AdminProductRow {
+  id: number
+  name: string
+  series_id?: number
+  category_id?: number
+  price: number
+  compare_price?: number | null
+  sku?: string
+  stock_qty: number
+  short_description?: string
+  description?: string
+  material?: string
+  height_cm?: number | null
+  weight_kg?: number | null
+  is_active: boolean
+  is_featured?: boolean
+  is_new_arrival?: boolean
+  primary_image?: { url?: string } | null
+  primary_image_url?: string
+  images?: ProductImage[]
+  variations?: ProductVariation[]
+  series?: AdminSeriesItem | null
+}
 
 export const AdminProducts: React.FC = () => {
-  const [products, setProducts] = useState<any[]>([])
+  const [products, setProducts] = useState<AdminProductRow[]>([])
   const [pagination, setPagination] = useState<PaginationMeta | null>(null)
   const [page, setPage] = useState(1)
-  const [seriesList, setSeriesList] = useState<any[]>([])
-  const [categories, setCategories] = useState<any[]>([])
+  const [seriesList, setSeriesList] = useState<AdminSeriesItem[]>([])
+  const [categories, setCategories] = useState<AdminCategoryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [seriesFilter, setSeriesFilter] = useState('all')
 
-  // Modal State
   const [modalOpen, setModalOpen] = useState(false)
-  const [editingProduct, setEditingProduct] = useState<any | null>(null)
+  const [editingProduct, setEditingProduct] = useState<AdminProductRow | null>(null)
 
-  // Media & Variation State
   const [mediaList, setMediaList] = useState<ProductImage[]>([])
   const [variationsList, setVariationsList] = useState<ProductVariation[]>([])
   const [customMediaUrl, setCustomMediaUrl] = useState('')
@@ -44,6 +77,7 @@ export const AdminProducts: React.FC = () => {
   })
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
+  const [errMsg, setErrMsg] = useState('')
 
   const loadData = async (targetPage = page) => {
     try {
@@ -71,13 +105,15 @@ export const AdminProducts: React.FC = () => {
 
   const openCreateModal = () => {
     setEditingProduct(null)
+    setErrMsg('')
+    const code = Math.floor(100 + Math.random() * 900)
     setFormData({
       name: '',
       series_id: seriesList[0]?.id ? String(seriesList[0].id) : '',
       category_id: categories[0]?.id ? String(categories[0].id) : '',
       price: '89.99',
       compare_price: '109.99',
-      sku: `PKL-ART-${Math.floor(100 + Math.random() * 900)}`,
+      sku: `PKL-ART-${code}`,
       stock_qty: '10',
       short_description: '',
       description: '',
@@ -96,7 +132,7 @@ export const AdminProducts: React.FC = () => {
         height_cm: 21.0,
         price: 89.99,
         compare_price: 109.99,
-        sku: `PKL-ART-${Math.floor(100 + Math.random() * 900)}-18`,
+        sku: `PKL-ART-${code}-18`,
         stock_qty: 6,
         is_default: false,
       },
@@ -106,7 +142,7 @@ export const AdminProducts: React.FC = () => {
         height_cm: 31.5,
         price: 149.99,
         compare_price: 179.99,
-        sku: `PKL-ART-${Math.floor(100 + Math.random() * 900)}-16`,
+        sku: `PKL-ART-${code}-16`,
         stock_qty: 5,
         is_default: true,
       },
@@ -116,7 +152,7 @@ export const AdminProducts: React.FC = () => {
         height_cm: 48.0,
         price: 289.99,
         compare_price: 339.99,
-        sku: `PKL-ART-${Math.floor(100 + Math.random() * 900)}-14`,
+        sku: `PKL-ART-${code}-14`,
         stock_qty: 2,
         is_default: false,
       },
@@ -124,8 +160,9 @@ export const AdminProducts: React.FC = () => {
     setModalOpen(true)
   }
 
-  const openEditModal = (p: any) => {
+  const openEditModal = (p: AdminProductRow) => {
     setEditingProduct(p)
+    setErrMsg('')
     setFormData({
       name: p.name || '',
       series_id: p.series_id ? String(p.series_id) : '',
@@ -144,10 +181,9 @@ export const AdminProducts: React.FC = () => {
       is_new_arrival: Boolean(p.is_new_arrival),
     })
 
-    // Load product media
     if (p.images && p.images.length > 0) {
       setMediaList(
-        p.images.map((img: any, idx: number) => ({
+        p.images.map((img, idx) => ({
           id: img.id,
           url: img.url,
           media_type: img.media_type || (img.url?.endsWith('.mp4') ? 'video' : 'image'),
@@ -169,10 +205,9 @@ export const AdminProducts: React.FC = () => {
       setMediaList([])
     }
 
-    // Load variations
     if (p.variations && p.variations.length > 0) {
       setVariationsList(
-        p.variations.map((v: any, idx: number) => ({
+        p.variations.map((v, idx) => ({
           id: v.id,
           scale: v.scale,
           scale_label: v.scale_label || `${v.scale} Scale`,
@@ -190,11 +225,11 @@ export const AdminProducts: React.FC = () => {
         {
           scale: '1/6',
           scale_label: '1/6 Scale (Standard)',
-          height_cm: parseFloat(p.height_cm) || 26.0,
-          price: parseFloat(p.price) || 99.99,
-          compare_price: p.compare_price ? parseFloat(p.compare_price) : null,
+          height_cm: Number(p.height_cm) || 26.0,
+          price: Number(p.price) || 99.99,
+          compare_price: p.compare_price ? Number(p.compare_price) : null,
           sku: p.sku || '',
-          stock_qty: parseInt(p.stock_qty, 10) || 5,
+          stock_qty: p.stock_qty || 5,
           is_default: true,
           sort_order: 0,
         },
@@ -204,7 +239,6 @@ export const AdminProducts: React.FC = () => {
     setModalOpen(true)
   }
 
-  // File Upload Handler (via server-authenticated Cloudinary SDK endpoint)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files || files.length === 0) return
@@ -231,8 +265,9 @@ export const AdminProducts: React.FC = () => {
           ])
         }
       }
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Media upload failed.')
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      setErrMsg(apiMsg || 'Media upload failed.')
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -241,7 +276,8 @@ export const AdminProducts: React.FC = () => {
 
   const addManualMedia = () => {
     if (!customMediaUrl.trim()) return
-    const isVid = customMediaUrl.endsWith('.mp4') || customMediaUrl.endsWith('.webm') || customMediaUrl.includes('/video/')
+    const isVid =
+      customMediaUrl.endsWith('.mp4') || customMediaUrl.endsWith('.webm') || customMediaUrl.includes('/video/')
     setMediaList((prev) => [
       ...prev,
       {
@@ -274,7 +310,6 @@ export const AdminProducts: React.FC = () => {
     )
   }
 
-  // Variation Handlers
   const addVariationPreset = (scaleName: string, approxHeight: number, priceMultiplier: number) => {
     const baseP = parseFloat(formData.price) || 89.99
     const baseC = formData.compare_price ? parseFloat(formData.compare_price) : null
@@ -295,7 +330,7 @@ export const AdminProducts: React.FC = () => {
     ])
   }
 
-  const updateVariation = (index: number, field: keyof ProductVariation, value: any) => {
+  const updateVariation = (index: number, field: keyof ProductVariation, value: unknown) => {
     setVariationsList((prev) =>
       prev.map((item, idx) => {
         if (idx === index) {
@@ -322,13 +357,15 @@ export const AdminProducts: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
+    setErrMsg('')
     try {
       const defaultVar = variationsList.find((v) => v.is_default) || variationsList[0]
 
       const payload = {
         ...formData,
         price: defaultVar ? defaultVar.price : parseFloat(formData.price),
-        compare_price: defaultVar?.compare_price ?? (formData.compare_price ? parseFloat(formData.compare_price) : null),
+        compare_price:
+          defaultVar?.compare_price ?? (formData.compare_price ? parseFloat(formData.compare_price) : null),
         stock_qty: variationsList.reduce((sum, v) => sum + (v.stock_qty || 0), 0) || parseInt(formData.stock_qty, 10),
         height_cm: defaultVar?.height_cm ?? (formData.height_cm ? parseFloat(formData.height_cm) : null),
         weight_kg: formData.weight_kg ? parseFloat(formData.weight_kg) : null,
@@ -340,31 +377,32 @@ export const AdminProducts: React.FC = () => {
 
       if (editingProduct) {
         await adminApi.updateProduct(editingProduct.id, payload)
-        setMsg('Figure, media gallery, and scale variations updated!')
+        setMsg('Figure updated.')
       } else {
         await adminApi.createProduct(payload)
-        setMsg('New figure sculpt and dynamic variations published!')
+        setMsg('Figure created.')
       }
 
       setModalOpen(false)
-      loadData()
+      loadData(page)
       setTimeout(() => setMsg(''), 4000)
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Error saving product.')
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      setErrMsg(apiMsg || 'Error saving figure.')
     } finally {
       setSaving(false)
     }
   }
 
   const handleDelete = async (id: number, name: string) => {
-    if (confirm(`Are you sure you want to archive "${name}"?`)) {
+    if (confirm(`Archive "${name}"?`)) {
       try {
         await adminApi.deleteProduct(id)
         setMsg('Figure archived.')
-        loadData()
+        loadData(page)
         setTimeout(() => setMsg(''), 4000)
-      } catch (e) {
-        alert('Failed to delete figure.')
+      } catch {
+        setErrMsg('Failed to archive figure.')
       }
     }
   }
@@ -379,48 +417,48 @@ export const AdminProducts: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-bold tracking-wide text-white uppercase">Collectible Figures</h1>
-          <p className="text-xs font-mono text-[#8A8A9A] mt-1">SCALE VARIATIONS, MULTI-MEDIA CLOUDINARY UPLOADS & CATALOG</p>
+          <h1 className="font-display text-3xl text-[#F4F2EE] uppercase tracking-wide">Catalog</h1>
+          <p className="text-sm text-[#A09FA8] mt-1">Figures, media assets, and scale variations</p>
         </div>
 
         <button
+          type="button"
           onClick={openCreateModal}
-          className="px-4 py-2.5 rounded-xl bg-[#E8A03A] text-[#0E0E12] font-semibold text-xs transition-all shadow-md shadow-[#E8A03A]/20 flex items-center gap-2 cursor-pointer w-fit"
+          className="px-4 py-2 rounded-[6px] bg-[#E8A03A] hover:bg-[#C4821E] text-[#0A0A0A] font-semibold text-sm cursor-pointer w-fit"
         >
-          
-          <span>Add New Figure</span>
+          Add figure
         </button>
       </div>
 
       {msg && (
-        <div className="p-3.5 rounded-xl bg-[#4ECDC4]/15 border border-[#4ECDC4]/30 text-[#4ECDC4] text-xs font-mono flex items-center gap-2">
-          
-          <span>{msg}</span>
+        <div className="p-3.5 rounded-[6px] bg-[#181818] border border-[#4CAF7D] text-[#4CAF7D] text-sm">
+          {msg}
         </div>
       )}
 
-      {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          
-          <input
-            type="text"
-            placeholder="Search figures by sculpt name or SKU..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[#16161C] border border-[#2A2A34] rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-[#8A8A9A] focus:border-[#E8A03A] outline-none"
-          />
+      {errMsg && (
+        <div className="p-3.5 rounded-[6px] bg-[#181818] border border-[#E5605A] text-[#E5605A] text-sm">
+          {errMsg}
         </div>
+      )}
+
+      <div className="flex flex-col sm:flex-row gap-3">
+        <input
+          type="text"
+          placeholder="Search figures by name or SKU..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="flex-1 bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm text-[#F4F2EE] placeholder-[#A09FA8] focus:border-[#E8A03A] outline-none"
+        />
 
         <select
           value={seriesFilter}
           onChange={(e) => setSeriesFilter(e.target.value)}
-          className="bg-[#16161C] border border-[#2A2A34] rounded-xl px-3 py-2 text-xs text-white focus:border-[#E8A03A] outline-none"
+          className="bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
         >
-          <option value="all">All Anime Franchises</option>
+          <option value="all">All series</option>
           {seriesList.map((s) => (
             <option key={s.id} value={String(s.id)}>
               {s.name}
@@ -429,116 +467,93 @@ export const AdminProducts: React.FC = () => {
         </select>
       </div>
 
-      {/* Products Table */}
-      <div className="bg-[#16161C] border border-[#2A2A34] rounded-2xl overflow-hidden">
+      <div className="bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-[#8A8A9A]">
-            <thead className="bg-[#12121A] text-[10px] uppercase font-mono tracking-wider text-[#8A8A9A] border-b border-[#2A2A34]">
+          <table className="w-full text-left text-sm text-[#A09FA8]">
+            <thead className="bg-[#181818] text-sm text-[#A09FA8] border-b border-[#262626]">
               <tr>
-                <th className="py-3 px-4">Figure & Media</th>
-                <th className="py-3 px-4">Franchise</th>
-                <th className="py-3 px-4">Scale Variations & Price</th>
-                <th className="py-3 px-4">Total Stock</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4 font-medium">Figure</th>
+                <th className="py-3 px-4 font-medium">Series</th>
+                <th className="py-3 px-4 font-medium">Price range</th>
+                <th className="py-3 px-4 font-medium">Stock</th>
+                <th className="py-3 px-4 font-medium">Status</th>
+                <th className="py-3 px-4 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#2A2A34]/50">
+            <tbody className="divide-y divide-[#262626]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-xs font-mono text-[#8A8A9A]">
-                    Fetching figure sculpts from database...
+                  <td colSpan={6} className="p-6">
+                    <Skeleton className="h-24 w-full" />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-xs font-mono text-[#8A8A9A]">
-                    No collectible figures found matching your filter.
+                  <td colSpan={6} className="py-10 text-center text-sm text-[#A09FA8]">
+                    No figures found matching your filter.
                   </td>
                 </tr>
               ) : (
                 filtered.map((p) => {
-                  const pImg =
-                    p.primary_image?.url ||
-                    p.images?.[0]?.url ||
-                    FALLBACK_IMAGE
+                  const pImg = p.primary_image?.url || p.images?.[0]?.url || FALLBACK_IMAGE
                   const varCount = p.variations?.length || 0
-                  const hasVideo = p.images?.some((img: any) => img.media_type === 'video' || img.url?.endsWith('.mp4'))
 
                   const minPrice = p.variations?.length
-                    ? Math.min(...p.variations.map((v: any) => Number(v.price)))
+                    ? Math.min(...p.variations.map((v) => Number(v.price)))
                     : Number(p.price)
                   const maxPrice = p.variations?.length
-                    ? Math.max(...p.variations.map((v: any) => Number(v.price)))
+                    ? Math.max(...p.variations.map((v) => Number(v.price)))
                     : Number(p.price)
 
                   return (
-                    <tr key={p.id} className="hover:bg-[#1C1C24] transition-colors">
+                    <tr key={p.id} className="hover:bg-[#181818]">
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="relative w-12 h-14 rounded-lg bg-[#0E0E12] border border-[#2A2A34] overflow-hidden shrink-0 flex items-center justify-center">
+                          <div className="w-12 h-14 rounded-[6px] bg-[#0A0A0A] border border-[#262626] overflow-hidden shrink-0 flex items-center justify-center">
                             <img src={pImg} alt={p.name} className="w-full h-full object-contain" />
-                            {hasVideo && (
-                              <div className="absolute bottom-0.5 right-0.5 bg-[#E8A03A] text-[#0E0E12] rounded p-0.5">
-                                
-                              </div>
-                            )}
                           </div>
                           <div>
-                            <div className="font-semibold text-white text-sm">{p.name}</div>
-                            <div className="font-mono text-[10px] text-[#8A8A9A] mt-0.5">
-                              SKU: {p.sku || 'N/A'} • {p.images?.length || 1} Media File(s)
+                            <div className="font-medium text-[#F4F2EE]">{p.name}</div>
+                            <div className="font-mono text-xs text-[#A09FA8] mt-0.5">
+                              SKU: {p.sku || 'N/A'} ({p.images?.length || 1} media)
                             </div>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        {p.series ? (
-                          <span
-                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono border"
-                            style={{
-                              borderColor: `${p.series.accent_color || '#E8A03A'}40`,
-                              backgroundColor: `${p.series.accent_color || '#E8A03A'}15`,
-                              color: p.series.accent_color || '#E8A03A',
-                            }}
-                          >
-                            {p.series.name}
-                          </span>
-                        ) : (
-                          <span className="text-[#8A8A9A]">—</span>
-                        )}
-                      </td>
+                      <td className="py-3.5 px-4 text-[#F4F2EE]">{p.series?.name || '-'}</td>
 
                       <td className="py-3.5 px-4 font-mono">
-                        <div className="text-white font-semibold">
-                          {minPrice === maxPrice ? `$${minPrice.toFixed(2)}` : `$${minPrice.toFixed(2)} – $${maxPrice.toFixed(2)}`}
+                        <div className="text-[#F4F2EE] font-semibold">
+                          {minPrice === maxPrice
+                            ? `$${minPrice.toFixed(2)}`
+                            : `$${minPrice.toFixed(2)} - $${maxPrice.toFixed(2)}`}
                         </div>
-                        <div className="text-[10px] text-[#8A8A9A] mt-0.5">
-                          {varCount > 0 ? (
-                            <span className="text-[#E8A03A]">{varCount} Scale Option(s)</span>
-                          ) : (
-                            <span>1 Scale Standard</span>
-                          )}
+                        <div className="text-xs text-[#E8A03A] mt-0.5">
+                          {varCount > 0 ? `${varCount} scale options` : 'Standard scale'}
                         </div>
                       </td>
 
                       <td className="py-3.5 px-4 font-mono">
                         <span
-                          className={`font-semibold ${
-                            p.stock_qty <= 3 ? 'text-[#FF7A7A]' : p.stock_qty <= 8 ? 'text-[#E8A03A]' : 'text-[#4CAF7D]'
-                          }`}
+                          className={
+                            p.stock_qty <= 3
+                              ? 'text-[#E5605A]'
+                              : p.stock_qty <= 8
+                              ? 'text-[#E8A03A]'
+                              : 'text-[#4CAF7D]'
+                          }
                         >
-                          {p.stock_qty} pcs
+                          {p.stock_qty}
                         </span>
                       </td>
 
                       <td className="py-3.5 px-4">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-mono border ${
+                          className={`px-2 py-0.5 rounded-[6px] text-xs font-mono border bg-[#181818] ${
                             p.is_active
-                              ? 'bg-[#4CAF7D]/10 border-[#4CAF7D]/30 text-[#4CAF7D]'
-                              : 'bg-[#FF7A7A]/10 border-[#FF7A7A]/30 text-[#FF7A7A]'
+                              ? 'border-[#4CAF7D] text-[#4CAF7D]'
+                              : 'border-[#E5605A] text-[#E5605A]'
                           }`}
                         >
                           {p.is_active ? 'Active' : 'Draft'}
@@ -548,16 +563,16 @@ export const AdminProducts: React.FC = () => {
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
+                            type="button"
                             onClick={() => openEditModal(p)}
-                            className="p-1.5 rounded-lg bg-[#2A2A34] text-[#8A8A9A] hover:text-[#E8A03A] hover:bg-[#3A3A48] transition-colors cursor-pointer"
-                            title="Edit figure & variations"
+                            className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] text-xs text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
                           >
                             Edit
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDelete(p.id, p.name)}
-                            className="p-1.5 rounded-lg bg-[#2A2A34] text-[#8A8A9A] hover:text-[#FF7A7A] hover:bg-[#3A3A48] transition-colors cursor-pointer"
-                            title="Archive figure"
+                            className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] text-xs text-[#E5605A] hover:border-[#E5605A] cursor-pointer"
                           >
                             Delete
                           </button>
@@ -574,438 +589,411 @@ export const AdminProducts: React.FC = () => {
 
       <AdminPagination pagination={pagination} onPageChange={(p) => loadData(p)} itemLabel="figures" />
 
-      {/* Product & Variations Create/Edit Modal */}
-      
-        {modalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
-            <div
-              className="bg-[#16161C] border border-[#2A2A34] rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 space-y-6 shadow-2xl"
-            >
-              <div className="flex items-center justify-between border-b border-[#2A2A34] pb-4">
-                <div>
-                  <h3 className="font-serif text-xl font-bold text-white uppercase">
-                    {editingProduct ? 'Edit Figure Sculpt & Variations' : 'Create New Collectible Figure'}
-                  </h3>
-                  <p className="text-xs font-mono text-[#8A8A9A] mt-0.5">
-                    Configure high-res media, 3D scale ratios, and dynamic tier pricing
-                  </p>
-                </div>
-                <button
-                  onClick={() => setModalOpen(false)}
-                  className="p-2 rounded-xl bg-[#0E0E12] border border-[#2A2A34] text-[#8A8A9A] hover:text-white cursor-pointer"
-                >
-                  Close
-                </button>
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#121212] border border-[#262626] rounded-[10px] w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 space-y-6">
+            <div className="flex items-center justify-between border-b border-[#262626] pb-4">
+              <div>
+                <h2 className="font-display text-2xl text-[#F4F2EE] uppercase">
+                  {editingProduct ? 'Edit figure' : 'New figure'}
+                </h2>
+                <p className="text-sm text-[#A09FA8] mt-0.5">
+                  Configure details, media assets, and scale pricing
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="px-3 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
 
-              <form onSubmit={handleSave} className="space-y-6">
-                {/* 1. Basic Details */}
-                <div className="space-y-4">
-                  <h4 className="font-mono text-xs uppercase tracking-wider text-[#E8A03A] flex items-center gap-2">
-                     Figure Overview
-                  </h4>
+            <form onSubmit={handleSave} className="space-y-6">
+              <div className="space-y-4">
+                <h3 className="text-base font-semibold text-[#F4F2EE]">Figure details</h3>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-[11px] font-mono text-[#8A8A9A] block mb-1">Figure Title *</label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        placeholder="e.g. Tanjiro Kamado — Hinokami Kagura"
-                        className="w-full bg-[#0E0E12] border border-[#2A2A34] rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-[#E8A03A] outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-mono text-[#8A8A9A] block mb-1">Base SKU</label>
-                      <input
-                        type="text"
-                        value={formData.sku}
-                        onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                        placeholder="PKL-DS-001"
-                        className="w-full bg-[#0E0E12] border border-[#2A2A34] rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-[#E8A03A] outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-mono text-[#8A8A9A] block mb-1">Anime / Game Franchise</label>
-                      <select
-                        value={formData.series_id}
-                        onChange={(e) => setFormData({ ...formData, series_id: e.target.value })}
-                        className="w-full bg-[#0E0E12] border border-[#2A2A34] rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-[#E8A03A] outline-none"
-                      >
-                        <option value="">No franchise selected</option>
-                        {seriesList.map((s) => (
-                          <option key={s.id} value={String(s.id)}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-mono text-[#8A8A9A] block mb-1">Taxonomy Category</label>
-                      <select
-                        value={formData.category_id}
-                        onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
-                        className="w-full bg-[#0E0E12] border border-[#2A2A34] rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-[#E8A03A] outline-none"
-                      >
-                        <option value="">No category selected</option>
-                        {categories.map((c) => (
-                          <option key={c.id} value={String(c.id)}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-[11px] font-mono text-[#8A8A9A] block mb-1">Short Showcase Description *</label>
+                    <label className="text-sm text-[#A09FA8] block mb-1">Figure title</label>
                     <input
                       type="text"
                       required
-                      value={formData.short_description}
-                      onChange={(e) => setFormData({ ...formData, short_description: e.target.value })}
-                      placeholder="Hand-painted 25cm resin statue with flame dragon resin effect."
-                      className="w-full bg-[#0E0E12] border border-[#2A2A34] rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-[#E8A03A] outline-none"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      placeholder="Tanjiro Kamado - Hinokami Kagura"
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-mono text-[#8A8A9A] block mb-1">Full Sculpt & Paintwork Lore</label>
-                    <textarea
-                      rows={3}
-                      value={formData.description}
-                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                      placeholder="Detailed lore, base dimensions, and resin curing technique..."
-                      className="w-full bg-[#0E0E12] border border-[#2A2A34] rounded-xl p-3 text-xs text-white focus:border-[#E8A03A] outline-none"
+                    <label className="text-sm text-[#A09FA8] block mb-1">Base SKU</label>
+                    <input
+                      type="text"
+                      value={formData.sku}
+                      onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
+                      placeholder="PKL-DS-001"
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm font-mono text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
                     />
+                  </div>
+
+                  <div>
+                    <label className="text-sm text-[#A09FA8] block mb-1">Series</label>
+                    <select
+                      value={formData.series_id}
+                      onChange={(e) => setFormData({ ...formData, series_id: e.target.value })}
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    >
+                      <option value="">None</option>
+                      {seriesList.map((s) => (
+                        <option key={s.id} value={String(s.id)}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-sm text-[#A09FA8] block mb-1">Category</label>
+                    <select
+                      value={formData.category_id}
+                      onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    >
+                      <option value="">None</option>
+                      {categories.map((c) => (
+                        <option key={c.id} value={String(c.id)}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
-                {/* 2. Cloudinary Media Uploader (Images & Videos) */}
-                <div className="border-t border-[#2A2A34] pt-5 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-mono text-xs uppercase tracking-wider text-[#E8A03A] flex items-center gap-2">
-                         Cloudinary Media Assets (Images & Videos)
-                      </h4>
-                      <p className="text-[11px] text-[#8A8A9A] mt-0.5">
-                        Upload high-resolution photography, 360 turnaround reels, and teaser clips (.jpg, .png, .webp, .mp4, .mov)
-                      </p>
-                    </div>
+                <div>
+                  <label className="text-sm text-[#A09FA8] block mb-1">Short description</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.short_description}
+                    onChange={(e) => setFormData({ ...formData, short_description: e.target.value })}
+                    placeholder="Hand-painted 25cm resin statue."
+                    className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                  />
+                </div>
 
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleFileUpload}
-                      multiple
-                      accept="image/*,video/*"
-                      className="hidden"
-                    />
+                <div>
+                  <label className="text-sm text-[#A09FA8] block mb-1">Full description</label>
+                  <textarea
+                    rows={3}
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Detailed sculpt, base dimensions, and finish notes..."
+                    className="w-full bg-[#181818] border border-[#262626] rounded-[6px] p-3 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                  />
+                </div>
+              </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={uploading}
-                        onClick={() => fileInputRef.current?.click()}
-                        className="px-3.5 py-2 rounded-xl bg-[#E8A03A]/15 border border-[#E8A03A]/40 text-[#E8A03A] font-mono text-xs flex items-center gap-2 hover:bg-[#E8A03A]/25 transition-colors cursor-pointer"
-                      >
-                        
-                        <span>{uploading ? 'Uploading via SDK...' : 'Upload Files'}</span>
-                      </button>
-                    </div>
+              <div className="border-t border-[#262626] pt-5 space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-base font-semibold text-[#F4F2EE]">Media assets</h3>
+                    <p className="text-xs text-[#A09FA8] mt-0.5">
+                      Upload photos or videos (.jpg, .png, .webp, .mp4)
+                    </p>
                   </div>
 
-                  {/* Media Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
-                    {mediaList.map((media, idx) => (
-                      <div
-                        key={idx}
-                        className={`relative aspect-[3/4] rounded-xl bg-[#0E0E12] border-2 overflow-hidden flex flex-col items-center justify-center p-1 group ${
-                          media.is_primary ? 'border-[#E8A03A]' : 'border-[#2A2A34]'
-                        }`}
-                      >
-                        {media.media_type === 'video' || media.url.endsWith('.mp4') ? (
-                          <div className="w-full h-full flex flex-col items-center justify-center bg-[#12121A] text-[#E8A03A]">
-                            
-                            <span className="text-[8px] font-mono">VIDEO REEL</span>
-                          </div>
-                        ) : (
-                          <img src={media.url} alt="Uploaded" className="w-full h-full object-contain" />
-                        )}
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileUpload}
+                    multiple
+                    accept="image/*,video/*"
+                    className="hidden"
+                  />
 
-                        {/* Badges */}
-                        <div className="absolute top-1 left-1 flex gap-1">
-                          {media.is_primary && (
-                            <span className="bg-[#E8A03A] text-[#0E0E12] text-[8px] font-mono font-bold px-1.5 py-0.5 rounded">
-                              COVER
-                            </span>
-                          )}
-                          <span className="bg-[#16161C]/90 text-[#8A8A9A] text-[8px] font-mono px-1 rounded uppercase">
-                            {media.media_type || 'IMG'}
-                          </span>
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3.5 py-2 rounded-[6px] bg-[#181818] border border-[#E8A03A] text-[#E8A03A] text-sm cursor-pointer"
+                  >
+                    {uploading ? 'Uploading...' : 'Upload files'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                  {mediaList.map((media, idx) => (
+                    <div
+                      key={idx}
+                      className={`relative aspect-[3/4] rounded-[6px] bg-[#0A0A0A] border overflow-hidden flex flex-col items-center justify-center p-1 group ${
+                        media.is_primary ? 'border-[#E8A03A]' : 'border-[#262626]'
+                      }`}
+                    >
+                      {media.media_type === 'video' || media.url.endsWith('.mp4') ? (
+                        <div className="w-full h-full flex items-center justify-center bg-[#181818] text-[#E8A03A] text-xs font-mono">
+                          Video
                         </div>
+                      ) : (
+                        <img src={media.url} alt="Uploaded" className="w-full h-full object-contain" />
+                      )}
 
-                        {/* Controls */}
-                        <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 p-1">
-                          {!media.is_primary && (
-                            <button
-                              type="button"
-                              onClick={() => setPrimaryMedia(idx)}
-                              className="text-[9px] font-mono text-[#E8A03A] bg-[#0E0E12] px-2 py-0.5 rounded border border-[#E8A03A]/40 hover:bg-[#E8A03A] hover:text-[#0E0E12] transition-colors cursor-pointer"
-                            >
-                              Make Cover
-                            </button>
-                          )}
+                      <div className="absolute top-1 left-1 flex gap-1">
+                        {media.is_primary && (
+                          <span className="bg-[#E8A03A] text-[#0A0A0A] text-xs font-mono font-bold px-1.5 py-0.5 rounded-[6px]">
+                            Cover
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 p-1">
+                        {!media.is_primary && (
                           <button
                             type="button"
-                            onClick={() => removeMedia(idx)}
-                            className="p-1 rounded bg-[#FF7A7A]/20 text-[#FF7A7A] hover:bg-[#FF7A7A] hover:text-white transition-colors cursor-pointer"
+                            onClick={() => setPrimaryMedia(idx)}
+                            className="text-xs font-mono text-[#E8A03A] bg-[#121212] px-2 py-0.5 rounded-[6px] border border-[#262626] cursor-pointer"
                           >
-                            Delete
+                            Set cover
                           </button>
-                        </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeMedia(idx)}
+                          className="text-xs px-2 py-0.5 rounded-[6px] bg-[#181818] border border-[#E5605A] text-[#E5605A] cursor-pointer"
+                        >
+                          Remove
+                        </button>
                       </div>
-                    ))}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    placeholder="Paste direct Cloudinary image or video URL..."
+                    value={customMediaUrl}
+                    onChange={(e) => setCustomMediaUrl(e.target.value)}
+                    className="flex-1 bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm text-[#F4F2EE] placeholder-[#A09FA8] focus:border-[#E8A03A] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={addManualMedia}
+                    className="px-3.5 py-2 rounded-[6px] bg-[#181818] border border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A] text-sm cursor-pointer"
+                  >
+                    Add URL
+                  </button>
+                </div>
+              </div>
+
+              <div className="border-t border-[#262626] pt-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-base font-semibold text-[#F4F2EE]">Scale variations</h3>
+                    <p className="text-xs text-[#A09FA8] mt-0.5">
+                      Define scale options with height, price, and stock
+                    </p>
                   </div>
 
-                  {/* Manual URL Input Fallback */}
-                  <div className="flex gap-2">
-                    <input
-                      type="url"
-                      placeholder="Or paste direct Cloudinary / S3 Image or Video URL..."
-                      value={customMediaUrl}
-                      onChange={(e) => setCustomMediaUrl(e.target.value)}
-                      className="flex-1 bg-[#0E0E12] border border-[#2A2A34] rounded-xl px-3.5 py-2 text-xs text-white placeholder-[#8A8A9A] focus:border-[#E8A03A] outline-none"
-                    />
+                  <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
-                      onClick={addManualMedia}
-                      className="px-3.5 py-2 rounded-xl bg-[#2A2A34] text-white hover:bg-[#3A3A48] text-xs font-mono transition-colors cursor-pointer"
+                      onClick={() => addVariationPreset('1/8', 21.0, 1.0)}
+                      className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
                     >
-                      + Add URL
+                      + 1/8 (21cm)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addVariationPreset('1/6', 31.5, 1.6)}
+                      className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
+                    >
+                      + 1/6 (31.5cm)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addVariationPreset('1/4', 48.0, 3.2)}
+                      className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
+                    >
+                      + 1/4 (48cm)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addVariationPreset('Custom', 25.0, 1.0)}
+                      className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#E8A03A] text-[#E8A03A] text-xs font-mono cursor-pointer"
+                    >
+                      + Custom
                     </button>
                   </div>
                 </div>
 
-                {/* 3. Dynamic Scale & Height Variations with Pricing */}
-                <div className="border-t border-[#2A2A34] pt-5 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <h4 className="font-mono text-xs uppercase tracking-wider text-[#E8A03A] flex items-center gap-2">
-                         Dynamic Scale & Height Variations with Custom Pricing
-                      </h4>
-                      <p className="text-[11px] text-[#8A8A9A] mt-0.5">
-                        Define multiple scale options (e.g. 1/8, 1/6, 1/4) with their own height, price, and stock
-                      </p>
-                    </div>
-
-                    {/* Quick Scale Presets */}
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => addVariationPreset('1/8', 21.0, 1.0)}
-                        className="px-2.5 py-1 rounded-lg bg-[#2A2A34] hover:bg-[#3A3A48] text-[#F4F2EE] text-[10px] font-mono transition-colors cursor-pointer"
-                      >
-                        + 1/8 (21cm)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => addVariationPreset('1/6', 31.5, 1.6)}
-                        className="px-2.5 py-1 rounded-lg bg-[#2A2A34] hover:bg-[#3A3A48] text-[#F4F2EE] text-[10px] font-mono transition-colors cursor-pointer"
-                      >
-                        + 1/6 (31.5cm)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => addVariationPreset('1/4', 48.0, 3.2)}
-                        className="px-2.5 py-1 rounded-lg bg-[#2A2A34] hover:bg-[#3A3A48] text-[#F4F2EE] text-[10px] font-mono transition-colors cursor-pointer"
-                      >
-                        + 1/4 (48cm)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => addVariationPreset('Custom', 25.0, 1.0)}
-                        className="px-2.5 py-1 rounded-lg bg-[#E8A03A]/20 text-[#E8A03A] hover:bg-[#E8A03A]/30 text-[10px] font-mono transition-colors cursor-pointer"
-                      >
-                        + Custom Scale
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Variations Table */}
-                  <div className="border border-[#2A2A34] rounded-xl overflow-hidden bg-[#0E0E12]">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-[#12121A] text-[10px] uppercase font-mono text-[#8A8A9A] border-b border-[#2A2A34]">
-                        <tr>
-                          <th className="py-2.5 px-3">Default</th>
-                          <th className="py-2.5 px-3">Scale (e.g. 1/6)</th>
-                          <th className="py-2.5 px-3">Height (CM)</th>
-                          <th className="py-2.5 px-3">Price ($)</th>
-                          <th className="py-2.5 px-3">Compare ($)</th>
-                          <th className="py-2.5 px-3">Stock</th>
-                          <th className="py-2.5 px-3">SKU</th>
-                          <th className="py-2.5 px-3 text-right"></th>
+                <div className="border border-[#262626] rounded-[6px] overflow-x-auto bg-[#0A0A0A]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#181818] text-[#A09FA8] border-b border-[#262626]">
+                      <tr>
+                        <th className="py-2.5 px-3">Default</th>
+                        <th className="py-2.5 px-3">Scale</th>
+                        <th className="py-2.5 px-3">Height (cm)</th>
+                        <th className="py-2.5 px-3">Price ($)</th>
+                        <th className="py-2.5 px-3">Compare ($)</th>
+                        <th className="py-2.5 px-3">Stock</th>
+                        <th className="py-2.5 px-3">SKU</th>
+                        <th className="py-2.5 px-3 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#262626]">
+                      {variationsList.map((v, idx) => (
+                        <tr key={idx}>
+                          <td className="py-2 px-3">
+                            <input
+                              type="radio"
+                              name="defaultVariation"
+                              checked={Boolean(v.is_default)}
+                              onChange={() => updateVariation(idx, 'is_default', true)}
+                              className="accent-[#E8A03A] cursor-pointer"
+                            />
+                          </td>
+                          <td className="py-2 px-3">
+                            <input
+                              type="text"
+                              value={v.scale}
+                              onChange={(e) => updateVariation(idx, 'scale', e.target.value)}
+                              className="w-20 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
+                            />
+                          </td>
+                          <td className="py-2 px-3">
+                            <input
+                              type="number"
+                              step="0.5"
+                              value={v.height_cm || ''}
+                              onChange={(e) => updateVariation(idx, 'height_cm', parseFloat(e.target.value))}
+                              className="w-20 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
+                            />
+                          </td>
+                          <td className="py-2 px-3">
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={v.price || ''}
+                              onChange={(e) => updateVariation(idx, 'price', parseFloat(e.target.value))}
+                              className="w-24 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#E8A03A] font-mono font-bold"
+                            />
+                          </td>
+                          <td className="py-2 px-3">
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={v.compare_price || ''}
+                              onChange={(e) =>
+                                updateVariation(
+                                  idx,
+                                  'compare_price',
+                                  e.target.value ? parseFloat(e.target.value) : null
+                                )
+                              }
+                              className="w-24 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#A09FA8] font-mono"
+                            />
+                          </td>
+                          <td className="py-2 px-3">
+                            <input
+                              type="number"
+                              value={v.stock_qty || 0}
+                              onChange={(e) => updateVariation(idx, 'stock_qty', parseInt(e.target.value, 10))}
+                              className="w-16 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
+                            />
+                          </td>
+                          <td className="py-2 px-3">
+                            <input
+                              type="text"
+                              value={v.sku || ''}
+                              onChange={(e) => updateVariation(idx, 'sku', e.target.value)}
+                              className="w-28 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
+                            />
+                          </td>
+                          <td className="py-2 px-3 text-right">
+                            {variationsList.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => removeVariation(idx)}
+                                className="text-[#E5605A] hover:underline cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#2A2A34]">
-                        {variationsList.map((v, idx) => (
-                          <tr key={idx} className="hover:bg-[#16161C]">
-                            <td className="py-2 px-3">
-                              <input
-                                type="radio"
-                                name="defaultVariation"
-                                checked={Boolean(v.is_default)}
-                                onChange={() => updateVariation(idx, 'is_default', true)}
-                                className="accent-[#E8A03A] cursor-pointer"
-                              />
-                            </td>
-                            <td className="py-2 px-3">
-                              <input
-                                type="text"
-                                value={v.scale}
-                                onChange={(e) => updateVariation(idx, 'scale', e.target.value)}
-                                placeholder="1/6"
-                                className="w-20 bg-[#16161C] border border-[#2A2A34] rounded-lg px-2 py-1 text-xs text-white font-mono"
-                              />
-                            </td>
-                            <td className="py-2 px-3">
-                              <input
-                                type="number"
-                                step="0.5"
-                                value={v.height_cm || ''}
-                                onChange={(e) => updateVariation(idx, 'height_cm', parseFloat(e.target.value))}
-                                placeholder="31.5"
-                                className="w-20 bg-[#16161C] border border-[#2A2A34] rounded-lg px-2 py-1 text-xs text-white font-mono"
-                              />
-                            </td>
-                            <td className="py-2 px-3">
-                              <input
-                                type="number"
-                                step="0.01"
-                                value={v.price || ''}
-                                onChange={(e) => updateVariation(idx, 'price', parseFloat(e.target.value))}
-                                placeholder="149.99"
-                                className="w-24 bg-[#16161C] border border-[#2A2A34] rounded-lg px-2 py-1 text-xs text-[#E8A03A] font-mono font-bold"
-                              />
-                            </td>
-                            <td className="py-2 px-3">
-                              <input
-                                type="number"
-                                step="0.01"
-                                value={v.compare_price || ''}
-                                onChange={(e) => updateVariation(idx, 'compare_price', e.target.value ? parseFloat(e.target.value) : null)}
-                                placeholder="179.99"
-                                className="w-24 bg-[#16161C] border border-[#2A2A34] rounded-lg px-2 py-1 text-xs text-[#8A8A9A] font-mono"
-                              />
-                            </td>
-                            <td className="py-2 px-3">
-                              <input
-                                type="number"
-                                value={v.stock_qty || 0}
-                                onChange={(e) => updateVariation(idx, 'stock_qty', parseInt(e.target.value, 10))}
-                                className="w-16 bg-[#16161C] border border-[#2A2A34] rounded-lg px-2 py-1 text-xs text-white font-mono"
-                              />
-                            </td>
-                            <td className="py-2 px-3">
-                              <input
-                                type="text"
-                                value={v.sku || ''}
-                                onChange={(e) => updateVariation(idx, 'sku', e.target.value)}
-                                placeholder="PKL-DS-001-16"
-                                className="w-28 bg-[#16161C] border border-[#2A2A34] rounded-lg px-2 py-1 text-xs text-white font-mono"
-                              />
-                            </td>
-                            <td className="py-2 px-3 text-right">
-                              {variationsList.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => removeVariation(idx)}
-                                  className="p-1 text-[#FF7A7A] hover:bg-[#FF7A7A]/20 rounded cursor-pointer"
-                                >
-                                  Delete
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="border-t border-[#262626] pt-5 space-y-4">
+                <h3 className="text-base font-semibold text-[#F4F2EE]">Material and flags</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-sm text-[#A09FA8] block mb-1">Material</label>
+                    <input
+                      type="text"
+                      value={formData.material}
+                      onChange={(e) => setFormData({ ...formData, material: e.target.value })}
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-[#A09FA8] block mb-1">Net weight (kg)</label>
+                    <input
+                      type="number"
+                      step="0.05"
+                      value={formData.weight_kg}
+                      onChange={(e) => setFormData({ ...formData, weight_kg: e.target.value })}
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm font-mono text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    />
+                  </div>
+                  <div className="flex items-center gap-4 pt-6 text-sm text-[#F4F2EE]">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.is_active}
+                        onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
+                        className="accent-[#E8A03A]"
+                      />
+                      Active
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.is_featured}
+                        onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
+                        className="accent-[#E8A03A]"
+                      />
+                      Featured
+                    </label>
                   </div>
                 </div>
+              </div>
 
-                {/* 4. Physical Specs & Studio Flags */}
-                <div className="border-t border-[#2A2A34] pt-5 space-y-4">
-                  <h4 className="font-mono text-xs uppercase tracking-wider text-[#E8A03A]">Studio Material & Flags</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <label className="text-[11px] font-mono text-[#8A8A9A] block mb-1">Casting Material</label>
-                      <input
-                        type="text"
-                        value={formData.material}
-                        onChange={(e) => setFormData({ ...formData, material: e.target.value })}
-                        className="w-full bg-[#0E0E12] border border-[#2A2A34] rounded-xl px-3.5 py-2 text-xs text-white focus:border-[#E8A03A] outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-mono text-[#8A8A9A] block mb-1">Net Weight (KG)</label>
-                      <input
-                        type="number"
-                        step="0.05"
-                        value={formData.weight_kg}
-                        onChange={(e) => setFormData({ ...formData, weight_kg: e.target.value })}
-                        className="w-full bg-[#0E0E12] border border-[#2A2A34] rounded-xl px-3.5 py-2 text-xs text-white focus:border-[#E8A03A] outline-none"
-                      />
-                    </div>
-                    <div className="flex items-center gap-4 pt-6">
-                      <label className="flex items-center gap-2 text-xs text-white cursor-pointer font-mono">
-                        <input
-                          type="checkbox"
-                          checked={formData.is_active}
-                          onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                          className="rounded accent-[#E8A03A]"
-                        />
-                        Active in Store
-                      </label>
-                      <label className="flex items-center gap-2 text-xs text-white cursor-pointer font-mono">
-                        <input
-                          type="checkbox"
-                          checked={formData.is_featured}
-                          onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
-                          className="rounded accent-[#E8A03A]"
-                        />
-                        Featured
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#2A2A34]">
-                  <button
-                    type="button"
-                    onClick={() => setModalOpen(false)}
-                    className="px-4 py-2.5 rounded-xl bg-[#2A2A34] text-[#8A8A9A] hover:text-white text-xs font-mono transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="px-6 py-2.5 rounded-xl bg-[#E8A03A] text-[#0E0E12] font-semibold text-xs transition-all shadow-md shadow-[#E8A03A]/20 cursor-pointer"
-                  >
-                    {saving ? 'Saving to Database...' : editingProduct ? 'Update Figure & Variations' : 'Publish Figure Sculpt'}
-                  </button>
-                </div>
-              </form>
-            </div>
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#262626]">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-[6px] bg-[#E8A03A] hover:bg-[#C4821E] text-[#0A0A0A] font-semibold text-sm cursor-pointer disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : editingProduct ? 'Save changes' : 'Create figure'}
+                </button>
+              </div>
+            </form>
           </div>
-        )}
-      
+        </div>
+      )}
     </div>
   )
 }

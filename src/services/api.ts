@@ -74,7 +74,7 @@ export const customerApi = {
     (await apiClient.post('/auth/google/exchange', data)).data,
   loginWithGoogle: async (data: { credential: string; session_cart?: unknown[]; session_wishlist?: number[] }) =>
     (await apiClient.post('/auth/google', data)).data,
-  forgotPassword: async (data: { email: string }) =>
+  forgotPassword: async (data: { email: string; _honey?: string; turnstile_token?: string }) =>
     (await apiClient.post('/auth/forgot-password', data)).data,
   resetPassword: async (data: { token: string; email: string; password: string; password_confirmation: string }) =>
     (await apiClient.post('/auth/reset-password', data)).data,

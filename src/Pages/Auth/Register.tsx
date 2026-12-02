@@ -4,6 +4,7 @@ import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { GoogleLoginButton } from '@/components/GoogleLoginButton'
+import { TurnstileWidget, isTurnstileConfigured } from '@/components/TurnstileWidget'
 import { useAuthStore } from '@/stores/auth'
 
 export const Register: React.FC = () => {
@@ -14,6 +15,8 @@ export const Register: React.FC = () => {
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [honey, setHoney] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -36,6 +39,11 @@ export const Register: React.FC = () => {
       return;
     }
 
+    if (isTurnstileConfigured() && !turnstileToken) {
+      setError('Please complete the security verification challenge.');
+      return;
+    }
+
     setIsLoading(true);
     setError('');
 
@@ -47,6 +55,7 @@ export const Register: React.FC = () => {
         password,
         password_confirmation: passwordConfirmation,
         _honey: honey,
+        ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
       });
       const urlParams = new URLSearchParams(window.location.search);
       const rawRedirect = urlParams.get('redirect') || '/account/orders';
@@ -57,6 +66,8 @@ export const Register: React.FC = () => {
       navigate(safeRedirect);
     } catch (err: unknown) {
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
       setError(apiMsg || 'Registration failed. Please verify your details.');
     } finally {
       setIsLoading(false);
@@ -196,6 +207,8 @@ export const Register: React.FC = () => {
                 .
               </span>
             </label>
+
+            <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />
 
             <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isLoading}>
               Create account

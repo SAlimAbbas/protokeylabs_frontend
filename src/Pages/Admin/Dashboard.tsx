@@ -1,13 +1,41 @@
 import React, { useState, useEffect } from 'react'
 import { adminApi } from '@/services/api'
 import { FALLBACK_IMAGE } from '@/lib/images'
+import { Skeleton } from '@/components/ui/skeleton'
 
 interface DashboardProps {
   onNavigate: (path: string) => void
 }
 
+interface RecentOrderRow {
+  id: number
+  order_number: string
+  shipping_name: string
+  items?: Array<{ id: number }>
+  total: number
+  status: string
+}
+
+interface LowStockRow {
+  id: number
+  name: string
+  stock_qty: number
+  primary_image?: { url?: string } | null
+  series?: { name?: string } | null
+}
+
 export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
-  const [data, setData] = useState<any>(null)
+  const [data, setData] = useState<{
+    metrics?: {
+      totalRevenue?: number
+      totalOrders?: number
+      totalCustomers?: number
+      openCommissions?: number
+      lowStockCount?: number
+    }
+    recentOrders?: RecentOrderRow[]
+    lowStockProducts?: LowStockRow[]
+  } | null>(null)
   const [loading, setLoading] = useState(true)
 
   const loadStats = async () => {
@@ -28,16 +56,16 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
   if (loading) {
     return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-8 bg-[#1E1E26] rounded-xl w-64" />
+      <div className="space-y-6">
+        <Skeleton className="h-9 w-56" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-28 bg-[#1E1E26] rounded-2xl" />
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-28 w-full rounded-[10px]" />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 h-96 bg-[#1E1E26] rounded-2xl" />
-          <div className="h-96 bg-[#1E1E26] rounded-2xl" />
+          <Skeleton className="lg:col-span-2 h-80 w-full rounded-[10px]" />
+          <Skeleton className="h-80 w-full rounded-[10px]" />
         </div>
       </div>
     )
@@ -53,217 +81,192 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
   const cards = [
     {
-      label: 'Gross Studio Revenue',
-      value: `$${Number(metrics.totalRevenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,      color: 'text-[#E8A03A]',      border: 'border-[#E8A03A]/30',
-      change: '+14.8% vs last month',
+      label: 'Total revenue',
+      value: `$${Number(metrics.totalRevenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+      accent: 'text-[#E8A03A]',
+      note: 'Cumulative studio sales',
     },
     {
-      label: 'Fulfilled & Active Orders',
-      value: metrics.totalOrders || 0,      color: 'text-[#5B9CF6]',      border: 'border-[#5B9CF6]/30',
-      change: `${metrics.totalOrders} total recorded`,
+      label: 'Orders recorded',
+      value: String(metrics.totalOrders || 0),
+      accent: 'text-[#F4F2EE]',
+      note: 'All statuses combined',
     },
     {
-      label: 'Registered Collectors',
-      value: metrics.totalCustomers || 0,      color: 'text-[#4ECDC4]',      border: 'border-[#4ECDC4]/30',
-      change: 'Verified buyers & members',
+      label: 'Registered customers',
+      value: String(metrics.totalCustomers || 0),
+      accent: 'text-[#4CAF7D]',
+      note: 'Active customer accounts',
     },
     {
-      label: 'Active Commissions',
-      value: metrics.openCommissions || 0,      color: 'text-[#C94040]',      border: 'border-[#C94040]/30',
-      change: 'Custom figure requests',
+      label: 'Open commissions',
+      value: String(metrics.openCommissions || 0),
+      accent: 'text-[#E5605A]',
+      note: 'Custom figure inquiries',
     },
   ]
 
+  const getStatusClass = (status: string) => {
+    if (status === 'delivered') return 'border-[#4CAF7D] text-[#4CAF7D]'
+    if (status === 'shipped' || status === 'confirmed' || status === 'processing') {
+      return 'border-[#E8A03A] text-[#E8A03A]'
+    }
+    if (status === 'cancelled') return 'border-[#E5605A] text-[#E5605A]'
+    return 'border-[#262626] text-[#A09FA8]'
+  }
+
   return (
     <div className="space-y-8">
-      {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-bold tracking-wide text-white uppercase">Studio Dashboard</h1>
-          <p className="text-xs font-mono text-[#8A8A9A] mt-1">REAL-TIME PRODUCTION & STORE METRICS</p>
+          <h1 className="font-display text-3xl text-[#F4F2EE] uppercase tracking-wide">Dashboard</h1>
+          <p className="text-sm text-[#A09FA8] mt-1">Store metrics, orders, and stock alerts</p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => onNavigate('/admin/products')}
-            className="px-4 py-2.5 rounded-xl bg-[#E8A03A] text-[#0E0E12] font-semibold text-xs transition-all shadow-md shadow-[#E8A03A]/20 flex items-center gap-2 cursor-pointer"
-          >
-            
-            <span>Add New Figure</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('/admin/products')}
+          className="px-4 py-2 rounded-[6px] bg-[#E8A03A] hover:bg-[#C4821E] text-[#0A0A0A] font-semibold text-sm cursor-pointer w-fit"
+        >
+          Manage catalog
+        </button>
       </div>
 
-      {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {cards.map((card, i) => {          return (
-            <div
-              key={card.label}
-              className={`p-5 rounded-2xl bg-[#16161C] border ${card.border} relative overflow-hidden group hover:border-opacity-60 transition-all`}
-            >
-                            <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-mono text-[#8A8A9A]">{card.label}</span>
-                <div className={`p-2 rounded-xl bg-[#1E1E26] ${card.color}`}>
-                  
-                </div>
-              </div>
-              <div className="font-serif text-3xl font-bold text-white tracking-wide">{card.value}</div>
-              <div className="text-[11px] font-mono text-[#8A8A9A] mt-2 flex items-center gap-1">
-                
-                <span>{card.change}</span>
-              </div>
-            </div>
-          )
-        })}
+        {cards.map((card) => (
+          <div
+            key={card.label}
+            className="p-5 rounded-[10px] bg-[#121212] border border-[#262626] space-y-2"
+          >
+            <div className="text-sm text-[#A09FA8]">{card.label}</div>
+            <div className={`font-mono text-2xl font-bold ${card.accent}`}>{card.value}</div>
+            <div className="text-xs text-[#A09FA8]">{card.note}</div>
+          </div>
+        ))}
       </div>
 
-      {/* Main Grid: Recent Orders & Inventory Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Orders List (2 Columns) */}
-        <div className="lg:col-span-2 bg-[#16161C] border border-[#2A2A35] rounded-2xl p-6 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-2">
-                
-                <h2 className="font-serif text-xl font-bold text-white tracking-wide">Recent Orders</h2>
-              </div>
-              <button
-                onClick={() => onNavigate('/admin/orders')}
-                className="text-xs font-mono text-[#E8A03A] hover:underline flex items-center gap-1"
-              >
-                <span>View All Orders</span>
-                
-              </button>
-            </div>
-
-            {data?.recentOrders && data.recentOrders.length > 0 ? (
-              <div className="divide-y divide-[#2A2A35]/60 overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="text-[#8A8A9A] font-mono uppercase pb-3">
-                      <th className="pb-3 font-medium">Order #</th>
-                      <th className="pb-3 font-medium">Customer</th>
-                      <th className="pb-3 font-medium">Items</th>
-                      <th className="pb-3 font-medium">Total</th>
-                      <th className="pb-3 font-medium">Status</th>
-                      <th className="pb-3 font-medium text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#2A2A35]/40">
-                    {data.recentOrders.map((order: any) => (
-                      <tr key={order.id} className="group hover:bg-[#1E1E26]/50 transition-colors">
-                        <td className="py-3.5 font-mono text-[#E8A03A] font-medium">{order.order_number}</td>
-                        <td className="py-3.5 text-white font-medium">{order.shipping_name}</td>
-                        <td className="py-3.5 text-[#8A8A9A] font-mono">{order.items?.length || 1} figure(s)</td>
-                        <td className="py-3.5 font-mono text-white font-semibold">${Number(order.total).toFixed(2)}</td>
-                        <td className="py-3.5">
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-mono uppercase font-semibold ${
-                              order.status === 'delivered'
-                                ? 'bg-[#4ECDC4]/15 text-[#4ECDC4] border border-[#4ECDC4]/30'
-                                : order.status === 'shipped'
-                                ? 'bg-[#5B9CF6]/15 text-[#5B9CF6] border border-[#5B9CF6]/30'
-                                : order.status === 'confirmed' || order.status === 'processing'
-                                ? 'bg-[#E8A03A]/15 text-[#E8A03A] border border-[#E8A03A]/30'
-                                : 'bg-[#8A8A9A]/15 text-[#8A8A9A] border border-[#8A8A9A]/30'
-                            }`}
-                          >
-                            {order.status}
-                          </span>
-                        </td>
-                        <td className="py-3.5 text-right">
-                          <button
-                            onClick={() => onNavigate('/admin/orders')}
-                            className="p-1.5 rounded-lg bg-[#1E1E26] text-[#8A8A9A] hover:text-[#E8A03A] transition-colors"
-                          >
-                            
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="py-12 text-center text-[#8A8A9A] font-mono text-xs">
-                No orders placed yet. Orders will populate here in real-time.
-              </div>
-            )}
+        <div className="lg:col-span-2 bg-[#121212] border border-[#262626] rounded-[10px] p-6 space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-semibold text-[#F4F2EE]">Recent orders</h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('/admin/orders')}
+              className="text-sm text-[#E8A03A] hover:underline cursor-pointer"
+            >
+              View all orders
+            </button>
           </div>
+
+          {data?.recentOrders && data.recentOrders.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="text-[#A09FA8] border-b border-[#262626]">
+                    <th className="pb-3 font-medium">Order</th>
+                    <th className="pb-3 font-medium">Customer</th>
+                    <th className="pb-3 font-medium">Items</th>
+                    <th className="pb-3 font-medium">Total</th>
+                    <th className="pb-3 font-medium">Status</th>
+                    <th className="pb-3 font-medium text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#262626]">
+                  {data.recentOrders.map((order) => (
+                    <tr key={order.id} className="hover:bg-[#181818]">
+                      <td className="py-3 font-mono text-[#E8A03A]">{order.order_number}</td>
+                      <td className="py-3 text-[#F4F2EE]">{order.shipping_name}</td>
+                      <td className="py-3 font-mono text-[#A09FA8]">{order.items?.length || 1}</td>
+                      <td className="py-3 font-mono text-[#F4F2EE] font-semibold">
+                        ${Number(order.total).toFixed(2)}
+                      </td>
+                      <td className="py-3">
+                        <span
+                          className={`px-2 py-0.5 rounded-[6px] text-xs font-mono border bg-[#181818] ${getStatusClass(
+                            order.status
+                          )}`}
+                        >
+                          {order.status}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('/admin/orders')}
+                          className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] text-xs text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="py-10 text-center text-sm text-[#A09FA8]">
+              No orders recorded yet.
+            </div>
+          )}
         </div>
 
-        {/* Low Stock Alerts & Fast Tools */}
         <div className="space-y-6">
-          <div className="bg-[#16161C] border border-[#2A2A35] rounded-2xl p-6">
-            <div className="flex items-center gap-2 mb-4">
-              
-              <h2 className="font-serif text-lg font-bold text-white tracking-wide">Low Stock Alert</h2>
+          <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-6 space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold text-[#F4F2EE]">Low stock alert</h2>
+              <p className="text-sm text-[#A09FA8] mt-1">Figures with low workshop inventory.</p>
             </div>
-            <p className="text-xs text-[#8A8A9A] mb-4">Figures with critical workshop inventory levels.</p>
 
             {data?.lowStockProducts && data.lowStockProducts.length > 0 ? (
               <div className="space-y-3">
-                {data.lowStockProducts.map((p: any) => (
+                {data.lowStockProducts.map((p) => (
                   <div
                     key={p.id}
-                    className="p-3 rounded-xl bg-[#1E1E26] border border-[#2A2A35] flex items-center justify-between"
+                    className="p-3 rounded-[6px] bg-[#181818] border border-[#262626] flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img
                         src={p.primary_image?.url || FALLBACK_IMAGE}
                         alt={p.name}
-                        className="w-10 h-10 rounded-lg object-cover bg-[#0E0E12]"
+                        className="w-10 h-10 rounded-[6px] object-contain bg-[#0A0A0A]"
                       />
-                      <div className="truncate">
-                        <div className="text-xs font-semibold text-white truncate">{p.name}</div>
-                        <div className="text-[10px] font-mono text-[#8A8A9A]">{p.series?.name || 'Studio Original'}</div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-[#F4F2EE] truncate">{p.name}</div>
+                        <div className="text-xs text-[#A09FA8] truncate">{p.series?.name || 'Catalog figure'}</div>
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-[#C94040]/15 border border-[#C94040]/30 text-[#C94040] font-mono text-xs font-bold shrink-0">
+                    <span className="px-2 py-0.5 rounded-[6px] bg-[#0A0A0A] border border-[#E5605A] text-[#E5605A] font-mono text-xs shrink-0">
                       {p.stock_qty} left
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="p-4 rounded-xl bg-[#4ECDC4]/10 border border-[#4ECDC4]/30 text-[#4ECDC4] text-xs font-mono text-center">
+              <div className="p-4 rounded-[6px] bg-[#181818] border border-[#4CAF7D] text-[#4CAF7D] text-sm text-center">
                 All figures have healthy inventory reserves.
               </div>
             )}
           </div>
 
-          {/* Quick Shortcuts */}
-          <div className="bg-[#16161C] border border-[#2A2A35] rounded-2xl p-6">
-            <h3 className="font-serif text-base font-bold text-white mb-3">Quick Navigation</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={() => onNavigate('/admin/custom-orders')}
-                className="p-3 rounded-xl bg-[#1E1E26] hover:bg-[#252530] text-left transition-colors border border-[#2A2A35]"
-              >
-                <div className="text-xs font-semibold text-white">Commissions</div>
-                <div className="text-[10px] font-mono text-[#8A8A9A]">Quotes & 3D files</div>
-              </button>
-              <button
-                onClick={() => onNavigate('/admin/coupons')}
-                className="p-3 rounded-xl bg-[#1E1E26] hover:bg-[#252530] text-left transition-colors border border-[#2A2A35]"
-              >
-                <div className="text-xs font-semibold text-white">Promo Codes</div>
-                <div className="text-[10px] font-mono text-[#8A8A9A]">Discounts & sales</div>
-              </button>
-              <button
-                onClick={() => onNavigate('/admin/reviews')}
-                className="p-3 rounded-xl bg-[#1E1E26] hover:bg-[#252530] text-left transition-colors border border-[#2A2A35]"
-              >
-                <div className="text-xs font-semibold text-white">Reviews</div>
-                <div className="text-[10px] font-mono text-[#8A8A9A]">Buyer moderation</div>
-              </button>
-              <button
-                onClick={() => onNavigate('/admin/settings')}
-                className="p-3 rounded-xl bg-[#1E1E26] hover:bg-[#252530] text-left transition-colors border border-[#2A2A35]"
-              >
-                <div className="text-xs font-semibold text-white">Settings</div>
-                <div className="text-[10px] font-mono text-[#8A8A9A]">Shipping & Razorpay</div>
-              </button>
+          <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-6 space-y-3">
+            <h3 className="text-base font-semibold text-[#F4F2EE]">Quick navigation</h3>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { path: '/admin/custom-orders', title: 'Custom orders', sub: 'Quotes and references' },
+                { path: '/admin/coupons', title: 'Coupons', sub: 'Promo discounts' },
+                { path: '/admin/reviews', title: 'Reviews', sub: 'Buyer moderation' },
+                { path: '/admin/settings', title: 'Settings', sub: 'Shipping and MFA' },
+              ].map((link) => (
+                <button
+                  key={link.path}
+                  type="button"
+                  onClick={() => onNavigate(link.path)}
+                  className="p-3 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-left cursor-pointer"
+                >
+                  <div className="text-sm font-medium text-[#F4F2EE]">{link.title}</div>
+                  <div className="text-xs text-[#A09FA8] mt-0.5">{link.sub}</div>
+                </button>
+              ))}
             </div>
           </div>
         </div>
