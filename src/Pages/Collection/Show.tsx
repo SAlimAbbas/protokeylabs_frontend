@@ -6,6 +6,7 @@ import { ProductCard, ProductCardSkeleton } from '@/components/ProductCard'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/Button'
+import { RichHtml } from '@/components/RichHtml'
 import { Category, Product, Series, User } from '@/types'
 import { storefrontApi } from '@/services/api'
 import { NotFound } from '@/Pages/Errors/404'
@@ -107,9 +108,10 @@ export const CollectionShow: React.FC<{ user?: User | null }> = ({ user }) => {
               {collection?.name || 'Collection'}
             </h1>
             {collection?.description && (
-              <p className="text-base text-[#A09FA8] mt-1 max-w-2xl">
-                {collection.description}
-              </p>
+              <RichHtml
+                html={collection.description}
+                className="text-base text-[#A09FA8] mt-1 max-w-2xl"
+              />
             )}
           </div>
 

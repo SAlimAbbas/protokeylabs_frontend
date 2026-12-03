@@ -211,75 +211,64 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       ref={cardRef}
       onClick={handleClick}
       onMouseEnter={handlePrefetch}
-      className="bg-[#121212] border border-[#262626] hover:border-[#E8A03A] rounded-[10px] p-4 flex flex-col justify-between cursor-pointer transition-colors"
+      className="group flex flex-col justify-between cursor-pointer"
       aria-label={product.name}
     >
-      <div className="relative w-full aspect-[4/5] overflow-hidden rounded-[6px] bg-[#181818] mb-4">
-        {imageList.map((imgUrl, idx) => {
-          if (!loadedIndices.includes(idx)) {
-            return null;
-          }
-          const isCurrent = idx === currentImgIndex;
-          return (
-            <img
-              key={`${imgUrl}-${idx}`}
-              src={cloudinaryImageUrl(imgUrl, 600)}
-              srcSet={cloudinarySrcSet(imgUrl, [400, 600, 800])}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              width={400}
-              height={500}
-              decoding="async"
-              loading="lazy"
-              alt={product.name}
-              className={`absolute inset-0 w-full h-full object-contain p-3 ${
-                prefersReducedMotion ? '' : 'transition-opacity duration-400'
-              } ${isCurrent ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-            />
-          );
-        })}
+      <div>
+        <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#121212] mb-3">
+          {imageList.map((imgUrl, idx) => {
+            if (!loadedIndices.includes(idx)) {
+              return null;
+            }
+            const isCurrent = idx === currentImgIndex;
+            return (
+              <img
+                key={`${imgUrl}-${idx}`}
+                src={cloudinaryImageUrl(imgUrl, 600)}
+                srcSet={cloudinarySrcSet(imgUrl, [400, 600, 800])}
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                width={400}
+                height={500}
+                decoding="async"
+                loading="lazy"
+                alt={product.name}
+                className={`absolute inset-0 w-full h-full object-cover ${
+                  prefersReducedMotion ? '' : 'transition-opacity duration-400'
+                } ${isCurrent ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+              />
+            );
+          })}
 
-        {isOnSale && (
-          <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-[6px] bg-[#E5605A] text-[#0A0A0A] font-mono text-xs font-semibold">
-            SALE
-          </span>
-        )}
+          {isOnSale && (
+            <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-[4px] bg-[#E5605A] text-[#0A0A0A] font-mono text-[11px] font-semibold">
+              SALE
+            </span>
+          )}
 
-        <button
-          type="button"
-          onClick={handleWishlistToggle}
-          className={`absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-[6px] border text-xs cursor-pointer ${
-            wishlisted
-              ? 'bg-[#121212] border-[#E8A03A] text-[#E8A03A]'
-              : 'bg-[#121212] border-[#262626] text-[#A09FA8] hover:text-[#F4F2EE]'
-          }`}
-        >
-          {wishlisted ? 'Saved' : 'Save'}
-        </button>
-      </div>
-
-      <div className="space-y-3">
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-1">
-            {product.series && (
-              <span className="text-xs text-[#A09FA8] truncate">
-                {product.series.name}
-              </span>
-            )}
-            {product.stock_qty <= 5 && product.stock_qty > 0 && (
-              <span className="text-xs text-[#E5605A] font-mono shrink-0">
-                {product.stock_qty} left
-              </span>
-            )}
-          </div>
-
-          <h3 className="text-base font-semibold text-[#F4F2EE] truncate">
-            {product.name}
-          </h3>
+          <button
+            type="button"
+            onClick={handleWishlistToggle}
+            title={wishlisted ? 'Remove from saved' : 'Save to wishlist'}
+            aria-label={wishlisted ? 'Remove from saved' : 'Save to wishlist'}
+            className={`absolute top-2.5 right-2.5 z-10 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+              wishlisted
+                ? 'bg-[#E8A03A] text-[#0A0A0A]'
+                : 'bg-[#F4F2EE] text-[#0A0A0A] hover:bg-[#E8A03A]'
+            }`}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill={wishlisted ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 21s-7-4.35-9.33-8.36C.79 9.42 2.41 5.5 6.3 4.74c2.17-.42 4.35.42 5.7 2.09 1.35-1.67 3.53-2.51 5.7-2.09 3.89.76 5.51 4.68 3.63 7.9C19 16.65 12 21 12 21Z" />
+            </svg>
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex items-baseline gap-2">
-            <span className="font-mono text-sm sm:text-base font-semibold text-[#F4F2EE]">
+        <div className="space-y-1.5">
+          <h3 className="text-sm sm:text-base font-semibold text-[#F4F2EE] group-hover:text-[#E8A03A] transition-colors line-clamp-2 leading-snug">
+            {product.name}
+          </h3>
+
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className={`font-mono text-sm sm:text-base font-semibold ${isOnSale ? 'text-[#E5605A]' : 'text-[#F4F2EE]'}`}>
               ${Number(product.price).toFixed(2)}
             </span>
             {isOnSale && (
@@ -287,36 +276,38 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 ${Number(product.compare_price).toFixed(2)}
               </span>
             )}
+            {product.stock_qty <= 5 && product.stock_qty > 0 && (
+              <span className="text-xs text-[#E5605A] font-mono ml-auto">
+                {product.stock_qty} left
+              </span>
+            )}
           </div>
-
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={product.stock_qty <= 0}
-            className={`px-3 py-2 min-h-[44px] rounded-[6px] text-xs sm:text-sm font-medium cursor-pointer border disabled:opacity-40 disabled:cursor-not-allowed ${
-              isAdded
-                ? 'bg-[#4CAF7D] text-[#0A0A0A] border-[#4CAF7D]'
-                : 'bg-[#181818] border-[#262626] text-[#E8A03A] hover:bg-[#E8A03A] hover:text-[#0A0A0A] hover:border-[#E8A03A]'
-            }`}
-          >
-            {isAdded ? 'Added' : product.stock_qty <= 0 ? 'Out of stock' : 'Add to cart'}
-          </button>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={handleAddToCart}
+        disabled={product.stock_qty <= 0}
+        className={`mt-3 w-full px-3 py-2 min-h-[40px] rounded-[6px] text-xs sm:text-sm font-medium cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+          isAdded
+            ? 'bg-[#4CAF7D] text-[#0A0A0A]'
+            : 'bg-[#181818] text-[#E8A03A] hover:bg-[#E8A03A] hover:text-[#0A0A0A]'
+        }`}
+      >
+        {isAdded ? 'Added' : product.stock_qty <= 0 ? 'Out of stock' : 'Add to cart'}
+      </button>
     </article>
   );
 };
 
 export const ProductCardSkeleton: React.FC = () => (
-  <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-4 flex flex-col gap-4">
-    <Skeleton className="w-full aspect-[4/5]" />
+  <div className="flex flex-col gap-3">
+    <Skeleton className="w-full aspect-[4/5] rounded-none" />
     <div className="space-y-2">
-      <Skeleton className="h-4 w-24" />
-      <Skeleton className="h-5 w-4/5" />
+      <Skeleton className="h-4 w-4/5" />
+      <Skeleton className="h-4 w-1/3" />
     </div>
-    <div className="flex items-center justify-between pt-1">
-      <Skeleton className="h-5 w-20" />
-      <Skeleton className="h-8 w-24" />
-    </div>
+    <Skeleton className="h-10 w-full" />
   </div>
 );

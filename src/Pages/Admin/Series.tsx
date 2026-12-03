@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { adminApi } from '@/services/api'
 import { Skeleton } from '@/components/ui/skeleton'
+import { RichTextEditor } from '@/components/ui/RichTextEditor'
 
 export const AdminSeries: React.FC = () => {
   const [series, setSeries] = useState<Array<{ id: number; name: string; accent_color?: string; products_count?: number }>>([])
@@ -136,6 +137,16 @@ export const AdminSeries: React.FC = () => {
                   value={formData.accent_color}
                   onChange={(e) => setFormData({ ...formData, accent_color: e.target.value })}
                   className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-base text-[#F4F2EE] font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#A09FA8] mb-1">Description (optional)</label>
+                <RichTextEditor
+                  value={formData.description}
+                  onChange={(html) => setFormData({ ...formData, description: html })}
+                  placeholder="Series backstory or notes..."
+                  minHeight={100}
                 />
               </div>
 

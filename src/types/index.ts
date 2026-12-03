@@ -64,6 +64,7 @@ export interface Product {
   slug: string;
   short_description: string;
   description: string;
+  materials_and_finish?: string | null;
   series_id?: number | null;
   series?: Series;
   category_id?: number | null;

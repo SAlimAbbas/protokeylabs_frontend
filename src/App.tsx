@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useCallback } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { API_BASE_URL, storefrontApi } from '@/services/api'
-import { useAuthStore } from '@/stores/auth'
+import { hasCustomerSessionHint, useAuthStore } from '@/stores/auth'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const Home = lazy(() => import('@/Pages/Home').then((m) => ({ default: m.Home })))
@@ -87,6 +87,7 @@ const ShopShowRoute: React.FC = () => {
       user={user}
       product={data.product}
       relatedProducts={data.relatedProducts || []}
+      defaultMaterialsAndFinish={data.default_materials_and_finish}
     />
   )
 }
@@ -96,6 +97,13 @@ const AdminRoute: React.FC = () => {
   const routerNavigate = useNavigate()
   const admin = useAuthStore((s) => s.admin)
   const adminAuthStatus = useAuthStore((s) => s.adminAuthStatus)
+  const fetchAdmin = useAuthStore((s) => s.fetchAdmin)
+
+  useEffect(() => {
+    if (adminAuthStatus === 'idle') {
+      fetchAdmin()
+    }
+  }, [adminAuthStatus, fetchAdmin])
 
   const navigate = useCallback((path: string) => {
     routerNavigate(path)
@@ -157,7 +165,7 @@ const LogoutRoute: React.FC = () => {
 export const App: React.FC = () => {
   const routerNavigate = useNavigate()
   const location = useLocation()
-  const { user, fetchCustomer, fetchAdmin } = useAuthStore()
+  const { user, customerAuthStatus, fetchCustomer } = useAuthStore()
 
   const navigate = useCallback((path: string) => {
     routerNavigate(path)
@@ -165,9 +173,18 @@ export const App: React.FC = () => {
   }, [routerNavigate])
 
   useEffect(() => {
-    fetchCustomer()
-    fetchAdmin()
+    if (!location.pathname.startsWith('/admin')) {
+      if (hasCustomerSessionHint() || location.pathname.startsWith('/account')) {
+        if (customerAuthStatus === 'idle') {
+          fetchCustomer()
+        }
+      } else if (customerAuthStatus === 'idle') {
+        useAuthStore.setState({ customerAuthStatus: 'unauthenticated' })
+      }
+    }
+  }, [location.pathname, customerAuthStatus, fetchCustomer])
 
+  useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       const target = (e.target as HTMLElement).closest('a')
       if (
@@ -185,7 +202,7 @@ export const App: React.FC = () => {
 
     document.addEventListener('click', handleClick)
     return () => document.removeEventListener('click', handleClick)
-  }, [fetchCustomer, fetchAdmin, navigate])
+  }, [navigate])
 
   useEffect(() => {
     window.scrollTo(0, 0)

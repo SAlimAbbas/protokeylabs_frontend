@@ -1,18 +1,19 @@
-import React, { useState, useEffect } from 'react'
-import * as Accordion from '@radix-ui/react-accordion'
-import { AppLayout } from '@/Layouts/AppLayout'
-import { ImageGallery } from '@/components/ImageGallery'
-import { Breadcrumb } from '@/components/Breadcrumb'
-import { Badge } from '@/components/Badge'
-import { StarRating } from '@/components/StarRating'
-import { QuantityStepper } from '@/components/QuantityStepper'
-import { Button } from '@/components/Button'
-import { ProductCard } from '@/components/ProductCard'
-import { Product, ProductVariation, Review, ReviewStats, User } from '@/types'
-import { useCartStore } from '@/stores/cart'
-import { useWishlistStore } from '@/stores/wishlist'
-import { useUIStore } from '@/stores/ui'
-import { customerApi, storefrontApi } from '@/services/api'
+import React, { useState, useEffect } from "react";
+import * as Accordion from "@radix-ui/react-accordion";
+import { AppLayout } from "@/Layouts/AppLayout";
+import { ImageGallery } from "@/components/ImageGallery";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { Badge } from "@/components/Badge";
+import { StarRating } from "@/components/StarRating";
+import { QuantityStepper } from "@/components/QuantityStepper";
+import { Button } from "@/components/Button";
+import { ProductCard } from "@/components/ProductCard";
+import { RichHtml } from "@/components/RichHtml";
+import { Product, ProductVariation, Review, ReviewStats, User } from "@/types";
+import { useCartStore } from "@/stores/cart";
+import { useWishlistStore } from "@/stores/wishlist";
+import { useUIStore } from "@/stores/ui";
+import { customerApi, storefrontApi } from "@/services/api";
 
 export interface ShopShowProps {
   product: Product;
@@ -20,7 +21,11 @@ export interface ShopShowProps {
   reviews?: Review[];
   reviewStats?: ReviewStats;
   user?: User | null;
+  defaultMaterialsAndFinish?: string | null;
 }
+
+const DEFAULT_MATERIALS_FALLBACK =
+  "<ul><li>Sculpted at 8K UV Resin precision to eliminate visible layer stepping.</li><li>Hand-airbrushed with high-pigment acrylic lacquers and UV-resistant top coat.</li><li>Base features embedded magnetic keyways for effortless assembly without glue.</li></ul>";
 
 export const ShopShow: React.FC<ShopShowProps> = ({
   product,
@@ -28,6 +33,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   reviews = [],
   reviewStats,
   user,
+  defaultMaterialsAndFinish,
 }) => {
   // Scale Variations Handling
   const defaultVar =
@@ -35,31 +41,42 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     product.variations?.[0] ||
     null;
 
-  const [selectedVariation, setSelectedVariation] = useState<ProductVariation | null>(defaultVar);
+  const [selectedVariation, setSelectedVariation] =
+    useState<ProductVariation | null>(defaultVar);
   const [qty, setQty] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Dynamic calculated attributes based on selected scale
-  const currentPrice = selectedVariation ? Number(selectedVariation.price) : Number(product.price);
+  const currentPrice = selectedVariation
+    ? Number(selectedVariation.price)
+    : Number(product.price);
   const currentComparePrice = selectedVariation?.compare_price
     ? Number(selectedVariation.compare_price)
     : product.compare_price
-    ? Number(product.compare_price)
-    : null;
-  const currentHeight = selectedVariation?.height_cm || product.height_cm || 25.0;
-  const currentStock = selectedVariation ? selectedVariation.stock_qty : product.stock_qty;
-  const currentScale = selectedVariation?.scale || '1/6';
+      ? Number(product.compare_price)
+      : null;
+  const currentHeight =
+    selectedVariation?.height_cm || product.height_cm || 25.0;
+  const currentStock = selectedVariation
+    ? selectedVariation.stock_qty
+    : product.stock_qty;
+  const currentScale = selectedVariation?.scale || "1/6";
 
-  const isOnSale = currentComparePrice !== null && currentComparePrice > currentPrice;
-  const savings = isOnSale ? Number(currentComparePrice! - currentPrice).toFixed(2) : '0';
+  const isOnSale =
+    currentComparePrice !== null && currentComparePrice > currentPrice;
+  const savings = isOnSale
+    ? Number(currentComparePrice! - currentPrice).toFixed(2)
+    : "0";
 
   // Review Form state
-  const [reviewsList, setReviewsList] = useState<Review[]>(product.reviews || reviews);
+  const [reviewsList, setReviewsList] = useState<Review[]>(
+    product.reviews || reviews,
+  );
   const [userRating, setUserRating] = useState(5);
-  const [authorName, setAuthorName] = useState(user?.name || '');
-  const [reviewTitle, setReviewTitle] = useState('');
-  const [reviewBody, setReviewBody] = useState('');
+  const [authorName, setAuthorName] = useState(user?.name || "");
+  const [reviewTitle, setReviewTitle] = useState("");
+  const [reviewBody, setReviewBody] = useState("");
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
 
@@ -79,9 +96,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     if (currentStock <= 0) return;
 
     const primaryImg =
-      product.primary_image_url ||
-      product.images?.[0]?.url ||
-      '';
+      product.primary_image_url || product.images?.[0]?.url || "";
 
     addItem({
       product_id: product.id,
@@ -95,13 +110,13 @@ export const ShopShow: React.FC<ShopShowProps> = ({
       compare_price: currentComparePrice,
       qty,
       stock_qty: currentStock,
-      series: product.series?.name || 'Resin Figure',
+      series: product.series?.name || "Resin Figure",
     });
 
     setIsAdded(true);
     addToast({
-      type: 'success',
-      title: 'Added to cart',
+      type: "success",
+      title: "Added to cart",
       message: `${qty}x ${product.name} (${currentScale}) added to your cart.`,
     });
     openCartDrawer();
@@ -114,20 +129,20 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   const handleWishlistToggle = () => {
     toggle(product.id);
     addToast({
-      type: 'info',
-      title: wishlisted ? 'Removed from Wishlist' : 'Saved to Wishlist',
-      message: `${product.name} ${wishlisted ? 'removed from' : 'added to'} your wishlist.`,
+      type: "info",
+      title: wishlisted ? "Removed from Wishlist" : "Saved to Wishlist",
+      message: `${product.name} ${wishlisted ? "removed from" : "added to"} your wishlist.`,
     });
   };
 
   const handleShare = () => {
-    if (typeof window !== 'undefined' && navigator.clipboard) {
+    if (typeof window !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
       setCopiedLink(true);
       addToast({
-        type: 'info',
-        title: 'Link Copied',
-        message: 'Product link copied to clipboard.',
+        type: "info",
+        title: "Link Copied",
+        message: "Product link copied to clipboard.",
       });
       setTimeout(() => setCopiedLink(false), 2000);
     }
@@ -143,22 +158,25 @@ export const ShopShow: React.FC<ShopShowProps> = ({
         rating: userRating,
         title: reviewTitle.trim() || undefined,
         body: reviewBody,
-        author_name: authorName || user?.name || 'Collector',
+        author_name: authorName || user?.name || "Collector",
       });
 
       setReviewSubmitted(true);
-      setReviewBody('');
-      setReviewTitle('');
+      setReviewBody("");
+      setReviewTitle("");
       addToast({
-        type: 'success',
-        title: 'Review Submitted',
-        message: 'Thank you for reviewing! Your feedback has been submitted for moderation.',
+        type: "success",
+        title: "Review Submitted",
+        message:
+          "Thank you for reviewing! Your feedback has been submitted for moderation.",
       });
     } catch (err: any) {
       addToast({
-        type: 'error',
-        title: 'Submission Failed',
-        message: err?.response?.data?.message || 'Could not post review. Please try again.',
+        type: "error",
+        title: "Submission Failed",
+        message:
+          err?.response?.data?.message ||
+          "Could not post review. Please try again.",
       });
     } finally {
       setIsSubmittingReview(false);
@@ -175,8 +193,15 @@ export const ShopShow: React.FC<ShopShowProps> = ({
         {/* Breadcrumb */}
         <Breadcrumb
           items={[
-            { label: 'Shop', href: '/shop' },
-            ...(product.series ? [{ label: product.series.name, href: `/shop?series=${product.series.slug}` }] : []),
+            { label: "Shop", href: "/shop" },
+            ...(product.series
+              ? [
+                  {
+                    label: product.series.name,
+                    href: `/shop?series=${product.series.slug}`,
+                  },
+                ]
+              : []),
             { label: product.name },
           ]}
         />
@@ -207,7 +232,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   href="#reviews"
                   className="text-sm font-mono text-[#A09FA8] hover:text-[#E8A03A] underline transition-colors"
                 >
-                  {approvedCount > 0 ? `Read Reviews (${approvedCount})` : 'Be the first to review'}
+                  {approvedCount > 0
+                    ? `Read Reviews (${approvedCount})`
+                    : "Be the first to review"}
                 </a>
               </div>
             </div>
@@ -245,13 +272,16 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     Select scale & height
                   </span>
                   <span className="text-sm font-mono text-[#E8A03A] font-semibold">
-                    {selectedVariation?.scale_label || `${currentScale} (${currentHeight} cm)`}
+                    {selectedVariation?.scale_label ||
+                      `${currentScale} (${currentHeight} cm)`}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2.5">
                   {product.variations.map((v) => {
-                    const isSelected = selectedVariation?.id === v.id || selectedVariation?.scale === v.scale;
+                    const isSelected =
+                      selectedVariation?.id === v.id ||
+                      selectedVariation?.scale === v.scale;
                     return (
                       <button
                         key={v.id || v.scale}
@@ -259,19 +289,23 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                         onClick={() => setSelectedVariation(v)}
                         className={`p-3 rounded-[6px] text-left cursor-pointer border ${
                           isSelected
-                            ? 'bg-[#181818] border-[#E8A03A]'
-                            : 'bg-[#121212] border-[#262626] hover:border-[#A09FA8] text-[#A09FA8]'
+                            ? "bg-[#181818] border-[#E8A03A]"
+                            : "bg-[#121212] border-[#262626] hover:border-[#A09FA8] text-[#A09FA8]"
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className={`text-sm font-mono font-semibold ${isSelected ? 'text-[#E8A03A]' : 'text-[#F4F2EE]'}`}>
+                          <span
+                            className={`text-sm font-mono font-semibold ${isSelected ? "text-[#E8A03A]" : "text-[#F4F2EE]"}`}
+                          >
                             {v.scale}
                           </span>
                         </div>
                         <div className="text-xs text-[#A09FA8] font-mono">
                           ~{v.height_cm || 25} cm
                         </div>
-                        <div className={`text-sm font-mono font-semibold mt-1 ${isSelected ? 'text-[#F4F2EE]' : 'text-[#A09FA8]'}`}>
+                        <div
+                          className={`text-sm font-mono font-semibold mt-1 ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
+                        >
                           ${Number(v.price).toFixed(2)}
                         </div>
                       </button>
@@ -291,7 +325,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-3 text-center">
                 <span className="text-xs text-[#A09FA8] block">Material</span>
                 <span className="text-base font-semibold text-[#F4F2EE] block mt-0.5 truncate">
-                  {product.material || '8K Resin'}
+                  {product.material || "8K Resin"}
                 </span>
               </div>
               <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-3 text-center">
@@ -304,14 +338,21 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
             {currentStock <= 10 && currentStock > 0 && (
               <div className="text-sm font-medium text-[#E5605A] bg-[#181818] border border-[#E5605A] px-3.5 py-2.5 rounded-[6px]">
-                Only {currentStock} left in stock for this scale - ships in 2-3 business days.
+                Only {currentStock} left in stock for this scale - ships in 2-3
+                business days.
               </div>
             )}
 
             <div className="space-y-4 pt-2">
               <div className="flex items-center justify-between gap-4">
-                <span className="text-sm font-medium text-[#A09FA8]">Quantity</span>
-                <QuantityStepper qty={qty} max={currentStock} onChange={(newQ) => setQty(newQ)} />
+                <span className="text-sm font-medium text-[#A09FA8]">
+                  Quantity
+                </span>
+                <QuantityStepper
+                  qty={qty}
+                  max={currentStock}
+                  onChange={(newQ) => setQty(newQ)}
+                />
               </div>
 
               <div className="flex flex-col gap-3">
@@ -323,9 +364,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   className="w-full"
                 >
                   {isAdded
-                    ? 'Added to cart'
+                    ? "Added to cart"
                     : currentStock <= 0
-                      ? 'Out of stock'
+                      ? "Out of stock"
                       : `Add to cart - $${(currentPrice * qty).toFixed(2)}`}
                 </Button>
 
@@ -336,15 +377,11 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     onClick={handleWishlistToggle}
                     className="flex-1"
                   >
-                    {wishlisted ? 'Saved' : 'Save to wishlist'}
+                    {wishlisted ? "Saved" : "Save to wishlist"}
                   </Button>
 
-                  <Button
-                    variant="ghost"
-                    size="md"
-                    onClick={handleShare}
-                  >
-                    {copiedLink ? 'Link copied' : 'Copy link'}
+                  <Button variant="ghost" size="md" onClick={handleShare}>
+                    {copiedLink ? "Link copied" : "Copy link"}
                   </Button>
                 </div>
               </div>
@@ -352,12 +389,14 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
             <div className="border-t border-[#262626] pt-6 space-y-2 text-sm text-[#A09FA8]">
               <p>Custom foam shockproof packaging included.</p>
-              <p>Individually inspected and numbered certificate of authenticity.</p>
+              <p>
+                Individually inspected and numbered certificate of authenticity.
+              </p>
             </div>
           </div>
         </div>
 
-        <div className="mt-16 max-w-4xl">
+        <div className="mt-16 max-w-full">
           <h2 className="font-display text-3xl text-[#F4F2EE] tracking-wide uppercase mb-6">
             Specifications
           </h2>
@@ -370,11 +409,13 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               <Accordion.Header>
                 <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left text-lg font-semibold text-[#F4F2EE] hover:text-[#E8A03A] cursor-pointer">
                   <span>Description</span>
-                  <span className="text-xs font-mono text-[#A09FA8]">Toggle</span>
+                  <span className="text-xs font-mono text-[#A09FA8]">
+                    Toggle
+                  </span>
                 </Accordion.Trigger>
               </Accordion.Header>
               <Accordion.Content className="p-5 pt-0 text-base text-[#A09FA8] leading-relaxed">
-                {product.description}
+                <RichHtml html={product.description} />
               </Accordion.Content>
             </Accordion.Item>
 
@@ -385,15 +426,19 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               <Accordion.Header>
                 <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left text-lg font-semibold text-[#F4F2EE] hover:text-[#E8A03A] cursor-pointer">
                   <span>Materials and finish</span>
-                  <span className="text-xs font-mono text-[#A09FA8]">Toggle</span>
+                  <span className="text-xs font-mono text-[#A09FA8]">
+                    Toggle
+                  </span>
                 </Accordion.Trigger>
               </Accordion.Header>
               <Accordion.Content className="p-5 pt-0 text-base text-[#A09FA8] leading-relaxed">
-                <ul className="list-disc pl-5 space-y-2">
-                  <li>Sculpted at 8K UV Resin precision to eliminate visible layer stepping.</li>
-                  <li>Hand-airbrushed with high-pigment acrylic lacquers and UV-resistant top coat.</li>
-                  <li>Base features embedded magnetic keyways for effortless assembly without glue.</li>
-                </ul>
+                <RichHtml
+                  html={
+                    product.materials_and_finish ||
+                    defaultMaterialsAndFinish ||
+                    DEFAULT_MATERIALS_FALLBACK
+                  }
+                />
               </Accordion.Content>
             </Accordion.Item>
           </Accordion.Root>
@@ -409,28 +454,38 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             <div className="lg:col-span-4 bg-[#121212] border border-[#262626] rounded-[10px] p-6 h-fit space-y-6">
               <div className="text-center pb-6 border-b border-[#262626]">
                 <span className="font-mono text-5xl font-bold text-[#E8A03A]">
-                  {approvedCount > 0 ? averageRating.toFixed(1) : '0.0'}
+                  {approvedCount > 0 ? averageRating.toFixed(1) : "0.0"}
                 </span>
                 <div className="flex justify-center mt-2">
                   <StarRating rating={averageRating} />
                 </div>
                 <span className="text-sm text-[#A09FA8] mt-1 block">
                   {approvedCount > 0
-                    ? `Based on ${approvedCount} verified collector ${approvedCount === 1 ? 'review' : 'reviews'}`
-                    : 'No approved reviews yet'}
+                    ? `Based on ${approvedCount} verified collector ${approvedCount === 1 ? "review" : "reviews"}`
+                    : "No approved reviews yet"}
                 </span>
               </div>
 
               {/* Submit Review Form */}
               <form onSubmit={handleReviewSubmit} className="space-y-3.5">
-                <h3 className="text-lg font-semibold text-[#F4F2EE]">Leave a review</h3>
+                <h3 className="text-lg font-semibold text-[#F4F2EE]">
+                  Leave a review
+                </h3>
                 <div>
-                  <label className="text-sm text-[#A09FA8] block mb-1.5">Your rating</label>
-                  <StarRating interactive rating={userRating} onChange={setUserRating} />
+                  <label className="text-sm text-[#A09FA8] block mb-1.5">
+                    Your rating
+                  </label>
+                  <StarRating
+                    interactive
+                    rating={userRating}
+                    onChange={setUserRating}
+                  />
                 </div>
 
                 <div>
-                  <label className="text-xs text-[#A09FA8] block mb-1">Your Name</label>
+                  <label className="text-xs text-[#A09FA8] block mb-1">
+                    Your Name
+                  </label>
                   <input
                     type="text"
                     value={authorName}
@@ -441,7 +496,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs text-[#A09FA8] block mb-1">Headline</label>
+                  <label className="text-xs text-[#A09FA8] block mb-1">
+                    Headline
+                  </label>
                   <input
                     type="text"
                     value={reviewTitle}
@@ -452,7 +509,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs text-[#A09FA8] block mb-1">Review</label>
+                  <label className="text-xs text-[#A09FA8] block mb-1">
+                    Review
+                  </label>
                   <textarea
                     required
                     value={reviewBody}
@@ -469,7 +528,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   isLoading={isSubmittingReview}
                   className="w-full"
                 >
-                  {isSubmittingReview ? 'Submitting...' : 'Post Review'}
+                  {isSubmittingReview ? "Submitting..." : "Post Review"}
                 </Button>
               </form>
             </div>
@@ -478,8 +537,8 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               {approvedReviews.length === 0 ? (
                 <div className="bg-[#121212] rounded-2xl p-8 text-center text-[#A09FA8] text-sm">
                   {reviewSubmitted
-                    ? 'Your review has been submitted for moderation and will appear once approved.'
-                    : 'No collector reviews have been approved for this figure yet.'}
+                    ? "Your review has been submitted for moderation and will appear once approved."
+                    : "No collector reviews have been approved for this figure yet."}
                 </div>
               ) : (
                 approvedReviews.map((rev) => (
@@ -489,12 +548,18 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-base text-[#F4F2EE]">
-                        {rev.user?.name || 'Collector'}
+                        {rev.user?.name || "Collector"}
                       </span>
                       <StarRating rating={rev.rating} />
                     </div>
-                    {rev.title && <h4 className="font-semibold text-base text-[#F4F2EE]">{rev.title}</h4>}
-                    <p className="text-base text-[#A09FA8] leading-relaxed">{rev.body}</p>
+                    {rev.title && (
+                      <h4 className="font-semibold text-base text-[#F4F2EE]">
+                        {rev.title}
+                      </h4>
+                    )}
+                    <p className="text-base text-[#A09FA8] leading-relaxed">
+                      {rev.body}
+                    </p>
 
                     {rev.admin_reply && (
                       <div className="mt-3 p-3 bg-[#181818] border-l-2 border-[#E8A03A] rounded-r-[6px] text-sm text-[#F4F2EE]">

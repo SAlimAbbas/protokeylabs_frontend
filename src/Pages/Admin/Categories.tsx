@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { adminApi } from '@/services/api'
 import { Skeleton } from '@/components/ui/skeleton'
+import { RichTextEditor } from '@/components/ui/RichTextEditor'
 
 export const AdminCategories: React.FC = () => {
   const [categories, setCategories] = useState<Array<{ id: number; name: string; products_count?: number }>>([])
@@ -129,11 +130,11 @@ export const AdminCategories: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-medium text-[#A09FA8] mb-1">Description (optional)</label>
-                <input
-                  type="text"
+                <RichTextEditor
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-base text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                  onChange={setDescription}
+                  placeholder="Category notes..."
+                  minHeight={100}
                 />
               </div>
 

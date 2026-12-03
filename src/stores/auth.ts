@@ -3,6 +3,30 @@ import { customerApi, adminApi } from '@/services/api'
 import { useCartStore } from './cart'
 import { useWishlistStore } from './wishlist'
 
+const CUSTOMER_SESSION_HINT = 'pkl_customer_session'
+
+function setSessionHint(key: string, active: boolean) {
+  if (typeof window === 'undefined') return
+  try {
+    if (active) {
+      window.localStorage.setItem(key, '1')
+    } else {
+      window.localStorage.removeItem(key)
+    }
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+export function hasCustomerSessionHint(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(CUSTOMER_SESSION_HINT) === '1'
+  } catch {
+    return false
+  }
+}
+
 export interface User {
   id: number
   name: string
@@ -65,6 +89,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
       })
 
       set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
+      setSessionHint(CUSTOMER_SESSION_HINT, true)
 
       if (res.cart_items && Array.isArray(res.cart_items)) {
         useCartStore.getState().setItems(res.cart_items)
@@ -91,6 +116,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
       })
 
       set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
+      setSessionHint(CUSTOMER_SESSION_HINT, true)
 
       if (res.cart_items && Array.isArray(res.cart_items)) {
         useCartStore.getState().setItems(res.cart_items)
@@ -117,6 +143,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
       })
 
       set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
+      setSessionHint(CUSTOMER_SESSION_HINT, true)
 
       if (res.cart_items && Array.isArray(res.cart_items)) {
         useCartStore.getState().setItems(res.cart_items)
@@ -144,6 +171,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
 
       if (res.user) {
         set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
+      setSessionHint(CUSTOMER_SESSION_HINT, true)
         if (res.cart_items && Array.isArray(res.cart_items)) {
           useCartStore.getState().setItems(res.cart_items)
         }
@@ -167,6 +195,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
     }
     useCartStore.getState().resetLocalCart()
     useWishlistStore.getState().resetLocalWishlist()
+    setSessionHint(CUSTOMER_SESSION_HINT, false)
     set({ user: null, customerAuthStatus: 'unauthenticated' })
   },
 
@@ -175,6 +204,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
     try {
       const res = await customerApi.getMe()
       if (res.user) {
+        setSessionHint(CUSTOMER_SESSION_HINT, true)
         set({ user: res.user, customerAuthStatus: 'authenticated' })
         if (res.cart_items && Array.isArray(res.cart_items) && res.cart_items.length > 0) {
           useCartStore.getState().setItems(res.cart_items)
@@ -183,9 +213,11 @@ export const useAuthStore = create<AuthState>()((set) => ({
           useWishlistStore.getState().setIds(res.wishlist_ids)
         }
       } else {
+        setSessionHint(CUSTOMER_SESSION_HINT, false)
         set({ user: null, customerAuthStatus: 'unauthenticated' })
       }
     } catch {
+      setSessionHint(CUSTOMER_SESSION_HINT, false)
       set({ user: null, customerAuthStatus: 'unauthenticated' })
     }
   },

@@ -89,3 +89,49 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #E8A03A;
 }
+
+.rich-editor-area:empty::before {
+  content: attr(data-placeholder);
+  color: #a09fa8;
+  pointer-events: none;
+}
+
+.rich-content p + p {
+  margin-top: 0.65rem;
+}
+
+.rich-content ul {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.rich-content ol {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.rich-content li + li {
+  margin-top: 0.35rem;
+}
+
+.rich-content h3,
+.rich-content h4 {
+  color: #f4f2ee;
+  font-weight: 600;
+  margin-top: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.rich-content a {
+  color: #e8a03a;
+  text-decoration: underline;
+}
+
+.rich-content blockquote {
+  border-left: 2px solid #e8a03a;
+  padding-left: 0.75rem;
+  color: #a09fa8;
+  margin: 0.5rem 0;
+}

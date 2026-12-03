@@ -20,7 +20,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   children,
 }) => {
   return (
-    <div className="min-h-screen flex flex-col bg-[#0A0A0A] text-[#F4F2EE]">
+    <div className="min-h-screen flex flex-col bg-[#0A0A0A] text-[#F4F2EE] pb-20 md:pb-0">
       <Navbar user={user} currentPath={currentPath} />
       <SearchOverlay products={products} />
       <CartDrawer />

@@ -4,6 +4,8 @@ import { AdminPagination, PaginationMeta } from '@/components/AdminPagination'
 import { FALLBACK_IMAGE } from '@/lib/images'
 import { ProductVariation, ProductImage } from '@/types'
 import { Skeleton } from '@/components/ui/skeleton'
+import { RichTextEditor } from '@/components/ui/RichTextEditor'
+import { stripHtmlToText } from '@/lib/sanitizeHtml'
 
 interface AdminSeriesItem {
   id: number
@@ -26,6 +28,7 @@ interface AdminProductRow {
   stock_qty: number
   short_description?: string
   description?: string
+  materials_and_finish?: string | null
   material?: string
   height_cm?: number | null
   weight_kg?: number | null
@@ -68,6 +71,7 @@ export const AdminProducts: React.FC = () => {
     stock_qty: '10',
     short_description: '',
     description: '',
+    materials_and_finish: '',
     material: '8K UV Resin & Hand-Painted Acrylics',
     height_cm: '25.0',
     weight_kg: '0.8',
@@ -117,6 +121,7 @@ export const AdminProducts: React.FC = () => {
       stock_qty: '10',
       short_description: '',
       description: '',
+      materials_and_finish: '',
       material: '8K UV Resin & Hand-Painted Acrylics',
       height_cm: '25.0',
       weight_kg: '0.8',
@@ -173,6 +178,7 @@ export const AdminProducts: React.FC = () => {
       stock_qty: String(p.stock_qty || 0),
       short_description: p.short_description || '',
       description: p.description || '',
+      materials_and_finish: p.materials_and_finish || '',
       material: p.material || '',
       height_cm: p.height_cm ? String(p.height_cm) : '',
       weight_kg: p.weight_kg ? String(p.weight_kg) : '',
@@ -356,6 +362,10 @@ export const AdminProducts: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!stripHtmlToText(formData.description)) {
+      setErrMsg('Full description is required.')
+      return
+    }
     setSaving(true)
     setErrMsg('')
     try {
@@ -685,12 +695,23 @@ export const AdminProducts: React.FC = () => {
 
                 <div>
                   <label className="text-sm text-[#A09FA8] block mb-1">Full description</label>
-                  <textarea
-                    rows={3}
+                  <RichTextEditor
                     value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    onChange={(html) => setFormData({ ...formData, description: html })}
                     placeholder="Detailed sculpt, base dimensions, and finish notes..."
-                    className="w-full bg-[#181818] border border-[#262626] rounded-[6px] p-3 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    minHeight={140}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm text-[#A09FA8] block mb-1">
+                    Materials and finish (optional, overrides studio default)
+                  </label>
+                  <RichTextEditor
+                    value={formData.materials_and_finish}
+                    onChange={(html) => setFormData({ ...formData, materials_and_finish: html })}
+                    placeholder="Leave empty to use default studio Materials and finish from Settings..."
+                    minHeight={110}
                   />
                 </div>
               </div>

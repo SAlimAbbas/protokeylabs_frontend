@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { adminApi } from '@/services/api'
 import { AdminCollection, Product } from '@/types'
 import { Skeleton } from '@/components/ui/skeleton'
+import { RichTextEditor } from '@/components/ui/RichTextEditor'
 
 interface SourceOption {
   id: number
@@ -341,11 +342,11 @@ export const AdminCollections: React.FC = () => {
 
               <div>
                 <label className="block text-[#A09FA8] mb-1">Description (optional)</label>
-                <textarea
-                  rows={2}
+                <RichTextEditor
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full bg-[#181818] border border-[#262626] rounded-[6px] p-3 text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                  onChange={setDescription}
+                  placeholder="Describe what belongs in this collection..."
+                  minHeight={110}
                 />
                 {fieldErrors.description && (
                   <p className="text-xs text-[#E5605A] mt-1">{fieldErrors.description[0]}</p>

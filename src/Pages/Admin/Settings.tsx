@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { adminApi } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 
 interface IntegrationsStatus {
   razorpay_configured?: boolean;
@@ -24,6 +25,7 @@ export const AdminSettings: React.FC = () => {
     cod_charge: number;
     instagram_url: string;
     etsy_url: string;
+    materials_and_finish: string;
     integrations?: IntegrationsStatus;
   }>({
     store_name: "ProtoKeyLabs",
@@ -37,6 +39,7 @@ export const AdminSettings: React.FC = () => {
     cod_charge: 2.0,
     instagram_url: "",
     etsy_url: "",
+    materials_and_finish: "",
     integrations: {},
   });
   const [saving, setSaving] = useState(false);
@@ -238,6 +241,18 @@ export const AdminSettings: React.FC = () => {
                     className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm text-[#A09FA8] mb-1">
+                  Product page Materials &amp; finish (default for catalog)
+                </label>
+                <RichTextEditor
+                  value={settings.materials_and_finish}
+                  onChange={(html) => setSettings({ ...settings, materials_and_finish: html })}
+                  placeholder="Default Materials and finish details displayed on product pages..."
+                  minHeight={130}
+                />
               </div>
             </div>
           )}
