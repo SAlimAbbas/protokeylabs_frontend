@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 const Home = lazy(() => import('@/Pages/Home').then((m) => ({ default: m.Home })))
 const ShopIndex = lazy(() => import('@/Pages/Shop/Index').then((m) => ({ default: m.ShopIndex })))
 const ShopShow = lazy(() => import('@/Pages/Shop/Show').then((m) => ({ default: m.ShopShow })))
+const CollectionShow = lazy(() => import('@/Pages/Collection/Show').then((m) => ({ default: m.CollectionShow })))
 const CartIndex = lazy(() => import('@/Pages/Cart/Index').then((m) => ({ default: m.CartIndex })))
 const CheckoutIndex = lazy(() => import('@/Pages/Checkout/Index').then((m) => ({ default: m.CheckoutIndex })))
 const CheckoutSuccess = lazy(() => import('@/Pages/Checkout/Success').then((m) => ({ default: m.CheckoutSuccess })))
@@ -38,6 +39,9 @@ const NotFound = lazy(() => import('@/Pages/Errors/404').then((m) => ({ default:
 const AdminLayout = lazy(() => import('@/Layouts/AdminLayout').then((m) => ({ default: m.AdminLayout })))
 const AdminDashboard = lazy(() => import('@/Pages/Admin/Dashboard').then((m) => ({ default: m.AdminDashboard })))
 const AdminLogin = lazy(() => import('@/Pages/Admin/Login').then((m) => ({ default: m.AdminLogin })))
+const AdminBanners = lazy(() => import('@/Pages/Admin/Banners').then((m) => ({ default: m.AdminBanners })))
+const AdminCollections = lazy(() => import('@/Pages/Admin/Collections').then((m) => ({ default: m.AdminCollections })))
+const AdminHomeLayout = lazy(() => import('@/Pages/Admin/HomeLayout').then((m) => ({ default: m.AdminHomeLayout })))
 const AdminProducts = lazy(() => import('@/Pages/Admin/Products').then((m) => ({ default: m.AdminProducts })))
 const AdminOrders = lazy(() => import('@/Pages/Admin/Orders').then((m) => ({ default: m.AdminOrders })))
 const AdminCustomers = lazy(() => import('@/Pages/Admin/Customers').then((m) => ({ default: m.AdminCustomers })))
@@ -110,6 +114,9 @@ const AdminRoute: React.FC = () => {
     <AdminLayout currentPath={location.pathname} onNavigate={navigate}>
       <Routes>
         <Route index element={<AdminDashboard onNavigate={navigate} />} />
+        <Route path="banners" element={<AdminBanners />} />
+        <Route path="collections" element={<AdminCollections />} />
+        <Route path="home-layout" element={<AdminHomeLayout />} />
         <Route path="products" element={<AdminProducts />} />
         <Route path="orders" element={<AdminOrders />} />
         <Route path="customers" element={<AdminCustomers />} />
@@ -190,6 +197,7 @@ export const App: React.FC = () => {
         <Route path="/" element={<Home user={user} />} />
         <Route path="/shop" element={<ShopIndex user={user} />} />
         <Route path="/shop/:slug" element={<ShopShowRoute />} />
+        <Route path="/collections/:slug" element={<CollectionShow user={user} />} />
         <Route path="/cart" element={<CartIndex user={user} />} />
         <Route path="/checkout" element={<CheckoutIndex user={user} />} />
         <Route path="/checkout/success" element={<CheckoutSuccess />} />

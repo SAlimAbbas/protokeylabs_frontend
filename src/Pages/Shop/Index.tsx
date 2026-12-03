@@ -314,14 +314,14 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
             </div>
 
             {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
                 {Array.from({ length: 6 }).map((_, idx) => (
                   <ProductCardSkeleton key={idx} />
                 ))}
               </div>
             ) : productsList.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                <div className="grid grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
                   {productsList.map((p) => (
                     <ProductCard key={p.id} product={p} />
                   ))}

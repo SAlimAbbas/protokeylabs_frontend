@@ -50,6 +50,8 @@ export const storefrontApi = {
   recordProductView: async (slug: string) => (await apiClient.post(`/products/${slug}/view`)).data,
   getSeries: async () => (await apiClient.get('/series')).data,
   getCategories: async () => (await apiClient.get('/categories')).data,
+  getCollection: async (slug: string, params?: Record<string, unknown>) =>
+    (await apiClient.get(`/collections/${encodeURIComponent(slug)}`, { params })).data,
   validateCoupon: async (code: string, subtotal: number, email?: string) =>
     (await apiClient.post('/coupons/validate', { code, subtotal, email })).data,
   getCheckoutQuote: async (data: Record<string, unknown>) =>
@@ -171,4 +173,34 @@ export const adminApi = {
   updateSettings: async (data: Record<string, unknown>) => (await apiClient.post('/admin/settings', data)).data,
   getCloudinarySignature: async (params: Record<string, unknown>) =>
     (await apiClient.post('/admin/media/cloudinary-signature', { params })).data,
+
+  // Banners
+  getBanners: async () => (await apiClient.get('/admin/banners')).data,
+  uploadBannerImage: async (formData: FormData) =>
+    (await apiClient.post('/admin/banners/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })).data,
+  createBanner: async (data: Record<string, unknown>) => (await apiClient.post('/admin/banners', data)).data,
+  updateBanner: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/banners/${id}`, data)).data,
+  deleteBanner: async (id: number) => (await apiClient.delete(`/admin/banners/${id}`)).data,
+  reorderBanners: async (orderedIds: number[]) => (await apiClient.post('/admin/banners/reorder', { ordered_ids: orderedIds })).data,
+
+  // Collections
+  getCollections: async () => (await apiClient.get('/admin/collections')).data,
+  getCollection: async (id: number) => (await apiClient.get(`/admin/collections/${id}`)).data,
+  createCollection: async (data: Record<string, unknown>) => (await apiClient.post('/admin/collections', data)).data,
+  updateCollection: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/collections/${id}`, data)).data,
+  deleteCollection: async (id: number) => (await apiClient.delete(`/admin/collections/${id}`)).data,
+
+  // Home Sections & FAQs
+  getHomeSections: async () => (await apiClient.get('/admin/home-sections')).data,
+  createHomeSection: async (data: Record<string, unknown>) => (await apiClient.post('/admin/home-sections', data)).data,
+  updateHomeSection: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/home-sections/${id}`, data)).data,
+  deleteHomeSection: async (id: number) => (await apiClient.delete(`/admin/home-sections/${id}`)).data,
+  reorderHomeSections: async (orderedIds: number[]) => (await apiClient.post('/admin/home-sections/reorder', { ordered_ids: orderedIds })).data,
+
+  getFaqs: async () => (await apiClient.get('/admin/faqs')).data,
+  createFaq: async (data: Record<string, unknown>) => (await apiClient.post('/admin/faqs', data)).data,
+  updateFaq: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/faqs/${id}`, data)).data,
+  deleteFaq: async (id: number) => (await apiClient.delete(`/admin/faqs/${id}`)).data,
 }

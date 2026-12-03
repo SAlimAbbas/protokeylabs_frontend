@@ -9,6 +9,9 @@ interface AdminLayoutProps {
 
 const navItems = [
   { label: 'Dashboard', path: '/admin' },
+  { label: 'Banners', path: '/admin/banners' },
+  { label: 'Collections', path: '/admin/collections' },
+  { label: 'Home layout', path: '/admin/home-layout' },
   { label: 'Catalog', path: '/admin/products' },
   { label: 'Orders', path: '/admin/orders' },
   { label: 'Customers', path: '/admin/customers' },

@@ -244,3 +244,152 @@ export interface PaginatedResource<T> {
   next_page_url?: string | null;
   prev_page_url?: string | null;
 }
+
+export type BannerLinkType = 'collection' | 'series' | 'category' | 'product' | 'url' | 'none';
+
+export interface HomeBanner {
+  id: number;
+  title: string;
+  alt: string;
+  desktop_url: string;
+  mobile_url: string;
+  href: string | null;
+  external: boolean;
+  open_in_new_tab: boolean;
+}
+
+export interface CollectionTileItem {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  cover_image?: string | null;
+  href: string;
+}
+
+export interface PromoTileItem {
+  label?: string | null;
+  alt: string;
+  desktop_url: string;
+  mobile_url: string;
+  href: string | null;
+  external: boolean;
+  open_in_new_tab: boolean;
+}
+
+export interface HomeTestimonialItem {
+  id: number;
+  rating: number;
+  title?: string | null;
+  body: string;
+  author_name: string;
+  product_name?: string | null;
+  product_slug?: string | null;
+  created_at?: string | null;
+}
+
+export interface HomeFaqItem {
+  id: number;
+  question: string;
+  answer: string;
+}
+
+export interface HomeUspItem {
+  title: string;
+  detail?: string | null;
+}
+
+export type HomeSectionType =
+  | 'banner_hero'
+  | 'series_strip'
+  | 'statement'
+  | 'collection_tiles'
+  | 'product_grid'
+  | 'product_carousel'
+  | 'promo_tiles'
+  | 'wide_banner'
+  | 'testimonials'
+  | 'faq'
+  | 'usp_strip'
+  | 'commission_cta';
+
+export interface HomeSectionPayload {
+  id: number;
+  type: HomeSectionType | string;
+  title?: string | null;
+  subtitle?: string | null;
+  banners?: HomeBanner[];
+  series?: Series[];
+  headline?: string;
+  link_label?: string | null;
+  href?: string | null;
+  external?: boolean;
+  open_in_new_tab?: boolean;
+  tiles?: CollectionTileItem[] | PromoTileItem[];
+  collection?: {
+    id: number;
+    name: string;
+    slug: string;
+    href: string;
+  };
+  products?: Product[];
+  desktop_url?: string;
+  mobile_url?: string;
+  alt?: string;
+  reviews?: HomeTestimonialItem[];
+  faqs?: HomeFaqItem[];
+  items?: HomeUspItem[];
+  cta_label?: string;
+}
+
+export interface AdminBanner {
+  id: number;
+  title: string;
+  desktop_image: string;
+  mobile_image: string;
+  link_type: BannerLinkType;
+  link_target?: string | null;
+  link_url?: string | null;
+  open_in_new_tab: boolean;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface AdminCollection {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  cover_image?: string | null;
+  type: 'manual' | 'series' | 'category' | 'tag' | 'rule';
+  rule?: 'new_arrivals' | 'sale' | 'featured' | 'bestsellers' | null;
+  source_id?: number | null;
+  product_limit: number;
+  is_active: boolean;
+  sort_order: number;
+  products_count?: number;
+  home_sections_count?: number;
+  products?: Array<Product & { pivot?: { position: number } }>;
+}
+
+export interface AdminHomeSection {
+  id: number;
+  type: HomeSectionType;
+  title?: string | null;
+  subtitle?: string | null;
+  collection_id?: number | null;
+  collection?: { id: number; name: string; slug: string } | null;
+  config?: Record<string, unknown> | null;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface AdminFaq {
+  id: number;
+  question: string;
+  answer: string;
+  is_active: boolean;
+  sort_order: number;
+}
