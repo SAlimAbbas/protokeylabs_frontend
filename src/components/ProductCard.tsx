@@ -8,6 +8,7 @@ import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
 import { cloudinaryImageUrl, cloudinarySrcSet, FALLBACK_IMAGE } from '@/lib/images'
 import { allocateCardStaggerSlot, subscribeCardTicker } from '@/lib/cardTicker'
+import { useMoney } from '@/lib/money'
 import { HeartIcon } from '@/components/icons'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -38,6 +39,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const addItem = useCartStore((state) => state.addItem);
   const { toggle, isWishlisted } = useWishlistStore();
   const { addToast, openCartDrawer } = useUIStore();
+  const money = useMoney();
 
   const wishlisted = isWishlisted(product.id);
 
@@ -266,13 +268,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {product.name}
           </h3>
 
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className={`font-mono text-sm sm:text-base font-semibold ${isOnSale ? 'text-[#E5605A]' : 'text-[#F4F2EE]'}`}>
-              ${Number(product.price).toFixed(2)}
+          <div className="flex flex-wrap items-baseline gap-2" title={money.rateTitle}>
+            <span className={`font-mono tabular-nums text-sm sm:text-base font-semibold ${isOnSale ? 'text-[#E5605A]' : 'text-[#F4F2EE]'}`}>
+              {money.format(product.price)}
             </span>
             {isOnSale && (
-              <span className="font-mono text-xs text-[#A09FA8] line-through">
-                ${Number(product.compare_price).toFixed(2)}
+              <span className="font-mono tabular-nums text-xs text-[#A09FA8] line-through">
+                {money.format(product.compare_price ?? 0)}
               </span>
             )}
             {product.stock_qty <= 5 && product.stock_qty > 0 && (

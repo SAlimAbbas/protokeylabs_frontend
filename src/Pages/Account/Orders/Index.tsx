@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Order, User } from '@/types'
 import { customerApi } from '@/services/api'
 import { FALLBACK_IMAGE } from '@/lib/images'
+import { formatConvertedAmount, formatUsd } from '@/lib/money'
 
 export interface OrdersIndexProps {
   orders?: Order[];
@@ -121,10 +122,15 @@ export const OrdersIndex: React.FC<OrdersIndexProps> = ({
 
                   <div className="flex items-center justify-between md:justify-end gap-6 w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-[#262626]">
                     <div className="text-right">
-                      <span className="text-xs text-[#A09FA8] block">Total</span>
+                      <span className="text-xs text-[#A09FA8] block">Total (USD)</span>
                       <span className="font-mono text-lg font-semibold text-[#E8A03A]">
-                        ${Number(order.total).toFixed(2)}
+                        {formatUsd(order.total)}
                       </span>
+                      {order.display_currency && order.display_currency !== 'USD' && order.display_total != null && (
+                        <span className="font-mono text-xs text-[#A09FA8] block">
+                          {formatConvertedAmount(order.display_total, order.display_currency)}
+                        </span>
+                      )}
                     </div>
 
                     <a

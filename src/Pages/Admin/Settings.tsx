@@ -258,9 +258,13 @@ export const AdminSettings: React.FC = () => {
           )}
 
           {activeTab === "shipping" && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="space-y-4">
+              <div className="p-3.5 rounded-[6px] bg-[#181818] border border-[#262626] text-xs text-[#A09FA8]">
+                Fallback shipping amounts (in <span className="font-mono text-[#F4F2EE]">USD</span>) used only if unlisted countries are allowed. Manage per-country zones under Shipping in the sidebar.
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm text-[#A09FA8] mb-1">Free shipping minimum</label>
+                <label className="block text-sm text-[#A09FA8] mb-1">Free shipping minimum (USD)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -274,7 +278,7 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm text-[#A09FA8] mb-1">Standard shipping fee</label>
+                <label className="block text-sm text-[#A09FA8] mb-1">Standard shipping fee (USD)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -288,7 +292,7 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm text-[#A09FA8] mb-1">Express shipping fee</label>
+                <label className="block text-sm text-[#A09FA8] mb-1">Express shipping fee (USD)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -299,6 +303,7 @@ export const AdminSettings: React.FC = () => {
                   }
                   className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 font-mono text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
                 />
+              </div>
               </div>
             </div>
           )}
@@ -319,7 +324,7 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm text-[#A09FA8] mb-1">COD handling fee</label>
+                <label className="block text-sm text-[#A09FA8] mb-1">COD handling fee (USD)</label>
                 <input
                   type="number"
                   step="0.01"

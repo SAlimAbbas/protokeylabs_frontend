@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "check:no-svg": "node scripts/check-no-svg.mjs",
-    "build": "node scripts/check-no-svg.mjs && tsc && vite build",
+    "check:prices": "node scripts/check-prices.mjs",
+    "build": "node scripts/check-no-svg.mjs && node scripts/check-prices.mjs && tsc && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

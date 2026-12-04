@@ -5,6 +5,7 @@ import { useCartStore } from '@/stores/cart'
 import { Product, Series } from '@/types'
 import { storefrontApi } from '@/services/api'
 import { cloudinaryImageUrl, FALLBACK_IMAGE } from '@/lib/images'
+import { useMoney } from '@/lib/money'
 
 export interface SearchOverlayProps {
   products?: Product[];
@@ -18,6 +19,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
   const navigate = useNavigate();
   const { searchOpen, closeSearch, openCartDrawer, addToast } = useUIStore();
   const addItem = useCartStore((state) => state.addItem);
+  const money = useMoney();
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Product[]>([]);
@@ -207,8 +209,8 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
                         <div className="space-y-2">
                           <h4 className="text-base font-medium text-[#F4F2EE] truncate">{product.name}</h4>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-sm text-[#E8A03A]">
-                              ${Number(product.price).toFixed(2)}
+                            <span className="font-mono tabular-nums text-sm text-[#E8A03A]" title={money.rateTitle}>
+                              {money.format(product.price)}
                             </span>
                             <button
                               type="button"
@@ -271,8 +273,8 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
                             />
                           </div>
                           <h4 className="text-sm font-medium text-[#F4F2EE] truncate">{p.name}</h4>
-                          <span className="font-mono text-sm text-[#E8A03A]">
-                            ${Number(p.price).toFixed(2)}
+                          <span className="font-mono tabular-nums text-sm text-[#E8A03A]" title={money.rateTitle}>
+                            {money.format(p.price)}
                           </span>
                         </div>
                       );

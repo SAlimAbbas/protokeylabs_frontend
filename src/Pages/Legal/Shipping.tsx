@@ -22,11 +22,11 @@ export const ShippingPolicy: React.FC = () => {
       <section id="rates" className="space-y-2">
         <h2 className="font-display text-2xl text-[#F4F2EE] uppercase">2. Shipping Rates & Thresholds</h2>
         <p>
-          • <strong>Free Worldwide Shipping</strong>: Automatically applies to any order with a subtotal of $75 or greater.
+          • <strong>Zone-Based Shipping</strong>: Shipping rates, free-shipping thresholds, express availability, and Cash on Delivery eligibility depend on your destination shipping zone and are calculated dynamically in your bag and at checkout once your shipping country is selected.
           <br />
-          • <strong>Standard Air Shipping</strong>: Flat rate $9.99 for orders under $75.
+          • <strong>Standard Air Shipping</strong>: Available for all supported shipping zones, with estimated transit windows shown before you place your order.
           <br />
-          • <strong>Express Priority Courier</strong>: Flat rate $24.99 with expedited 3–7 day transit.
+          • <strong>Express Priority Courier</strong>: Shown automatically at checkout when supported for your destination country.
         </p>
       </section>
 

@@ -8,6 +8,7 @@ import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/Button'
 import { Product, Series, Category, User } from '@/types'
 import { storefrontApi } from '@/services/api'
+import { useMoney } from '@/lib/money'
 
 export interface ShopIndexProps {
   products?: Product[];
@@ -24,6 +25,7 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
 }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const money = useMoney();
 
   const selectedSeries = useMemo(() => {
     const raw = searchParams.get('series') || '';
@@ -188,7 +190,7 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
                 onClick={() => updateParams({ max_price: null })}
                 className="px-3 py-1 rounded-[6px] bg-[#121212] border border-[#262626] text-xs text-[#E8A03A] cursor-pointer"
               >
-                Max ${maxPrice} (Reset)
+                Max {money.format(maxPrice)} (Reset)
               </button>
             )}
             <button
@@ -268,7 +270,9 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
               <div className="space-y-3 pt-4 border-t border-[#262626]">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-medium text-[#A09FA8]">Max price</span>
-                  <span className="font-mono font-semibold text-[#E8A03A]">${maxPrice}</span>
+                  <span className="font-mono font-semibold text-[#E8A03A]" title={money.rateTitle}>
+                  {money.format(maxPrice)}
+                </span>
                 </div>
                 <input
                   type="range"
@@ -388,7 +392,9 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium text-[#A09FA8]">Max price</span>
-                <span className="font-mono font-semibold text-[#E8A03A]">${maxPrice}</span>
+                <span className="font-mono font-semibold text-[#E8A03A]" title={money.rateTitle}>
+                  {money.format(maxPrice)}
+                </span>
               </div>
               <input
                 type="range"

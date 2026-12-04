@@ -536,8 +536,8 @@ export const AdminProducts: React.FC = () => {
                       <td className="py-3.5 px-4 font-mono">
                         <div className="text-[#F4F2EE] font-semibold">
                           {minPrice === maxPrice
-                            ? `$${minPrice.toFixed(2)}`
-                            : `$${minPrice.toFixed(2)} - $${maxPrice.toFixed(2)}`}
+                            ? `$${minPrice.toFixed(2)} USD`
+                            : `$${minPrice.toFixed(2)} - $${maxPrice.toFixed(2)} USD`}
                         </div>
                         <div className="text-xs text-[#E8A03A] mt-0.5">
                           {varCount > 0 ? `${varCount} scale options` : 'Standard scale'}
@@ -856,8 +856,8 @@ export const AdminProducts: React.FC = () => {
                         <th className="py-2.5 px-3">Default</th>
                         <th className="py-2.5 px-3">Scale</th>
                         <th className="py-2.5 px-3">Height (cm)</th>
-                        <th className="py-2.5 px-3">Price ($)</th>
-                        <th className="py-2.5 px-3">Compare ($)</th>
+                        <th className="py-2.5 px-3">Price ($ USD)</th>
+                        <th className="py-2.5 px-3">Compare ($ USD)</th>
                         <th className="py-2.5 px-3">Stock</th>
                         <th className="py-2.5 px-3">SKU</th>
                         <th className="py-2.5 px-3 text-right">Action</th>

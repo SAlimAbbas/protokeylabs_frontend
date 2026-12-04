@@ -1,11 +1,13 @@
 import React, { useState } from 'react'
 import { Button } from '@/components/Button'
 import { useUIStore } from '@/stores/ui'
+import { useCurrencyStore } from '@/stores/currency'
 
 export const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
   const { addToast } = useUIStore();
+  const { currency, supportedCurrencies, setCurrency } = useCurrencyStore();
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,7 +167,22 @@ export const Footer: React.FC = () => {
 
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-[#262626] flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#A09FA8]">
         <p>ProtoKeyLabs Studio. All rights reserved.</p>
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="inline-flex items-center gap-2 text-xs text-[#A09FA8]">
+            <span>Currency</span>
+            <select
+              aria-label="Display currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="bg-[#121212] text-[#F4F2EE] font-mono text-xs rounded-[6px] border border-[#262626] focus:border-[#E8A03A] px-2.5 py-1.5 outline-none cursor-pointer"
+            >
+              {supportedCurrencies.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+          </label>
           <a href="/privacy-policy" className="hover:text-[#F4F2EE]">
             Privacy
           </a>

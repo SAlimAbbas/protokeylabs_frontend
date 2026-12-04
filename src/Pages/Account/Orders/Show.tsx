@@ -8,6 +8,7 @@ import { useUIStore } from '@/stores/ui'
 import { API_BASE_URL, customerApi } from '@/services/api'
 import { Order, User } from '@/types'
 import { FALLBACK_IMAGE } from '@/lib/images'
+import { formatConvertedAmount, formatUsd } from '@/lib/money'
 
 export interface OrderShowProps {
   order?: Order;
@@ -247,13 +248,13 @@ export const OrderShow: React.FC<OrderShowProps> = ({
                     <div>
                       <h4 className="text-base font-medium text-[#F4F2EE]">{item.product_name}</h4>
                       <span className="text-sm text-[#A09FA8] font-mono">
-                        Qty: {item.qty} x ${Number(item.price).toFixed(2)}
+                        Qty: {item.qty} x {formatUsd(item.price)}
                       </span>
                     </div>
                   </div>
 
                   <span className="font-mono text-base font-semibold text-[#E8A03A]">
-                    ${(item.price * item.qty).toFixed(2)}
+                    {formatUsd(item.price * item.qty)}
                   </span>
                 </div>
               ))}
@@ -263,14 +264,14 @@ export const OrderShow: React.FC<OrderShowProps> = ({
               <div className="flex justify-between">
                 <span>Subtotal</span>
                 <span className="font-mono text-[#F4F2EE]">
-                  ${Number(currentOrder.subtotal).toFixed(2)}
+                  {formatUsd(currentOrder.subtotal)}
                 </span>
               </div>
               {currentOrder.discount_amount > 0 && (
                 <div className="flex justify-between text-[#4CAF7D]">
                   <span>Discount</span>
                   <span className="font-mono">
-                    -${Number(currentOrder.discount_amount).toFixed(2)}
+                    -{formatUsd(currentOrder.discount_amount)}
                   </span>
                 </div>
               )}
@@ -279,15 +280,31 @@ export const OrderShow: React.FC<OrderShowProps> = ({
                 <span className="font-mono text-[#F4F2EE]">
                   {currentOrder.shipping_charge === 0
                     ? 'Free'
-                    : `$${Number(currentOrder.shipping_charge).toFixed(2)}`}
+                    : formatUsd(currentOrder.shipping_charge)}
                 </span>
               </div>
               <div className="flex justify-between text-base font-semibold text-[#F4F2EE] pt-3 border-t border-[#262626]">
-                <span>Total</span>
+                <span>Total Charged (USD)</span>
                 <span className="font-mono text-xl text-[#E8A03A]">
-                  ${Number(currentOrder.total).toFixed(2)}
+                  {formatUsd(currentOrder.total)}
                 </span>
               </div>
+              {currentOrder.display_currency &&
+                currentOrder.display_currency !== 'USD' &&
+                currentOrder.display_total != null && (
+                  <div className="flex justify-between text-xs text-[#A09FA8]">
+                    <span>
+                      Local equivalent ({currentOrder.display_currency}, saved FX{' '}
+                      {Number(currentOrder.fx_rate ?? 1).toFixed(4)})
+                    </span>
+                    <span className="font-mono">
+                      {formatConvertedAmount(
+                        currentOrder.display_total,
+                        currentOrder.display_currency
+                      )}
+                    </span>
+                  </div>
+                )}
             </div>
           </div>
 

@@ -151,8 +151,10 @@ export interface Address {
   address_line2?: string | null;
   city: string;
   state: string;
+  state_code?: string | null;
   pincode: string;
   country: string;
+  country_code?: string | null;
   is_default: boolean;
 }
 
@@ -191,6 +193,9 @@ export interface Order {
   shipping_charge: number;
   tax_amount: number;
   total: number;
+  display_currency?: string;
+  fx_rate?: number;
+  display_total?: number;
   cod_charge?: number;
   coupon_id?: number | null;
   coupon_code?: string | null;
@@ -201,8 +206,10 @@ export interface Order {
   shipping_address_line2?: string | null;
   shipping_city: string;
   shipping_state: string;
+  shipping_state_code?: string | null;
   shipping_pincode: string;
   shipping_country: string;
+  shipping_country_code?: string | null;
   shipping_method: 'standard' | 'express';
   customer_notes?: string | null;
   admin_notes?: string | null;

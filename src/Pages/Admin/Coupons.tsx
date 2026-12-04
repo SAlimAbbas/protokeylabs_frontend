@@ -130,10 +130,10 @@ export const AdminCoupons: React.FC = () => {
                   </button>
                 </div>
                 <div className="font-mono text-2xl font-bold text-[#F4F2EE]">
-                  {c.type === 'percent' ? `${c.value}% OFF` : `$${Number(c.value).toFixed(2)} OFF`}
+                  {c.type === 'percent' ? `${c.value}% OFF` : `$${Number(c.value).toFixed(2)} USD OFF`}
                 </div>
                 <div className="text-sm text-[#A09FA8] mt-1">
-                  Min order: ${Number(c.min_order_value || 0).toFixed(2)}
+                  Min order: ${Number(c.min_order_value || 0).toFixed(2)} USD
                 </div>
               </div>
 
@@ -185,7 +185,7 @@ export const AdminCoupons: React.FC = () => {
                     className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-base text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
                   >
                     <option value="percent">Percent (%)</option>
-                    <option value="fixed">Fixed ($)</option>
+                    <option value="fixed">Fixed ($ USD)</option>
                   </select>
                 </div>
                 <div>
@@ -202,7 +202,7 @@ export const AdminCoupons: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-[#A09FA8] mb-1">Min order ($)</label>
+                  <label className="block text-sm font-medium text-[#A09FA8] mb-1">Min order ($ USD)</label>
                   <input
                     type="number"
                     value={formData.min_order_value}

@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { CheckoutLayout } from '@/Layouts/CheckoutLayout'
 import { Button } from '@/components/Button'
-import { Input, Select } from '@/components/Input'
+import { Input } from '@/components/Input'
+import { GeoAddressFields } from '@/components/GeoAddressFields'
 import { useCartStore } from '@/stores/cart'
 import { useUIStore } from '@/stores/ui'
-import { storefrontApi } from '@/services/api'
+import { useCurrencyStore } from '@/stores/currency'
+import { formatUsd, useMoney } from '@/lib/money'
+import { customerApi, storefrontApi } from '@/services/api'
 import { User, Address } from '@/types'
 
 function loadRazorpayScript(): Promise<boolean> {
@@ -56,8 +59,10 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
   const [addressLine2, setAddressLine2] = useState('');
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
+  const [stateCode, setStateCode] = useState('');
   const [pincode, setPincode] = useState('');
-  const [country, setCountry] = useState('India');
+  const [country, setCountry] = useState('');
+  const [countryCode, setCountryCode] = useState('');
   const [shippingMethod, setShippingMethod] = useState<'standard' | 'express'>('standard');
   const [paymentMethod, setPaymentMethod] = useState<'razorpay' | 'cod'>(
     propOnlineEnabled ? 'razorpay' : 'cod'
@@ -65,14 +70,44 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
 
   const { items, coupon, removeCoupon, subtotal, discount, total, clearCart } = useCartStore();
   const { addToast } = useUIStore();
+  const detectedCountry = useCurrencyStore((s) => s.detectedCountry);
+  const money = useMoney();
 
-  // Item 14: Populate user fields cleanly after async fetchCustomer() completes on full reload
+  // Populate user & default address fields cleanly after async fetchCustomer() completes
   useEffect(() => {
     if (!user) return;
     setEmail((prev) => prev || user.email || '');
     setPhone((prev) => prev || user.phone || '');
     setName((prev) => prev || user.name || '');
-  }, [user]);
+
+    if (!country && !countryCode && addresses.length === 0) {
+      customerApi
+        .getAddresses()
+        .then((res) => {
+          const list: Address[] = res?.addresses || [];
+          const def = list.find((a) => a.is_default) || list[0];
+          if (def) {
+            setName((p) => p || def.name || '');
+            setPhone((p) => p || def.phone || '');
+            setAddressLine1((p) => p || def.address_line1 || '');
+            setAddressLine2((p) => p || def.address_line2 || '');
+            setCity((p) => p || def.city || '');
+            setState((p) => p || def.state || '');
+            setStateCode((p) => p || def.state_code || '');
+            setPincode((p) => p || def.pincode || '');
+            setCountry((p) => p || def.country || '');
+            setCountryCode((p) => p || def.country_code || '');
+          }
+        })
+        .catch(() => {});
+    }
+  }, [user, addresses.length]);
+
+  useEffect(() => {
+    if (!countryCode && !country && detectedCountry) {
+      setCountryCode(detectedCountry);
+    }
+  }, [detectedCountry, countryCode, country]);
 
   const [serverQuote, setServerQuote] = useState<{
     subtotal: number;
@@ -80,9 +115,16 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
     shipping_charge: number;
     cod_charge: number;
     total: number;
-    free_shipping_threshold?: number;
+    free_shipping_threshold?: number | null;
+    shipping_options?: Array<{ method: 'standard' | 'express'; label: string; rate_usd: number }>;
+    estimated_days_min?: number;
+    estimated_days_max?: number;
+    cod_allowed?: boolean;
+    zone_name?: string | null;
+    shipping_method?: 'standard' | 'express';
   } | null>(null);
   const [quoteError, setQuoteError] = useState<string>('');
+  const [quoteLoading, setQuoteLoading] = useState<boolean>(false);
 
   useEffect(() => {
     storefrontApi
@@ -112,6 +154,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
 
     const timer = window.setTimeout(() => {
       setQuoteError('');
+      setQuoteLoading(true);
       storefrontApi
         .getCheckoutQuote({
           items: items.map((i) => ({
@@ -119,21 +162,32 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
             variation_id: i.variation_id,
             qty: i.qty,
           })),
+          shipping_country: countryCode || country || undefined,
+          shipping_country_code: countryCode || undefined,
+          shipping_state: state || undefined,
           shipping_method: shippingMethod,
           payment_method: paymentMethod,
           coupon_code: coupon?.code || undefined,
           email: validQuoteEmail,
+          display_currency: money.currency,
         })
         .then((res) => {
           if (res?.success && res.quote) {
             setServerQuote(res.quote);
             setQuoteError('');
+            if (res.quote.shipping_method && res.quote.shipping_method !== shippingMethod) {
+              setShippingMethod(res.quote.shipping_method);
+            }
+            if (res.quote.cod_allowed === false && paymentMethod === 'cod' && onlinePaymentEnabled) {
+              setPaymentMethod('razorpay');
+            }
           }
         })
         .catch((err) => {
+          const countryErr = err?.response?.data?.errors?.shipping_country?.[0];
           const couponErr = err?.response?.data?.errors?.coupon_code?.[0];
           const itemErr = err?.response?.data?.errors?.items?.[0];
-          const msg = couponErr || itemErr || err?.response?.data?.message || 'Unable to verify order quote.';
+          const msg = countryErr || couponErr || itemErr || err?.response?.data?.message || 'Unable to verify order quote.';
           setServerQuote(null);
           setQuoteError(msg);
           if (couponErr && coupon) {
@@ -144,23 +198,26 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
               message: couponErr,
             });
           }
-        });
-    }, 500);
+        })
+        .finally(() => setQuoteLoading(false));
+    }, 350);
 
     return () => window.clearTimeout(timer);
-  }, [itemsKey, shippingMethod, paymentMethod, coupon?.code, validQuoteEmail]);
+  }, [itemsKey, country, countryCode, state, shippingMethod, paymentMethod, coupon?.code, validQuoteEmail, money.currency, onlinePaymentEnabled]);
 
+  const codAvailable = codEnabled && (serverQuote ? serverQuote.cod_allowed !== false : true);
   const currentSubtotal = serverQuote ? serverQuote.subtotal : subtotal();
   const currentDiscount = serverQuote ? serverQuote.discount_amount : discount();
-  const isFreeShipping = currentSubtotal >= (serverQuote?.free_shipping_threshold ?? 75);
+  const freeThreshold = serverQuote?.free_shipping_threshold;
+  const isFreeShipping = freeThreshold != null ? currentSubtotal >= freeThreshold : false;
   const shippingCharge = serverQuote
     ? serverQuote.shipping_charge
     : shippingMethod === 'express'
       ? 24.99
-      : isFreeShipping
+      : currentSubtotal >= 75
         ? 0
         : 9.99;
-  const codCharge = serverQuote ? serverQuote.cod_charge : paymentMethod === 'cod' ? 2.0 : 0;
+  const codCharge = serverQuote ? serverQuote.cod_charge : paymentMethod === 'cod' && codAvailable ? 2.0 : 0;
   const grandTotal = serverQuote ? serverQuote.total : total() + shippingCharge + codCharge;
 
   const handleStep1Submit = (e: React.FormEvent) => {
@@ -171,11 +228,12 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
 
   const handleStep2Submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !addressLine1 || !city || !state || !pincode) return;
+    if (!name || !addressLine1 || !city || !state || !pincode || (!country && !countryCode) || quoteError) return;
     setStep(3);
   };
 
   const handleFinalPayment = async () => {
+    if (quoteError) return;
     setIsProcessing(true);
 
     try {
@@ -194,10 +252,13 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
         shipping_address_line2: addressLine2 || '',
         shipping_city: city,
         shipping_state: state,
+        shipping_state_code: stateCode || undefined,
         shipping_pincode: pincode,
-        shipping_country: country,
+        shipping_country: country || countryCode,
+        shipping_country_code: countryCode || undefined,
         shipping_method: shippingMethod,
         payment_method: paymentMethod,
+        display_currency: money.currency,
       };
 
       const res = await storefrontApi.checkout(orderPayload);
@@ -429,70 +490,83 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                   <Input label="Recipient name" required value={name} onChange={(e) => setName(e.target.value)} />
                   <Input label="Street address" required value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} />
                   <Input label="Apartment or landmark (optional)" value={addressLine2} onChange={(e) => setAddressLine2(e.target.value)} />
+                  <Input label="City" required value={city} onChange={(e) => setCity(e.target.value)} />
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <Input label="City" required value={city} onChange={(e) => setCity(e.target.value)} />
-                    <Input label="State" required value={state} onChange={(e) => setState(e.target.value)} />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <Input
-                      label="Pincode / Postal code"
-                      required
-                      value={pincode}
-                      onChange={(e) => setPincode(e.target.value.replace(/[^0-9A-Za-z\s\-]/g, ''))}
-                    />
-                    <Select label="Country" value={country} onChange={(e) => setCountry(e.target.value)}>
-                      <option value="India">India</option>
-                      <option value="United States">United States</option>
-                      <option value="United Kingdom">United Kingdom</option>
-                      <option value="Germany">Germany</option>
-                      <option value="Canada">Canada</option>
-                      <option value="Australia">Australia</option>
-                      <option value="Japan">Japan</option>
-                    </Select>
-                  </div>
+                  <GeoAddressFields
+                    country={country}
+                    countryCode={countryCode}
+                    stateValue={state}
+                    stateCode={stateCode}
+                    postalCode={pincode}
+                    countryError={quoteError && quoteError.toLowerCase().includes('ship') ? quoteError : undefined}
+                    onCountryChange={(countryName, iso2, phonePrefix) => {
+                      setCountry(countryName);
+                      setCountryCode(iso2);
+                      if (!phone.trim() && phonePrefix) {
+                        setPhone(`${phonePrefix} `);
+                      }
+                    }}
+                    onStateChange={(nameVal, codeVal) => {
+                      setState(nameVal);
+                      setStateCode(codeVal);
+                    }}
+                    onPostalCodeChange={setPincode}
+                  />
 
                   <div className="space-y-3 pt-4 border-t border-[#262626]">
-                    <span className="text-sm font-medium text-[#A09FA8] block">Delivery method</span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setShippingMethod('standard')}
-                        className={`p-4 rounded-[6px] border text-left cursor-pointer ${
-                          shippingMethod === 'standard' ? 'bg-[#181818] border-[#E8A03A]' : 'bg-[#0A0A0A] border-[#262626]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm font-semibold text-[#F4F2EE]">Standard</span>
-                          <span className="font-mono text-sm font-semibold text-[#E8A03A]">
-                            {isFreeShipping ? 'Free' : '$9.99'}
-                          </span>
-                        </div>
-                        <span className="text-xs text-[#A09FA8]">7-21 business days</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setShippingMethod('express')}
-                        className={`p-4 rounded-[6px] border text-left cursor-pointer ${
-                          shippingMethod === 'express' ? 'bg-[#181818] border-[#E8A03A]' : 'bg-[#0A0A0A] border-[#262626]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm font-semibold text-[#F4F2EE]">Express</span>
-                          <span className="font-mono text-sm font-semibold text-[#E8A03A]">$24.99</span>
-                        </div>
-                        <span className="text-xs text-[#A09FA8]">3-7 business days</span>
-                      </button>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-[#A09FA8]">Delivery method</span>
+                      {serverQuote?.estimated_days_min && serverQuote?.estimated_days_max && !quoteError && (
+                        <span className="text-xs font-mono text-[#A09FA8]">
+                          Est. {serverQuote.estimated_days_min}-{serverQuote.estimated_days_max} business days
+                        </span>
+                      )}
                     </div>
+
+                    {quoteError ? (
+                      <div className="p-3.5 rounded-[6px] bg-[#181818] border border-[#E5605A] text-sm text-[#E5605A]">
+                        {quoteError}
+                      </div>
+                    ) : quoteLoading && !serverQuote ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="h-[78px] rounded-[6px] bg-[#181818] border border-[#262626] animate-pulse" />
+                        <div className="h-[78px] rounded-[6px] bg-[#181818] border border-[#262626] animate-pulse" />
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {(serverQuote?.shipping_options || [
+                          { method: 'standard' as const, label: 'Standard', rate_usd: isFreeShipping ? 0 : shippingCharge },
+                        ]).map((opt) => (
+                          <button
+                            key={opt.method}
+                            type="button"
+                            onClick={() => setShippingMethod(opt.method)}
+                            className={`p-4 rounded-[6px] border text-left cursor-pointer ${
+                              shippingMethod === opt.method ? 'bg-[#181818] border-[#E8A03A]' : 'bg-[#0A0A0A] border-[#262626]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-sm font-semibold text-[#F4F2EE]">{opt.label}</span>
+                              <span className="font-mono tabular-nums text-sm font-semibold text-[#E8A03A]" title={money.rateTitle}>
+                                {opt.rate_usd === 0 ? 'Free' : money.format(opt.rate_usd)}
+                              </span>
+                            </div>
+                            <span className="text-xs text-[#A09FA8]">
+                              {serverQuote?.estimated_days_min && serverQuote?.estimated_days_max
+                                ? `${serverQuote.estimated_days_min}-${serverQuote.estimated_days_max} business days`
+                                : 'Tracked courier'}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="pt-2 flex items-center justify-between">
                     <Button type="button" variant="ghost" onClick={() => setStep(1)}>
                       Back
                     </Button>
-                    <Button type="submit" variant="primary" size="lg">
+                    <Button type="submit" variant="primary" size="lg" disabled={Boolean(quoteError) || quoteLoading}>
                       Continue to payment
                     </Button>
                   </div>
@@ -537,7 +611,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                       </div>
                     </div>
 
-                    {codEnabled && (
+                    {codAvailable && (
                       <div
                         onClick={() => setPaymentMethod('cod')}
                         className={`p-5 rounded-[6px] border cursor-pointer flex items-start gap-4 ${
@@ -556,6 +630,11 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                         </div>
                       </div>
                     )}
+                    {!codAvailable && (
+                      <div className="p-3.5 rounded-[6px] bg-[#181818] border border-[#262626] text-xs text-[#A09FA8]">
+                        Cash on delivery is not available for the selected destination.
+                      </div>
+                    )}
                   </div>
 
                   <div className="p-4 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#A09FA8]">
@@ -570,10 +649,11 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                       type="button"
                       variant="primary"
                       size="lg"
+                      disabled={Boolean(quoteError) || (!codAvailable && !onlinePaymentEnabled)}
                       isLoading={isProcessing}
                       onClick={handleFinalPayment}
                     >
-                      {paymentMethod === 'cod' ? 'Place COD order' : 'Pay'} ${grandTotal.toFixed(2)}
+                      {paymentMethod === 'cod' ? 'Place COD order' : 'Pay'} {money.format(grandTotal)}
                     </Button>
                   </div>
                 </div>
@@ -611,8 +691,8 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                       )}
                     </div>
                   </div>
-                  <span className="font-mono text-xs font-bold text-[#E8A03A]">
-                    ${(it.price * it.qty).toFixed(2)}
+                  <span className="font-mono tabular-nums text-xs font-bold text-[#E8A03A]" title={money.rateTitle}>
+                    {money.format(it.price * it.qty)}
                   </span>
                 </div>
               ))}
@@ -621,34 +701,39 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
             <div className="border-t border-[#2A2A34] pt-4 space-y-2 text-xs text-[#8A8794]">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span className="font-mono font-bold text-[#F4F2EE]">
-                  ${currentSubtotal.toFixed(2)}
+                <span className="font-mono tabular-nums font-bold text-[#F4F2EE]" title={money.rateTitle}>
+                  {money.format(currentSubtotal)}
                 </span>
               </div>
               {currentDiscount > 0 && (
                 <div className="flex justify-between text-[#4CAF7D]">
                   <span>Discount</span>
-                  <span className="font-mono font-bold">-${currentDiscount.toFixed(2)}</span>
+                  <span className="font-mono tabular-nums font-bold">-{money.format(currentDiscount)}</span>
                 </div>
               )}
               <div className="flex justify-between">
                 <span>Shipping ({shippingMethod})</span>
-                <span className="font-mono font-bold text-[#F4F2EE]">
-                  {shippingCharge === 0 ? 'FREE' : `$${shippingCharge.toFixed(2)}`}
+                <span className="font-mono tabular-nums font-bold text-[#F4F2EE]" title={money.rateTitle}>
+                  {quoteError ? 'Unavailable' : shippingCharge === 0 ? 'FREE' : money.format(shippingCharge)}
                 </span>
               </div>
               {codCharge > 0 && (
                 <div className="flex justify-between text-[#E8A03A]">
                   <span>COD Handling</span>
-                  <span className="font-mono font-bold">${codCharge.toFixed(2)}</span>
+                  <span className="font-mono tabular-nums font-bold">{money.format(codCharge)}</span>
                 </div>
               )}
               <div className="flex justify-between text-base font-semibold text-[#F4F2EE] pt-3 border-t border-[#2A2A34]">
                 <span>Grand Total</span>
-                <span className="font-mono text-xl font-bold text-[#E8A03A]">
-                  ${grandTotal.toFixed(2)}
+                <span className="font-mono tabular-nums text-xl font-bold text-[#E8A03A]" title={money.rateTitle}>
+                  {quoteError ? '—' : money.format(grandTotal)}
                 </span>
               </div>
+              {!quoteError && money.currency !== 'USD' && (
+                <p className="text-xs text-[#A09FA8] pt-1">
+                  Charged as {formatUsd(grandTotal)} USD; approximate local price {money.format(grandTotal)}.
+                </p>
+              )}
             </div>
           </div>
         </div>

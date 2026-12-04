@@ -14,6 +14,7 @@ import { useCartStore } from "@/stores/cart";
 import { useWishlistStore } from "@/stores/wishlist";
 import { useUIStore } from "@/stores/ui";
 import { customerApi, storefrontApi } from "@/services/api";
+import { useMoney } from "@/lib/money";
 
 export interface ShopShowProps {
   product: Product;
@@ -65,9 +66,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
   const isOnSale =
     currentComparePrice !== null && currentComparePrice > currentPrice;
-  const savings = isOnSale
-    ? Number(currentComparePrice! - currentPrice).toFixed(2)
-    : "0";
+  const savingsUsd = isOnSale
+    ? Math.max(0, currentComparePrice! - currentPrice)
+    : 0;
 
   // Review Form state
   const [reviewsList, setReviewsList] = useState<Review[]>(
@@ -83,6 +84,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   const addItem = useCartStore((state) => state.addItem);
   const { toggle, isWishlisted } = useWishlistStore();
   const { addToast, openCartDrawer } = useUIStore();
+  const money = useMoney();
 
   useEffect(() => {
     if (product?.slug) {
@@ -240,27 +242,27 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             </div>
 
             {/* Dynamic Price Block (Clean without heavy borders) */}
-            <div className="p-5 rounded-2xl bg-[#121212] flex items-center justify-between">
+            <div className="p-5 rounded-2xl bg-[#121212] flex items-center justify-between" title={money.rateTitle}>
               <div className="flex items-baseline gap-3">
                 {isOnSale ? (
                   <>
-                    <span className="font-mono text-3xl sm:text-4xl font-bold text-[#E8A03A]">
-                      ${currentPrice.toFixed(2)}
+                    <span className="font-mono tabular-nums text-3xl sm:text-4xl font-bold text-[#E8A03A]">
+                      {money.format(currentPrice)}
                     </span>
-                    <span className="font-mono text-lg text-[#706E7A] line-through">
-                      ${currentComparePrice?.toFixed(2)}
+                    <span className="font-mono tabular-nums text-lg text-[#706E7A] line-through">
+                      {money.format(currentComparePrice ?? 0)}
                     </span>
                   </>
                 ) : (
-                  <span className="font-mono text-3xl sm:text-4xl font-bold text-[#F4F2EE]">
-                    ${currentPrice.toFixed(2)}
+                  <span className="font-mono tabular-nums text-3xl sm:text-4xl font-bold text-[#F4F2EE]">
+                    {money.format(currentPrice)}
                   </span>
                 )}
               </div>
 
               {isOnSale && (
-                <span className="bg-[#E8A03A]/15 text-[#E8A03A] font-mono text-xs font-bold px-3 py-1 rounded-full border border-[#E8A03A]/30">
-                  Save ${savings}
+                <span className="bg-[#E8A03A]/15 text-[#E8A03A] font-mono tabular-nums text-xs font-bold px-3 py-1 rounded-full border border-[#E8A03A]/30">
+                  Save {money.format(savingsUsd)}
                 </span>
               )}
             </div>
@@ -304,9 +306,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                           ~{v.height_cm || 25} cm
                         </div>
                         <div
-                          className={`text-sm font-mono font-semibold mt-1 ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
+                          className={`text-sm font-mono tabular-nums font-semibold mt-1 ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
                         >
-                          ${Number(v.price).toFixed(2)}
+                          {money.format(v.price)}
                         </div>
                       </button>
                     );
@@ -367,7 +369,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     ? "Added to cart"
                     : currentStock <= 0
                       ? "Out of stock"
-                      : `Add to cart - $${(currentPrice * qty).toFixed(2)}`}
+                      : `Add to cart - ${money.format(currentPrice * qty)}`}
                 </Button>
 
                 <div className="flex gap-3">

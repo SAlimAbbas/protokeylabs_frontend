@@ -7,11 +7,13 @@ import { ProductVariation } from '@/types'
 import { Button } from '@/components/Button'
 import { QuantityStepper } from '@/components/QuantityStepper'
 import { FALLBACK_IMAGE } from '@/lib/images'
+import { useMoney } from '@/lib/money'
 
 export const CartDrawer: React.FC = () => {
   const navigate = useNavigate();
   const { cartDrawerOpen, closeCartDrawer } = useUIStore();
   const { items, updateQty, removeItem, subtotal, total, itemCount } = useCartStore();
+  const money = useMoney();
   const [variantRequiredIds, setVariantRequiredIds] = useState<Record<number, ProductVariation[]>>({});
 
   const missingVarIds = Array.from(
@@ -69,7 +71,7 @@ export const CartDrawer: React.FC = () => {
             <div className="flex items-center justify-between text-sm mb-1.5">
               {remainingForFreeShipping > 0 ? (
                 <span className="text-[#A09FA8]">
-                  Add <span className="text-[#E8A03A] font-mono">${remainingForFreeShipping.toFixed(2)}</span> for free shipping
+                  Add <span className="text-[#E8A03A] font-mono tabular-nums">{money.format(remainingForFreeShipping)}</span> for free shipping
                 </span>
               ) : (
                 <span className="text-[#4CAF7D] font-medium">Free shipping unlocked</span>
@@ -158,8 +160,8 @@ export const CartDrawer: React.FC = () => {
                         max={item.stock_qty}
                         onChange={(q) => updateQty(item.product_id, q, item.scale, item.variation_id)}
                       />
-                      <span className="font-mono text-base font-semibold text-[#F4F2EE]">
-                        ${(item.price * item.qty).toFixed(2)}
+                      <span className="font-mono tabular-nums text-base font-semibold text-[#F4F2EE]" title={money.rateTitle}>
+                        {money.format(item.price * item.qty)}
                       </span>
                     </div>
                   </div>
@@ -173,12 +175,17 @@ export const CartDrawer: React.FC = () => {
               <div className="space-y-2 text-base">
                 <div className="flex items-center justify-between text-[#A09FA8]">
                   <span>Subtotal</span>
-                  <span className="font-mono text-[#F4F2EE]">${currentSubtotal.toFixed(2)}</span>
+                  <span className="font-mono tabular-nums text-[#F4F2EE]" title={money.rateTitle}>{money.format(currentSubtotal)}</span>
                 </div>
                 <div className="flex items-center justify-between font-semibold">
                   <span className="text-[#F4F2EE]">Total</span>
-                  <span className="font-mono text-lg text-[#E8A03A]">${total().toFixed(2)}</span>
+                  <span className="font-mono tabular-nums text-lg text-[#E8A03A]" title={money.rateTitle}>{money.format(total())}</span>
                 </div>
+                {money.currency !== 'USD' && (
+                  <p className="text-xs text-[#A09FA8]">
+                    Charged as {money.formatUsd(total())} USD; approximate local total {money.format(total())}.
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-2">

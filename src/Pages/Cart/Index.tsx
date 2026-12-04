@@ -10,6 +10,7 @@ import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
 import { ProductVariation, User } from '@/types'
 import { FALLBACK_IMAGE } from '@/lib/images'
+import { useMoney } from '@/lib/money'
 
 export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
   } = useCartStore();
 
   const { addToast } = useUIStore();
+  const money = useMoney();
   const [couponInput, setCouponInput] = useState('');
   const [couponError, setCouponError] = useState('');
   const [isApplying, setIsApplying] = useState(false);
@@ -162,8 +164,8 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                             {item.name}
                           </a>
                         </h3>
-                        <span className="font-mono text-sm text-[#A09FA8] block mt-1">
-                          ${Number(item.price).toFixed(2)} {item.height_cm ? `(${item.height_cm} cm)` : ''}
+                        <span className="font-mono tabular-nums text-sm text-[#A09FA8] block mt-1" title={money.rateTitle}>
+                          {money.format(item.price)} {item.height_cm ? `(${item.height_cm} cm)` : ''}
                         </span>
                         {needsVariationSelection && (
                           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -189,7 +191,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                               </option>
                               {availableVars.map((v) => (
                                 <option key={v.id} value={v.id} disabled={v.stock_qty <= 0}>
-                                  {v.scale} - ${Number(v.price).toFixed(2)} ({v.stock_qty > 0 ? `${v.stock_qty} in stock` : 'Out of stock'})
+                                  {v.scale} - {money.format(v.price)} ({v.stock_qty > 0 ? `${v.stock_qty} in stock` : 'Out of stock'})
                                 </option>
                               ))}
                             </select>
@@ -208,8 +210,8 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                         onChange={(newQ) => updateQty(item.product_id, newQ, item.scale, item.variation_id)}
                       />
 
-                      <span className="font-mono text-base font-semibold text-[#E8A03A] whitespace-nowrap text-right min-w-[75px]">
-                        ${(item.price * item.qty).toFixed(2)}
+                      <span className="font-mono tabular-nums text-base font-semibold text-[#E8A03A] whitespace-nowrap text-right min-w-[75px]" title={money.rateTitle}>
+                        {money.format(item.price * item.qty)}
                       </span>
 
                       <button
@@ -248,7 +250,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                 <div className="flex items-center justify-between text-sm">
                   {remainingForFreeShipping > 0 ? (
                     <span className="text-[#A09FA8]">
-                      Add <span className="text-[#E8A03A] font-mono">${remainingForFreeShipping.toFixed(2)}</span> for free shipping
+                      Add <span className="text-[#E8A03A] font-mono tabular-nums">{money.format(remainingForFreeShipping)}</span> for free shipping
                     </span>
                   ) : (
                     <span className="text-[#4CAF7D] font-medium">Free shipping unlocked</span>
@@ -265,27 +267,32 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
               <div className="space-y-3 text-base border-b border-[#262626] pb-6">
                 <div className="flex items-center justify-between text-[#A09FA8]">
                   <span>Subtotal</span>
-                  <span className="font-mono text-[#F4F2EE]">${currentSubtotal.toFixed(2)}</span>
+                  <span className="font-mono tabular-nums text-[#F4F2EE]" title={money.rateTitle}>{money.format(currentSubtotal)}</span>
                 </div>
 
                 {currentDiscount > 0 && (
                   <div className="flex items-center justify-between text-[#4CAF7D]">
                     <span>Coupon ({coupon?.code})</span>
-                    <span className="font-mono">-${currentDiscount.toFixed(2)}</span>
+                    <span className="font-mono tabular-nums" title={money.rateTitle}>-{money.format(currentDiscount)}</span>
                   </div>
                 )}
 
                 <div className="flex items-center justify-between text-[#A09FA8]">
                   <span>Estimated shipping</span>
-                  <span className="font-mono text-[#F4F2EE]">
-                    {isFreeShipping ? <span className="text-[#4CAF7D]">Free</span> : `$${shippingCost.toFixed(2)}`}
+                  <span className="font-mono tabular-nums text-[#F4F2EE]" title={money.rateTitle}>
+                    {isFreeShipping ? <span className="text-[#4CAF7D]">Free</span> : money.format(shippingCost)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between text-base font-semibold pt-3 border-t border-[#262626]">
                   <span className="text-[#F4F2EE]">Total</span>
-                  <span className="font-mono text-2xl text-[#E8A03A]">${grandTotal.toFixed(2)}</span>
+                  <span className="font-mono tabular-nums text-2xl text-[#E8A03A]" title={money.rateTitle}>{money.format(grandTotal)}</span>
                 </div>
+                {money.currency !== 'USD' && (
+                  <p className="text-xs text-[#A09FA8]">
+                    Charged as {money.formatUsd(grandTotal)} USD; approximate local price {money.format(grandTotal)}.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">

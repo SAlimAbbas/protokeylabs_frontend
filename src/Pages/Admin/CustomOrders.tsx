@@ -115,7 +115,7 @@ export const AdminCustomOrders: React.FC = () => {
                 <div className="text-xs font-mono text-[#A09FA8] pt-1 space-y-0.5">
                   <div>Scale: {c.size_preference}</div>
                   <div>Client: {c.name}</div>
-                  {c.quoted_price && <div className="text-[#4CAF7D]">Quoted: ${Number(c.quoted_price).toFixed(2)}</div>}
+                  {c.quoted_price && <div className="text-[#4CAF7D]">Quoted: ${Number(c.quoted_price).toFixed(2)} USD</div>}
                 </div>
               </div>
 

@@ -258,7 +258,7 @@ export const AdminOrders: React.FC = () => {
                       {order.payment_method} ({order.payment_status})
                     </td>
                     <td className="py-3 px-4 font-mono text-[#F4F2EE] font-semibold">
-                      ${Number(order.total).toFixed(2)}
+                      ${Number(order.total).toFixed(2)} USD
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -350,12 +350,12 @@ export const AdminOrders: React.FC = () => {
                         </div>
                         <div className="text-xs font-mono text-[#A09FA8]">
                           SKU: {item.product_sku || 'N/A'} | Qty: {item.qty || item.quantity || 1} @ $
-                          {Number(item.price || item.unit_price || 0).toFixed(2)}
+                          {Number(item.price || item.unit_price || 0).toFixed(2)} USD
                         </div>
                       </div>
                     </div>
                     <div className="font-mono text-[#F4F2EE] font-semibold">
-                      ${Number(item.subtotal || item.total || Number(item.price || 0) * Number(item.qty || 1)).toFixed(2)}
+                      ${Number(item.subtotal || item.total || Number(item.price || 0) * Number(item.qty || 1)).toFixed(2)} USD
                     </div>
                   </div>
                 ))}

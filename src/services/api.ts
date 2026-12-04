@@ -52,6 +52,11 @@ export const storefrontApi = {
   getCategories: async () => (await apiClient.get('/categories')).data,
   getCollection: async (slug: string, params?: Record<string, unknown>) =>
     (await apiClient.get(`/collections/${encodeURIComponent(slug)}`, { params })).data,
+  getGeoCountries: async () => (await apiClient.get('/geo/countries')).data,
+  getGeoStates: async (iso2: string) =>
+    (await apiClient.get(`/geo/countries/${encodeURIComponent(iso2)}/states`)).data,
+  detectGeoCountry: async () => (await apiClient.get('/geo/detect')).data,
+  getCurrencyRates: async () => (await apiClient.get('/currency/rates')).data,
   validateCoupon: async (code: string, subtotal: number, email?: string) =>
     (await apiClient.post('/coupons/validate', { code, subtotal, email })).data,
   getCheckoutQuote: async (data: Record<string, unknown>) =>
@@ -203,4 +208,13 @@ export const adminApi = {
   createFaq: async (data: Record<string, unknown>) => (await apiClient.post('/admin/faqs', data)).data,
   updateFaq: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/faqs/${id}`, data)).data,
   deleteFaq: async (id: number) => (await apiClient.delete(`/admin/faqs/${id}`)).data,
+
+  // Shipping Zones & Currency Rates
+  getShippingZones: async () => (await apiClient.get('/admin/shipping-zones')).data,
+  createShippingZone: async (data: Record<string, unknown>) => (await apiClient.post('/admin/shipping-zones', data)).data,
+  updateShippingZone: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/shipping-zones/${id}`, data)).data,
+  deleteShippingZone: async (id: number) => (await apiClient.delete(`/admin/shipping-zones/${id}`)).data,
+  updateShippingSettings: async (data: { ship_to_unlisted_countries: boolean }) =>
+    (await apiClient.post('/admin/shipping-settings', data)).data,
+  refreshCurrencyRates: async () => (await apiClient.post('/admin/currency-rates/refresh')).data,
 }

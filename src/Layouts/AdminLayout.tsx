@@ -20,6 +20,7 @@ const navItems = [
   { label: 'Coupons', path: '/admin/coupons' },
   { label: 'Series', path: '/admin/series' },
   { label: 'Categories', path: '/admin/categories' },
+  { label: 'Shipping', path: '/admin/shipping' },
   { label: 'Settings', path: '/admin/settings' },
 ]
 

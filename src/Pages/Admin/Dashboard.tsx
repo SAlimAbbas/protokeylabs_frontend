@@ -81,10 +81,10 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
   const cards = [
     {
-      label: 'Total revenue',
-      value: `$${Number(metrics.totalRevenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+      label: 'Total revenue (USD)',
+      value: `$${Number(metrics.totalRevenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })} USD`,
       accent: 'text-[#E8A03A]',
-      note: 'Cumulative studio sales',
+      note: 'Cumulative studio sales (USD)',
     },
     {
       label: 'Orders recorded',
@@ -178,7 +178,7 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                       <td className="py-3 text-[#F4F2EE]">{order.shipping_name}</td>
                       <td className="py-3 font-mono text-[#A09FA8]">{order.items?.length || 1}</td>
                       <td className="py-3 font-mono text-[#F4F2EE] font-semibold">
-                        ${Number(order.total).toFixed(2)}
+                        ${Number(order.total).toFixed(2)} USD
                       </td>
                       <td className="py-3">
                         <span

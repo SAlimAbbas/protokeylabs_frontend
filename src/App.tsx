@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 're
 import { useQuery } from '@tanstack/react-query'
 import { API_BASE_URL, storefrontApi } from '@/services/api'
 import { hasCustomerSessionHint, useAuthStore } from '@/stores/auth'
+import { useCurrencyStore } from '@/stores/currency'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const Home = lazy(() => import('@/Pages/Home').then((m) => ({ default: m.Home })))
@@ -50,6 +51,7 @@ const AdminReviews = lazy(() => import('@/Pages/Admin/Reviews').then((m) => ({ d
 const AdminCustomOrders = lazy(() => import('@/Pages/Admin/CustomOrders').then((m) => ({ default: m.AdminCustomOrders })))
 const AdminSeries = lazy(() => import('@/Pages/Admin/Series').then((m) => ({ default: m.AdminSeries })))
 const AdminCategories = lazy(() => import('@/Pages/Admin/Categories').then((m) => ({ default: m.AdminCategories })))
+const AdminShipping = lazy(() => import('@/Pages/Admin/Shipping').then((m) => ({ default: m.AdminShipping })))
 const AdminSettings = lazy(() => import('@/Pages/Admin/Settings').then((m) => ({ default: m.AdminSettings })))
 
 const PageFallback: React.FC = () => (
@@ -133,6 +135,7 @@ const AdminRoute: React.FC = () => {
         <Route path="custom-orders" element={<AdminCustomOrders />} />
         <Route path="series" element={<AdminSeries />} />
         <Route path="categories" element={<AdminCategories />} />
+        <Route path="shipping" element={<AdminShipping />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="*" element={<AdminDashboard onNavigate={navigate} />} />
       </Routes>
@@ -166,6 +169,11 @@ export const App: React.FC = () => {
   const routerNavigate = useNavigate()
   const location = useLocation()
   const { user, customerAuthStatus, fetchCustomer } = useAuthStore()
+  const initCurrency = useCurrencyStore((s) => s.initCurrency)
+
+  useEffect(() => {
+    void initCurrency()
+  }, [initCurrency])
 
   const navigate = useCallback((path: string) => {
     routerNavigate(path)

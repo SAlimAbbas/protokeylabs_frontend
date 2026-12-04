@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { storefrontApi } from '@/services/api'
 import { Order } from '@/types'
 import { FALLBACK_IMAGE } from '@/lib/images'
+import { formatConvertedAmount, formatUsd } from '@/lib/money'
 
 export const GuestOrder: React.FC = () => {
   const [order, setOrder] = useState<Order | null>(null)
@@ -180,12 +181,12 @@ export const GuestOrder: React.FC = () => {
                         <div>
                           <h4 className="text-base font-medium text-[#F4F2EE]">{item.product_name}</h4>
                           <span className="text-sm text-[#A09FA8] font-mono">
-                            Qty: {item.qty} x ${Number(item.price).toFixed(2)}
+                            Qty: {item.qty} x {formatUsd(item.price)}
                           </span>
                         </div>
                       </div>
                       <span className="font-mono text-base font-semibold text-[#E8A03A]">
-                        ${Number(item.subtotal).toFixed(2)}
+                        {formatUsd(item.subtotal)}
                       </span>
                     </div>
                   ))}
@@ -194,26 +195,34 @@ export const GuestOrder: React.FC = () => {
                 <div className="border-t border-[#262626] pt-4 space-y-2 text-sm text-[#A09FA8]">
                   <div className="flex justify-between">
                     <span>Subtotal</span>
-                    <span className="font-mono text-[#F4F2EE]">${Number(order.subtotal).toFixed(2)}</span>
+                    <span className="font-mono text-[#F4F2EE]">{formatUsd(order.subtotal)}</span>
                   </div>
                   {Number(order.discount_amount) > 0 && (
                     <div className="flex justify-between text-[#4CAF7D]">
                       <span>Discount</span>
-                      <span className="font-mono">-${Number(order.discount_amount).toFixed(2)}</span>
+                      <span className="font-mono">-{formatUsd(order.discount_amount)}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
                     <span>Shipping</span>
                     <span className="font-mono text-[#F4F2EE]">
-                      {Number(order.shipping_charge) === 0 ? 'Free' : `$${Number(order.shipping_charge).toFixed(2)}`}
+                      {Number(order.shipping_charge) === 0 ? 'Free' : formatUsd(order.shipping_charge)}
                     </span>
                   </div>
                   <div className="flex justify-between text-base font-semibold text-[#F4F2EE] pt-3 border-t border-[#262626]">
-                    <span>Total</span>
+                    <span>Total Charged (USD)</span>
                     <span className="font-mono text-xl text-[#E8A03A]">
-                      ${Number(order.total).toFixed(2)}
+                      {formatUsd(order.total)}
                     </span>
                   </div>
+                  {order.display_currency && order.display_currency !== 'USD' && order.display_total != null && (
+                    <div className="flex justify-between text-xs text-[#A09FA8]">
+                      <span>Local equivalent ({order.display_currency}, saved FX {Number(order.fx_rate ?? 1).toFixed(4)})</span>
+                      <span className="font-mono">
+                        {formatConvertedAmount(order.display_total, order.display_currency)}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 

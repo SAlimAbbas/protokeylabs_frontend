@@ -3,7 +3,8 @@ import { Navigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AccountLayout } from '@/Layouts/AccountLayout'
 import { Button } from '@/components/Button'
-import { Input, Select } from '@/components/Input'
+import { Input } from '@/components/Input'
+import { GeoAddressFields } from '@/components/GeoAddressFields'
 import { Modal } from '@/components/Modal'
 import { Badge } from '@/components/Badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -42,8 +43,10 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
   const [line2, setLine2] = useState('');
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
+  const [stateCode, setStateCode] = useState('');
   const [pincode, setPincode] = useState('');
-  const [country, setCountry] = useState('India');
+  const [country, setCountry] = useState('');
+  const [countryCode, setCountryCode] = useState('');
 
   const { addToast } = useUIStore();
 
@@ -64,8 +67,10 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
         address_line2: line2.trim() || undefined,
         city: city.trim(),
         state: state.trim(),
+        state_code: stateCode || undefined,
         pincode: pincode.trim(),
-        country,
+        country: country.trim(),
+        country_code: countryCode || undefined,
         is_default: addressList.length === 0,
       });
 
@@ -75,6 +80,7 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
       setLine2('');
       setCity('');
       setState('');
+      setStateCode('');
       setPincode('');
       addToast({
         type: 'success',
@@ -210,27 +216,27 @@ export const AddressesPage: React.FC<AddressesPageProps> = ({
             />
             <Input label="Street address" required value={line1} onChange={(e) => setLine1(e.target.value)} />
             <Input label="Apartment or suite (optional)" value={line2} onChange={(e) => setLine2(e.target.value)} />
+            <Input label="City" required value={city} onChange={(e) => setCity(e.target.value)} />
 
-            <div className="grid grid-cols-2 gap-3">
-              <Input label="City" required value={city} onChange={(e) => setCity(e.target.value)} />
-              <Input label="State" required value={state} onChange={(e) => setState(e.target.value)} />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Pincode"
-                required
-                value={pincode}
-                onChange={(e) => setPincode(e.target.value.replace(/[^0-9A-Za-z\s\-]/g, ''))}
-              />
-              <Select label="Country" value={country} onChange={(e) => setCountry(e.target.value)}>
-                <option value="India">India</option>
-                <option value="United States">United States</option>
-                <option value="United Kingdom">United Kingdom</option>
-                <option value="Germany">Germany</option>
-                <option value="Canada">Canada</option>
-              </Select>
-            </div>
+            <GeoAddressFields
+              country={country}
+              countryCode={countryCode}
+              stateValue={state}
+              stateCode={stateCode}
+              postalCode={pincode}
+              onCountryChange={(nameVal, iso2, phonePrefix) => {
+                setCountry(nameVal)
+                setCountryCode(iso2)
+                if (!phone.trim() && phonePrefix) {
+                  setPhone(`${phonePrefix} `)
+                }
+              }}
+              onStateChange={(nameVal, codeVal) => {
+                setState(nameVal)
+                setStateCode(codeVal)
+              }}
+              onPostalCodeChange={setPincode}
+            />
 
             <div className="pt-2 flex justify-end gap-3">
               <Button type="button" variant="ghost" onClick={() => setModalOpen(false)}>
