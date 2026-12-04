@@ -8,6 +8,7 @@ import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
 import { cloudinaryImageUrl, cloudinarySrcSet, FALLBACK_IMAGE } from '@/lib/images'
 import { allocateCardStaggerSlot, subscribeCardTicker } from '@/lib/cardTicker'
+import { HeartIcon } from '@/components/icons'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export interface ProductCardProps {
@@ -248,14 +249,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <button
             type="button"
             onClick={handleWishlistToggle}
-            aria-label={wishlisted ? `Remove ${product.name} from saved` : `Save ${product.name} to wishlist`}
-            className={`absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-[6px] border text-xs font-medium cursor-pointer transition-colors ${
+            aria-pressed={wishlisted}
+            aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+            className={`absolute top-2.5 right-2.5 z-10 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center border cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A] ${
               wishlisted
                 ? 'bg-[#121212] border-[#E8A03A] text-[#E8A03A]'
                 : 'bg-[#121212] border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A]'
             }`}
           >
-            {wishlisted ? 'Saved' : 'Save'}
+            <HeartIcon size={18} filled={wishlisted} />
           </button>
         </div>
 

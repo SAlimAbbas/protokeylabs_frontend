@@ -1,10 +1,18 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { useUIStore } from '@/stores/ui'
 import { User } from '@/types'
+import {
+  CartIcon,
+  CloseIcon,
+  HeartIcon,
+  MenuIcon,
+  SearchIcon,
+  UserIcon,
+} from '@/components/icons'
 
 export interface NavbarProps {
   user?: User | null;
@@ -15,16 +23,25 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath: propPath }) =
   const location = useLocation();
   const currentPath = propPath || location.pathname;
   const [isScrolled, setIsScrolled] = useState(false);
+  const [badgePopKey, setBadgePopKey] = useState(0);
 
   const cartCount = useCartStore((state) => state.itemCount());
   const wishlistCount = useWishlistStore((state) => state.ids.length);
   const { openSearch, mobileNavOpen, toggleMobileNav, closeMobileNav } = useUIStore();
+  const prevCartCount = useRef(cartCount);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 24);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (cartCount !== prevCartCount.current) {
+      prevCartCount.current = cartCount;
+      setBadgePopKey((k) => k + 1);
+    }
+  }, [cartCount]);
 
   const navLinks = [
     { label: 'Home', href: '/' },
@@ -34,10 +51,12 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath: propPath }) =
     { label: 'Contact', href: '/contact' },
   ];
 
-  const isHomeActive = currentPath === '/';
-  const isShopActive = currentPath.startsWith('/shop') || currentPath.startsWith('/collections');
-  const isCustomActive = currentPath.startsWith('/custom-order');
-  const isProfileActive = currentPath.startsWith('/account') || currentPath === '/login' || currentPath === '/register';
+  const legalLinks = [
+    { label: 'Privacy Policy', href: '/privacy-policy' },
+    { label: 'Shipping Policy', href: '/shipping-policy' },
+    { label: 'Refund Policy', href: '/refund-policy' },
+    { label: 'Terms of Service', href: '/terms' },
+  ];
 
   return (
     <>
@@ -47,9 +66,24 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath: propPath }) =
         }`}
       >
         <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <a href="/" className="font-display text-2xl tracking-wider text-[#F4F2EE] hover:text-[#E8A03A] whitespace-nowrap">
-            PROTOKEYLABS
-          </a>
+          <div className="flex items-center gap-2">
+            <a
+              href="/"
+              className="font-display text-2xl tracking-wider text-[#F4F2EE] hover:text-[#E8A03A] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A] rounded-[6px]"
+            >
+              PROTOKEYLABS
+            </a>
+
+            <button
+              type="button"
+              onClick={openSearch}
+              title="Search"
+              aria-label="Search figures"
+              className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#A09FA8] hover:text-[#F4F2EE] hover:bg-[#181818] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+            >
+              <SearchIcon size={20} />
+            </button>
+          </div>
 
           <nav className="hidden md:flex items-center space-x-2">
             {navLinks.map((link) => {
@@ -58,7 +92,8 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath: propPath }) =
                 <a
                   key={link.href}
                   href={link.href}
-                  className={`px-3 py-2 text-base font-medium rounded-[6px] transition-colors ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`px-3 py-2 text-base font-medium rounded-[6px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A] ${
                     isActive
                       ? 'text-[#E8A03A] border-b-2 border-[#E8A03A] rounded-none'
                       : 'text-[#A09FA8] hover:text-[#F4F2EE]'
@@ -70,184 +105,176 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath: propPath }) =
             })}
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={openSearch}
-              className="px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#A09FA8] hover:text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
-            >
-              Search
-            </button>
-
-            <a
-              href="/wishlist"
-              className="hidden sm:inline-flex px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#A09FA8] hover:text-[#F4F2EE] hover:border-[#E8A03A]"
-            >
-              Saved ({wishlistCount})
-            </a>
-
-            <a
-              href="/cart"
-              className="px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A]"
-            >
-              Cart ({cartCount})
-            </a>
-
-            {user ? (
-              <DropdownMenu.Root>
-                <DropdownMenu.Trigger asChild>
-                  <button
-                    type="button"
-                    className="px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm font-medium text-[#E8A03A] hover:border-[#E8A03A] cursor-pointer max-w-[140px] truncate"
-                  >
-                    {user.name || 'Account'}
-                  </button>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Portal>
-                  <DropdownMenu.Content
-                    align="end"
-                    sideOffset={8}
-                    className="z-[120] min-w-[200px] bg-[#121212] border border-[#262626] rounded-[10px] p-1.5"
-                  >
-                    <div className="px-3 py-2 border-b border-[#262626] mb-1">
-                      <p className="text-sm font-medium text-[#F4F2EE] truncate">{user.name}</p>
-                      <p className="text-xs text-[#A09FA8] truncate">{user.email}</p>
-                    </div>
-
-                    <DropdownMenu.Item asChild>
-                      <a
-                        href="/account/orders"
-                        className="block px-3 py-2 text-sm text-[#F4F2EE] hover:bg-[#181818] rounded-[6px] cursor-pointer outline-none"
-                      >
-                        Order history
-                      </a>
-                    </DropdownMenu.Item>
-
-                    <DropdownMenu.Item asChild>
-                      <a
-                        href="/account/wishlist"
-                        className="block px-3 py-2 text-sm text-[#F4F2EE] hover:bg-[#181818] rounded-[6px] cursor-pointer outline-none"
-                      >
-                        Saved items
-                      </a>
-                    </DropdownMenu.Item>
-
-                    <DropdownMenu.Item asChild>
-                      <a
-                        href="/account/profile"
-                        className="block px-3 py-2 text-sm text-[#F4F2EE] hover:bg-[#181818] rounded-[6px] cursor-pointer outline-none"
-                      >
-                        Profile settings
-                      </a>
-                    </DropdownMenu.Item>
-
-                    <DropdownMenu.Separator className="h-[1px] bg-[#262626] my-1" />
-
-                    <DropdownMenu.Item asChild>
-                      <a
-                        href="/logout"
-                        className="block px-3 py-2 text-sm text-[#E5605A] hover:bg-[#181818] rounded-[6px] cursor-pointer outline-none"
-                      >
-                        Sign out
-                      </a>
-                    </DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
-              </DropdownMenu.Root>
-            ) : (
-              <a
-                href="/login"
-                className="hidden sm:inline-flex px-3 py-1.5 rounded-[6px] border border-[#E8A03A] text-sm font-medium text-[#E8A03A] hover:bg-[#E8A03A] hover:text-[#0A0A0A]"
+          <div className="flex items-center gap-1.5">
+            <div className="hidden md:flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={openSearch}
+                title="Search"
+                aria-label="Search figures"
+                className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#A09FA8] hover:text-[#F4F2EE] hover:bg-[#181818] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
               >
-                Sign in
+                <SearchIcon size={20} />
+                <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute top-full mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#262626] text-[11px] font-medium text-[#F4F2EE] whitespace-nowrap">
+                  Search
+                </span>
+              </button>
+
+              <a
+                href="/wishlist"
+                title={`Saved (${wishlistCount})`}
+                aria-label={`Wishlist (${wishlistCount})`}
+                className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#A09FA8] hover:text-[#F4F2EE] hover:bg-[#181818] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+              >
+                <HeartIcon size={20} filled={wishlistCount > 0} className={wishlistCount > 0 ? 'text-[#E8A03A]' : ''} />
+                {wishlistCount > 0 && (
+                  <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center leading-none">
+                    {wishlistCount}
+                  </span>
+                )}
+                <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute top-full mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#262626] text-[11px] font-medium text-[#F4F2EE] whitespace-nowrap">
+                  Wishlist ({wishlistCount})
+                </span>
               </a>
-            )}
+
+              <a
+                href="/cart"
+                title={`Cart (${cartCount})`}
+                aria-label={`Cart (${cartCount})`}
+                className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#F4F2EE] hover:text-[#E8A03A] hover:bg-[#181818] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+              >
+                <CartIcon size={20} filled={cartCount > 0} />
+                <span
+                  key={`desk-cart-${badgePopKey}`}
+                  className={`absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center leading-none ${
+                    badgePopKey > 0 ? 'nav-icon-pop' : ''
+                  }`}
+                >
+                  {cartCount}
+                </span>
+                <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute top-full mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#262626] text-[11px] font-medium text-[#F4F2EE] whitespace-nowrap">
+                  Cart ({cartCount})
+                </span>
+              </a>
+
+              {user ? (
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger asChild>
+                    <button
+                      type="button"
+                      title={user.name || 'Account'}
+                      aria-label={`Account: ${user.name || 'Account'}`}
+                      className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#E8A03A] hover:bg-[#181818] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                    >
+                      <UserIcon size={20} filled />
+                      <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute top-full mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#262626] text-[11px] font-medium text-[#F4F2EE] whitespace-nowrap">
+                        {user.name || 'Account'}
+                      </span>
+                    </button>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content
+                      align="end"
+                      sideOffset={8}
+                      className="z-[120] min-w-[200px] bg-[#121212] border border-[#262626] rounded-[10px] p-1.5"
+                    >
+                      <div className="px-3 py-2 border-b border-[#262626] mb-1">
+                        <p className="text-sm font-medium text-[#F4F2EE] truncate">{user.name}</p>
+                        <p className="text-xs text-[#A09FA8] truncate">{user.email}</p>
+                      </div>
+
+                      <DropdownMenu.Item asChild>
+                        <a
+                          href="/account/orders"
+                          className="block px-3 py-2 text-sm text-[#F4F2EE] hover:bg-[#181818] rounded-[6px] cursor-pointer outline-none"
+                        >
+                          Order history
+                        </a>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Item asChild>
+                        <a
+                          href="/account/wishlist"
+                          className="block px-3 py-2 text-sm text-[#F4F2EE] hover:bg-[#181818] rounded-[6px] cursor-pointer outline-none"
+                        >
+                          Saved items
+                        </a>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Item asChild>
+                        <a
+                          href="/account/profile"
+                          className="block px-3 py-2 text-sm text-[#F4F2EE] hover:bg-[#181818] rounded-[6px] cursor-pointer outline-none"
+                        >
+                          Profile settings
+                        </a>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Separator className="h-[1px] bg-[#262626] my-1" />
+
+                      <DropdownMenu.Item asChild>
+                        <a
+                          href="/logout"
+                          className="block px-3 py-2 text-sm text-[#E5605A] hover:bg-[#181818] rounded-[6px] cursor-pointer outline-none"
+                        >
+                          Sign out
+                        </a>
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
+              ) : (
+                <a
+                  href="/login"
+                  title="Sign in"
+                  aria-label="Sign in"
+                  className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#E8A03A] hover:bg-[#181818] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                >
+                  <UserIcon size={20} />
+                  <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute top-full mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#262626] text-[11px] font-medium text-[#F4F2EE] whitespace-nowrap">
+                    Sign in
+                  </span>
+                </a>
+              )}
+            </div>
 
             <button
               type="button"
               onClick={toggleMobileNav}
-              className="md:hidden px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#F4F2EE] cursor-pointer"
+              aria-label="Open navigation menu"
+              className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#F4F2EE] hover:bg-[#181818] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
             >
-              Menu
+              <MenuIcon size={22} />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Text-only sticky mobile navigation bar (z-40 sits below CartDrawer z-[150] and overlays) */}
-      <nav
-        aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-[#121212] border-t border-[#262626] grid grid-cols-5 items-center text-center"
-      >
-        <a
-          href="/"
-          className={`h-full flex items-center justify-center px-1 text-xs font-medium ${
-            isHomeActive ? 'text-[#E8A03A] border-t-2 border-[#E8A03A]' : 'text-[#A09FA8] hover:text-[#F4F2EE]'
-          }`}
-        >
-          Home
-        </a>
-
-        <a
-          href="/shop"
-          className={`h-full flex items-center justify-center px-1 text-xs font-medium ${
-            isShopActive ? 'text-[#E8A03A] border-t-2 border-[#E8A03A]' : 'text-[#A09FA8] hover:text-[#F4F2EE]'
-          }`}
-        >
-          Shop
-        </a>
-
-        <a
-          href="/custom-order"
-          className={`h-full flex items-center justify-center px-1 text-xs font-medium ${
-            isCustomActive ? 'text-[#E8A03A] border-t-2 border-[#E8A03A]' : 'text-[#A09FA8] hover:text-[#F4F2EE]'
-          }`}
-        >
-          Custom
-        </a>
-
-        <button
-          type="button"
-          onClick={openSearch}
-          className="h-full flex items-center justify-center px-1 text-xs font-medium text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
-        >
-          Search
-        </button>
-
-        <a
-          href={user ? '/account/orders' : '/login'}
-          className={`h-full flex items-center justify-center px-1 text-xs font-medium ${
-            isProfileActive ? 'text-[#E8A03A] border-t-2 border-[#E8A03A]' : 'text-[#A09FA8] hover:text-[#F4F2EE]'
-          }`}
-        >
-          {user ? 'Account' : 'Sign in'}
-        </a>
-      </nav>
-
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-[200] md:hidden">
+        <div className="fixed inset-0 z-[200] md:hidden" role="dialog" aria-label="Navigation menu">
           <div onClick={closeMobileNav} className="absolute inset-0 bg-black/80" />
 
-          <div className="absolute top-0 right-0 bottom-0 w-[85%] max-w-sm bg-[#121212] border-l border-[#262626] p-6 flex flex-col justify-between">
+          <div className="absolute top-0 right-0 bottom-0 w-[85%] max-w-sm bg-[#121212] border-l border-[#262626] p-6 flex flex-col justify-between overflow-y-auto">
             <div>
               <div className="flex items-center justify-between mb-6 pb-4 border-b border-[#262626]">
                 <span className="font-display text-2xl text-[#E8A03A]">PROTOKEYLABS</span>
                 <button
                   type="button"
                   onClick={closeMobileNav}
-                  className="px-2.5 py-1 rounded-[6px] border border-[#262626] text-sm text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+                  aria-label="Close navigation menu"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] border border-[#262626] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
                 >
-                  Close
+                  <CloseIcon size={20} />
                 </button>
               </div>
 
-              <div className="flex flex-col space-y-3">
+              <div className="flex flex-col space-y-2">
                 {navLinks.map((link) => (
                   <a
                     key={link.href}
                     href={link.href}
                     onClick={closeMobileNav}
-                    className="text-lg font-medium text-[#F4F2EE] hover:text-[#E8A03A] py-1"
+                    className="text-lg font-medium text-[#F4F2EE] hover:text-[#E8A03A] py-1.5"
                   >
                     {link.label}
                   </a>
@@ -255,10 +282,23 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath: propPath }) =
                 <a
                   href="/wishlist"
                   onClick={closeMobileNav}
-                  className="text-lg font-medium text-[#F4F2EE] hover:text-[#E8A03A] py-1"
+                  className="text-lg font-medium text-[#F4F2EE] hover:text-[#E8A03A] py-1.5"
                 >
                   Saved ({wishlistCount})
                 </a>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-[#262626] flex flex-col space-y-1.5">
+                {legalLinks.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={closeMobileNav}
+                    className="text-sm text-[#A09FA8] hover:text-[#F4F2EE] py-1"
+                  >
+                    {link.label}
+                  </a>
+                ))}
               </div>
             </div>
 

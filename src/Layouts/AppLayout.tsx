@@ -1,5 +1,6 @@
 import React from 'react'
 import { Navbar } from '@/components/Navbar'
+import { MobileBottomBar } from '@/components/MobileBottomBar'
 import { SearchOverlay } from '@/components/SearchOverlay'
 import { CartDrawer } from '@/components/CartDrawer'
 import { ToastProvider } from '@/components/Toast'
@@ -20,13 +21,14 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   children,
 }) => {
   return (
-    <div className="min-h-screen flex flex-col bg-[#0A0A0A] text-[#F4F2EE] pb-14 md:pb-0">
+    <div className="min-h-screen flex flex-col bg-[#0A0A0A] text-[#F4F2EE] pb-20 md:pb-0">
       <Navbar user={user} currentPath={currentPath} />
       <SearchOverlay products={products} />
       <CartDrawer />
       <ToastProvider />
       <main className="flex-1 pt-16">{children}</main>
       <Footer />
+      <MobileBottomBar user={user} currentPath={currentPath} />
     </div>
   );
 };
