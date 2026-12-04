@@ -248,17 +248,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <button
             type="button"
             onClick={handleWishlistToggle}
-            title={wishlisted ? 'Remove from saved' : 'Save to wishlist'}
-            aria-label={wishlisted ? 'Remove from saved' : 'Save to wishlist'}
-            className={`absolute top-2.5 right-2.5 z-10 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+            aria-label={wishlisted ? `Remove ${product.name} from saved` : `Save ${product.name} to wishlist`}
+            className={`absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-[6px] border text-xs font-medium cursor-pointer transition-colors ${
               wishlisted
-                ? 'bg-[#E8A03A] text-[#0A0A0A]'
-                : 'bg-[#F4F2EE] text-[#0A0A0A] hover:bg-[#E8A03A]'
+                ? 'bg-[#121212] border-[#E8A03A] text-[#E8A03A]'
+                : 'bg-[#121212] border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A]'
             }`}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill={wishlisted ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 21s-7-4.35-9.33-8.36C.79 9.42 2.41 5.5 6.3 4.74c2.17-.42 4.35.42 5.7 2.09 1.35-1.67 3.53-2.51 5.7-2.09 3.89.76 5.51 4.68 3.63 7.9C19 16.65 12 21 12 21Z" />
-            </svg>
+            {wishlisted ? 'Saved' : 'Save'}
           </button>
         </div>
 

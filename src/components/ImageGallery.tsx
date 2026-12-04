@@ -1,6 +1,10 @@
-import React, { useState, useEffect } from 'react'
-import { ProductImage } from '@/types'
-import { cloudinaryImageUrl, cloudinarySrcSet, FALLBACK_IMAGE } from '@/lib/images'
+import React, { useState, useEffect } from "react";
+import { ProductImage } from "@/types";
+import {
+  cloudinaryImageUrl,
+  cloudinarySrcSet,
+  FALLBACK_IMAGE,
+} from "@/lib/images";
 
 export interface ImageGalleryProps {
   images?: ProductImage[];
@@ -18,7 +22,7 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
           {
             id: 1,
             url: FALLBACK_IMAGE,
-            media_type: 'image',
+            media_type: "image",
             sort_order: 0,
             is_primary: true,
           },
@@ -29,28 +33,30 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
 
   const activeMedia = fallbackList[activeIndex] || fallbackList[0];
   const isVideo =
-    activeMedia.media_type === 'video' ||
-    activeMedia.url?.endsWith('.mp4') ||
-    activeMedia.url?.endsWith('.webm') ||
-    activeMedia.url?.includes('/video/');
+    activeMedia.media_type === "video" ||
+    activeMedia.url?.endsWith(".mp4") ||
+    activeMedia.url?.endsWith(".webm") ||
+    activeMedia.url?.includes("/video/");
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') {
+      if (e.key === "ArrowRight") {
         setActiveIndex((prev) => (prev + 1) % fallbackList.length);
-      } else if (e.key === 'ArrowLeft') {
-        setActiveIndex((prev) => (prev - 1 + fallbackList.length) % fallbackList.length);
-      } else if (e.key === 'Escape') {
+      } else if (e.key === "ArrowLeft") {
+        setActiveIndex(
+          (prev) => (prev - 1 + fallbackList.length) % fallbackList.length,
+        );
+      } else if (e.key === "Escape") {
         setIsLightboxOpen(false);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [fallbackList.length]);
 
   return (
     <div className="flex flex-col gap-4 w-full">
-      <div className="relative aspect-[3/4] w-full bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden flex items-center justify-center p-4">
+      <div className="relative w-full  rounded-[10px] overflow-hidden flex items-center justify-center p-4">
         {isVideo ? (
           <video
             src={activeMedia.url}
@@ -89,9 +95,9 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
           {fallbackList.map((media, idx) => {
             const isActive = idx === activeIndex;
             const itemIsVideo =
-              media.media_type === 'video' ||
-              media.url?.endsWith('.mp4') ||
-              media.url?.includes('/video/');
+              media.media_type === "video" ||
+              media.url?.endsWith(".mp4") ||
+              media.url?.includes("/video/");
 
             return (
               <button
@@ -99,7 +105,9 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 className={`relative w-[72px] h-[90px] shrink-0 rounded-[6px] bg-[#121212] border overflow-hidden cursor-pointer p-1 ${
-                  isActive ? 'border-[#E8A03A]' : 'border-[#262626] hover:border-[#A09FA8]'
+                  isActive
+                    ? "border-[#E8A03A]"
+                    : "border-[#262626] hover:border-[#A09FA8]"
                 }`}
               >
                 {itemIsVideo ? (
@@ -108,7 +116,10 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
                   </div>
                 ) : (
                   <img
-                    src={cloudinaryImageUrl(media.thumbnail_url || media.url, 200)}
+                    src={cloudinaryImageUrl(
+                      media.thumbnail_url || media.url,
+                      200,
+                    )}
                     loading="lazy"
                     decoding="async"
                     alt={media.alt_text || `${productName} view ${idx + 1}`}
@@ -135,14 +146,21 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
             <>
               <button
                 type="button"
-                onClick={() => setActiveIndex((prev) => (prev - 1 + fallbackList.length) % fallbackList.length)}
+                onClick={() =>
+                  setActiveIndex(
+                    (prev) =>
+                      (prev - 1 + fallbackList.length) % fallbackList.length,
+                  )
+                }
                 className="absolute left-6 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
               >
                 Previous
               </button>
               <button
                 type="button"
-                onClick={() => setActiveIndex((prev) => (prev + 1) % fallbackList.length)}
+                onClick={() =>
+                  setActiveIndex((prev) => (prev + 1) % fallbackList.length)
+                }
                 className="absolute right-6 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
               >
                 Next
