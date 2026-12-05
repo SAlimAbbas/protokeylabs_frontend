@@ -403,7 +403,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             Specifications
           </h2>
 
-          <Accordion.Root type="single" collapsible className="space-y-3">
+          <Accordion.Root type="single" collapsible defaultValue="description" className="space-y-3">
             <Accordion.Item
               value="description"
               className="bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden"

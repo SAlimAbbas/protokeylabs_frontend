@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUIStore } from '@/stores/ui'
-import { useCartStore } from '@/stores/cart'
 import { Product, Series } from '@/types'
 import { storefrontApi } from '@/services/api'
-import { cloudinaryImageUrl, FALLBACK_IMAGE } from '@/lib/images'
-import { useMoney } from '@/lib/money'
+import { ProductCard } from '@/components/ProductCard'
 
 export interface SearchOverlayProps {
   products?: Product[];
@@ -17,9 +15,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
   onSelectProduct,
 }) => {
   const navigate = useNavigate();
-  const { searchOpen, closeSearch, openCartDrawer, addToast } = useUIStore();
-  const addItem = useCartStore((state) => state.addItem);
-  const money = useMoney();
+  const { searchOpen, closeSearch } = useUIStore();
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Product[]>([]);
@@ -100,56 +96,15 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
     }
   };
 
-  const handleQuickAdd = (e: React.MouseEvent, product: Product) => {
-    e.stopPropagation();
-    const variations = product.variations || [];
-    const defaultVar = variations.find((v) => v.is_default) || variations[0];
-
-    if (variations.length > 0 && !defaultVar?.id) {
-      handleSelect(product.slug);
-      return;
-    }
-
-    const effectiveStock = defaultVar ? defaultVar.stock_qty : product.stock_qty;
-    if (effectiveStock <= 0) return;
-
-    const primaryImg =
-      product.primary_image_url ||
-      product.images?.[0]?.url ||
-      FALLBACK_IMAGE;
-
-    addItem({
-      product_id: product.id,
-      variation_id: defaultVar?.id,
-      scale: defaultVar?.scale,
-      height_cm: defaultVar?.height_cm,
-      name: product.name,
-      slug: product.slug,
-      image: primaryImg,
-      price: defaultVar ? Number(defaultVar.price) : Number(product.price),
-      compare_price: defaultVar?.compare_price
-        ? Number(defaultVar.compare_price)
-        : product.compare_price
-          ? Number(product.compare_price)
-          : null,
-      qty: 1,
-      stock_qty: effectiveStock,
-      series: product.series?.name || 'ProtoKeyLabs',
-    });
-
-    addToast({
-      type: 'success',
-      title: 'Added to cart',
-      message: `${product.name} added to cart.`,
-    });
-    closeSearch();
-    openCartDrawer();
-  };
-
   if (!searchOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Catalog search"
+      className="fixed inset-0 z-[200] flex flex-col"
+    >
       <div onClick={closeSearch} className="absolute inset-0 bg-black/90" />
 
       <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 overflow-y-auto max-h-screen">
@@ -189,41 +144,14 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
               </div>
 
               {results.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
-                  {results.map((product) => {
-                    const img = product.primary_image_url || product.images?.[0]?.url || FALLBACK_IMAGE;
-                    return (
-                      <div
-                        key={product.id}
-                        onClick={() => handleSelect(product.slug)}
-                        className="bg-[#121212] border border-[#262626] hover:border-[#E8A03A] rounded-[10px] p-3 flex flex-col justify-between cursor-pointer"
-                      >
-                        <div className="aspect-[4/5] rounded-[6px] bg-[#181818] mb-3 p-2 flex items-center justify-center overflow-hidden">
-                          <img
-                            src={cloudinaryImageUrl(img, 400)}
-                            alt={product.name}
-                            loading="lazy"
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <h4 className="text-base font-medium text-[#F4F2EE] truncate">{product.name}</h4>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono tabular-nums text-sm text-[#E8A03A]" title={money.rateTitle}>
-                              {money.format(product.price)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => handleQuickAdd(e, product)}
-                              className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] text-xs text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
-                            >
-                              Add
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                  {results.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onNavigate={handleSelect}
+                    />
+                  ))}
                 </div>
               ) : !isLoading ? (
                 <div className="py-12 text-center bg-[#121212] border border-[#262626] rounded-[10px] space-y-3">
@@ -255,30 +183,14 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
               {featuredStatues.length > 0 && (
                 <div>
                   <h3 className="text-sm font-semibold text-[#A09FA8] mb-4">Featured catalog</h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    {featuredStatues.slice(0, 4).map((p) => {
-                      const img = p.primary_image_url || p.images?.[0]?.url || FALLBACK_IMAGE;
-                      return (
-                        <div
-                          key={p.id}
-                          onClick={() => handleSelect(p.slug)}
-                          className="p-3 rounded-[10px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] cursor-pointer"
-                        >
-                          <div className="aspect-[4/5] bg-[#181818] rounded-[6px] p-2 mb-2 flex items-center justify-center">
-                            <img
-                              src={cloudinaryImageUrl(img, 400)}
-                              alt={p.name}
-                              loading="lazy"
-                              className="w-full h-full object-contain"
-                            />
-                          </div>
-                          <h4 className="text-sm font-medium text-[#F4F2EE] truncate">{p.name}</h4>
-                          <span className="font-mono tabular-nums text-sm text-[#E8A03A]" title={money.rateTitle}>
-                            {money.format(p.price)}
-                          </span>
-                        </div>
-                      );
-                    })}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+                    {featuredStatues.slice(0, 4).map((p) => (
+                      <ProductCard
+                        key={p.id}
+                        product={p}
+                        onNavigate={handleSelect}
+                      />
+                    ))}
                   </div>
                 </div>
               )}

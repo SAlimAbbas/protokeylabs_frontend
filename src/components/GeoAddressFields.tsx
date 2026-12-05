@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { storefrontApi } from '@/services/api'
 
 export interface GeoCountryOption {
@@ -39,18 +39,38 @@ export const GeoAddressFields: React.FC<GeoAddressFieldsProps> = ({
   const [countries, setCountries] = useState<GeoCountryOption[]>([])
   const [countriesLoading, setCountriesLoading] = useState(true)
   const [countriesError, setCountriesError] = useState('')
-  const [countrySearch, setCountrySearch] = useState('')
+
+  const [query, setQuery] = useState(() =>
+    country && countryCode ? `${country} (${countryCode})` : country || ''
+  )
+  const [comboOpen, setComboOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const comboRef = useRef<HTMLDivElement | null>(null)
+  const listboxId = useId()
 
   const [states, setStates] = useState<GeoStateOption[]>([])
   const [statesLoading, setStatesLoading] = useState(false)
   const [statesError, setStatesError] = useState('')
   const [legacyNotice, setLegacyNotice] = useState('')
 
+  const selectedMeta = useMemo(
+    () => countries.find((c) => c.iso2 === countryCode) || null,
+    [countries, countryCode]
+  )
+
+  useEffect(() => {
+    if (selectedMeta) {
+      setQuery(`${selectedMeta.name} (${selectedMeta.iso2})`)
+    } else if (!country && !countryCode) {
+      setQuery('')
+    }
+  }, [selectedMeta, country, countryCode])
+
   const loadCountries = () => {
     setCountriesLoading(true)
     setCountriesError('')
     storefrontApi
-      .getGeoCountries()
+      .getShippingCountries()
       .then((res) => {
         const list: GeoCountryOption[] = res?.countries || []
         setCountries(list)
@@ -61,14 +81,15 @@ export const GeoAddressFields: React.FC<GeoAddressFieldsProps> = ({
           )
           if (match) {
             onCountryChange(match.name, match.iso2, match.phone_code)
+            setQuery(`${match.name} (${match.iso2})`)
             setLegacyNotice('')
           } else if (list.length > 0) {
-            setLegacyNotice(`Please confirm your shipping country ("${country}" could not be matched automatically).`)
+            setLegacyNotice(`Please confirm your shipping country ("${country}" is unavailable or not matched).`)
           }
         }
       })
       .catch(() => {
-        setCountriesError('Unable to load countries list. Please retry.')
+        setCountriesError('Unable to load shipping countries. Please retry.')
       })
       .finally(() => setCountriesLoading(false))
   }
@@ -105,26 +126,77 @@ export const GeoAddressFields: React.FC<GeoAddressFieldsProps> = ({
     }
   }, [countryCode])
 
-  const filteredCountries = useMemo(() => {
-    const q = countrySearch.trim().toLowerCase()
-    if (!q) return countries
-    return countries.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.iso2.toLowerCase().includes(q)
-    )
-  }, [countries, countrySearch])
+  useEffect(() => {
+    const handleOutside = (ev: MouseEvent) => {
+      if (comboRef.current && !comboRef.current.contains(ev.target as Node)) {
+        setComboOpen(false)
+        if (selectedMeta) {
+          setQuery(`${selectedMeta.name} (${selectedMeta.iso2})`)
+        } else {
+          setQuery('')
+        }
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [selectedMeta])
 
-  const selectedMeta = useMemo(
-    () => countries.find((c) => c.iso2 === countryCode) || null,
-    [countries, countryCode]
-  )
+  const filteredCountries = useMemo(() => {
+    const raw = query.trim().toLowerCase()
+    if (!raw) return countries
+    if (selectedMeta && raw === `${selectedMeta.name} (${selectedMeta.iso2})`.toLowerCase()) {
+      return countries
+    }
+    return countries.filter(
+      (c) => c.name.toLowerCase().includes(raw) || c.iso2.toLowerCase().includes(raw)
+    )
+  }, [countries, query, selectedMeta])
+
+  const selectCountryOption = (match: GeoCountryOption) => {
+    setLegacyNotice('')
+    setQuery(`${match.name} (${match.iso2})`)
+    setComboOpen(false)
+    if (match.iso2 !== countryCode) {
+      onCountryChange(match.name, match.iso2, match.phone_code)
+      onStateChange('', '')
+    }
+  }
+
+  const handleComboKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setComboOpen(true)
+      setActiveIndex((prev) =>
+        filteredCountries.length === 0 ? 0 : Math.min(filteredCountries.length - 1, prev + 1)
+      )
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setComboOpen(true)
+      setActiveIndex((prev) => Math.max(0, prev - 1))
+    } else if (e.key === 'Enter' && comboOpen) {
+      e.preventDefault()
+      const picked = filteredCountries[activeIndex] || filteredCountries[0]
+      if (picked) {
+        selectCountryOption(picked)
+      }
+    } else if (e.key === 'Escape') {
+      setComboOpen(false)
+      if (selectedMeta) {
+        setQuery(`${selectedMeta.name} (${selectedMeta.iso2})`)
+      } else {
+        setQuery('')
+      }
+    }
+  }
 
   const postalLabel = countryCode === 'US' ? 'ZIP code' : countryCode === 'IN' ? 'PIN code' : 'Postal / ZIP code'
+  const activeOption = comboOpen && filteredCountries[activeIndex] ? filteredCountries[activeIndex] : null
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" ref={comboRef}>
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor="geo-country-select" className="block text-sm font-medium text-[#A09FA8]">
+          <label htmlFor="geo-country-combobox" className="block text-sm font-medium text-[#A09FA8]">
             Country / Destination
           </label>
           {selectedMeta?.phone_code && (
@@ -135,9 +207,9 @@ export const GeoAddressFields: React.FC<GeoAddressFieldsProps> = ({
         </div>
 
         {countriesLoading ? (
-          <div className="h-[82px] rounded-[6px] bg-[#181818] border border-[#262626] animate-pulse" />
+          <div className="h-[42px] rounded-[6px] bg-[#181818] border border-[#262626] animate-pulse" />
         ) : countriesError ? (
-          <div className="min-h-[82px] rounded-[6px] bg-[#181818] border border-[#E5605A] p-3 flex items-center justify-between gap-3">
+          <div className="min-h-[42px] rounded-[6px] bg-[#181818] border border-[#E5605A] p-3 flex items-center justify-between gap-3">
             <span className="text-sm text-[#E5605A]">{countriesError}</span>
             <button
               type="button"
@@ -147,42 +219,100 @@ export const GeoAddressFields: React.FC<GeoAddressFieldsProps> = ({
               Retry
             </button>
           </div>
+        ) : countries.length === 0 ? (
+          <div className="min-h-[42px] rounded-[6px] bg-[#181818] border border-[#E5605A] p-3 text-sm text-[#E5605A]">
+            No shipping destinations are currently active. Please contact support.
+          </div>
         ) : (
-          <div className="space-y-2">
+          <div className="relative">
             <input
+              id="geo-country-combobox"
               type="text"
-              value={countrySearch}
-              onChange={(e) => setCountrySearch(e.target.value)}
-              placeholder="Search country by name or ISO code..."
-              aria-label="Filter countries"
-              className="w-full h-[38px] bg-[#121212] text-[#F4F2EE] placeholder-[#A09FA8] text-sm rounded-[6px] border border-[#262626] focus:border-[#E8A03A] px-3 outline-none"
-            />
-            <select
-              id="geo-country-select"
-              required
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={comboOpen}
+              aria-controls={listboxId}
+              aria-activedescendant={activeOption ? `${listboxId}-opt-${activeOption.iso2}` : undefined}
               aria-label="Country"
-              value={countryCode}
+              required
+              value={query}
+              placeholder="Search and select shipping country..."
+              onFocus={() => {
+                setComboOpen(true)
+                setActiveIndex(0)
+              }}
               onChange={(e) => {
-                const iso = e.target.value
-                const match = countries.find((c) => c.iso2 === iso)
-                if (match) {
-                  setLegacyNotice('')
-                  onCountryChange(match.name, match.iso2, match.phone_code)
-                  onStateChange('', '')
-                } else {
+                const val = e.target.value
+                setQuery(val)
+                setComboOpen(true)
+                setActiveIndex(0)
+                if (val.trim() === '' && (countryCode || country)) {
                   onCountryChange('', '', '')
                   onStateChange('', '')
                 }
               }}
-              className="w-full h-[42px] bg-[#121212] text-[#F4F2EE] text-base rounded-[6px] border border-[#262626] focus:border-[#E8A03A] px-3.5 outline-none"
-            >
-              <option value="">Select country...</option>
-              {filteredCountries.map((c) => (
-                <option key={c.iso2} value={c.iso2}>
-                  {c.name} ({c.iso2})
-                </option>
-              ))}
-            </select>
+              onKeyDown={handleComboKeyDown}
+              className="w-full h-[42px] bg-[#121212] text-[#F4F2EE] placeholder-[#A09FA8] text-base rounded-[6px] border border-[#262626] focus:border-[#E8A03A] px-3.5 pr-16 outline-none"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear country"
+                onClick={() => {
+                  setQuery('')
+                  setComboOpen(true)
+                  setActiveIndex(0)
+                  onCountryChange('', '', '')
+                  onStateChange('', '')
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-mono text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+
+            {comboOpen && (
+              <ul
+                id={listboxId}
+                role="listbox"
+                aria-label="Available shipping countries"
+                className="absolute z-40 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-[6px] bg-[#121212] border border-[#262626] divide-y divide-[#262626]"
+              >
+                {filteredCountries.length === 0 ? (
+                  <li className="px-3.5 py-2.5 text-sm text-[#A09FA8]">
+                    No matching destinations
+                  </li>
+                ) : (
+                  filteredCountries.map((c, idx) => {
+                    const isSelected = c.iso2 === countryCode
+                    const isActive = idx === activeIndex
+                    return (
+                      <li
+                        key={c.iso2}
+                        id={`${listboxId}-opt-${c.iso2}`}
+                        role="option"
+                        aria-selected={isSelected}
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          selectCountryOption(c)
+                        }}
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        className={`px-3.5 py-2.5 text-sm flex items-center justify-between cursor-pointer ${
+                          isActive
+                            ? 'bg-[#181818] text-[#E8A03A]'
+                            : isSelected
+                              ? 'bg-[#181818] text-[#F4F2EE]'
+                              : 'text-[#F4F2EE] hover:bg-[#181818]'
+                        }`}
+                      >
+                        <span>{c.name}</span>
+                        <span className="font-mono text-xs text-[#A09FA8]">{c.iso2}</span>
+                      </li>
+                    )
+                  })
+                )}
+              </ul>
+            )}
           </div>
         )}
 

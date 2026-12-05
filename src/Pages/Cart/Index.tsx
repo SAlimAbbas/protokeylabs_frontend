@@ -63,15 +63,9 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
   );
   const hasUnresolvedVariants = unresolvedVariantItems.length > 0;
 
-  const freeShippingThreshold = 75;
   const currentSubtotal = subtotal();
   const currentDiscount = discount();
   const currentTotal = total();
-  const progressToFreeShipping = Math.min(100, (currentSubtotal / freeShippingThreshold) * 100);
-  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - currentSubtotal);
-  const isFreeShipping = currentSubtotal >= freeShippingThreshold;
-  const shippingCost = isFreeShipping ? 0 : 9.99;
-  const grandTotal = currentTotal + shippingCost;
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,24 +240,6 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
             <div className="lg:col-span-5 bg-[#121212] border border-[#262626] rounded-[10px] p-6 sm:p-8 space-y-6 sticky top-24">
               <h2 className="text-lg font-semibold text-[#F4F2EE]">Order summary</h2>
 
-              <div className="bg-[#181818] border border-[#262626] rounded-[6px] p-4 space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  {remainingForFreeShipping > 0 ? (
-                    <span className="text-[#A09FA8]">
-                      Add <span className="text-[#E8A03A] font-mono tabular-nums">{money.format(remainingForFreeShipping)}</span> for free shipping
-                    </span>
-                  ) : (
-                    <span className="text-[#4CAF7D] font-medium">Free shipping unlocked</span>
-                  )}
-                  <span className="font-mono text-xs text-[#A09FA8]">
-                    {Math.round(progressToFreeShipping)}%
-                  </span>
-                </div>
-                <div className="w-full h-1.5 bg-[#262626] rounded-[6px] overflow-hidden">
-                  <div style={{ width: `${progressToFreeShipping}%` }} className="h-full bg-[#E8A03A]" />
-                </div>
-              </div>
-
               <div className="space-y-3 text-base border-b border-[#262626] pb-6">
                 <div className="flex items-center justify-between text-[#A09FA8]">
                   <span>Subtotal</span>
@@ -277,20 +253,18 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-[#A09FA8]">
-                  <span>Estimated shipping</span>
-                  <span className="font-mono tabular-nums text-[#F4F2EE]" title={money.rateTitle}>
-                    {isFreeShipping ? <span className="text-[#4CAF7D]">Free</span> : money.format(shippingCost)}
-                  </span>
+                <div className="flex items-center justify-between text-sm text-[#A09FA8]">
+                  <span>Shipping</span>
+                  <span>Calculated at checkout</span>
                 </div>
 
                 <div className="flex items-center justify-between text-base font-semibold pt-3 border-t border-[#262626]">
                   <span className="text-[#F4F2EE]">Total</span>
-                  <span className="font-mono tabular-nums text-2xl text-[#E8A03A]" title={money.rateTitle}>{money.format(grandTotal)}</span>
+                  <span className="font-mono tabular-nums text-2xl text-[#E8A03A]" title={money.rateTitle}>{money.format(currentTotal)}</span>
                 </div>
                 {money.currency !== 'USD' && (
                   <p className="text-xs text-[#A09FA8]">
-                    Charged as {money.formatUsd(grandTotal)} USD; approximate local price {money.format(grandTotal)}.
+                    Charged as {money.formatUsd(currentTotal)} USD; approximate local price {money.format(currentTotal)}.
                   </p>
                 )}
               </div>

@@ -34,7 +34,7 @@ export const useUIStore = create<UIStore>((set) => ({
   toggleMobileNav: () => set((state) => ({ mobileNavOpen: !state.mobileNavOpen })),
   closeMobileNav: () => set({ mobileNavOpen: false }),
 
-  openCartDrawer: () => set({ cartDrawerOpen: true }),
+  openCartDrawer: () => set({ cartDrawerOpen: true, searchOpen: false }),
   closeCartDrawer: () => set({ cartDrawerOpen: false }),
 
   addToast: (toast) => {

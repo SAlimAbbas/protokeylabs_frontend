@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { storefrontApi } from '@/services/api'
 import { Order } from '@/types'
 import { FALLBACK_IMAGE } from '@/lib/images'
-import { formatConvertedAmount, formatUsd } from '@/lib/money'
+import { formatConvertedAmount, formatFxRate, formatUsd, formatUsdNumber } from '@/lib/money'
 
 export const GuestOrder: React.FC = () => {
   const [order, setOrder] = useState<Order | null>(null)
@@ -215,9 +215,22 @@ export const GuestOrder: React.FC = () => {
                       {formatUsd(order.total)}
                     </span>
                   </div>
-                  {order.display_currency && order.display_currency !== 'USD' && order.display_total != null && (
+                  <div className="flex justify-between text-xs text-[#F4F2EE]">
+                    <span>Order total</span>
+                    <span className="font-mono">{formatUsdNumber(order.total)} USD</span>
+                  </div>
+                  {order.payment_method === 'cod' ? (
+                    <div className="p-2.5 rounded-[6px] bg-[#181818] border border-[#262626] flex flex-wrap justify-between gap-2 text-xs text-[#E8A03A]">
+                      <span className="font-semibold">Cash to pay on delivery:</span>
+                      <span className="font-mono font-semibold">
+                        {order.display_currency && order.display_currency !== 'USD' && order.display_total != null
+                          ? `${formatConvertedAmount(order.display_total, order.display_currency)} (rate ${formatFxRate(order.fx_rate ?? 1)}, fixed at order time)`
+                          : `${formatUsdNumber(order.total)} USD`}
+                      </span>
+                    </div>
+                  ) : order.display_currency && order.display_currency !== 'USD' && order.display_total != null && (
                     <div className="flex justify-between text-xs text-[#A09FA8]">
-                      <span>Local equivalent ({order.display_currency}, saved FX {Number(order.fx_rate ?? 1).toFixed(4)})</span>
+                      <span>Local equivalent ({order.display_currency}, saved FX {formatFxRate(order.fx_rate ?? 1)})</span>
                       <span className="font-mono">
                         {formatConvertedAmount(order.display_total, order.display_currency)}
                       </span>

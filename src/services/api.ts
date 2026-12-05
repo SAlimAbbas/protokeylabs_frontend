@@ -53,6 +53,7 @@ export const storefrontApi = {
   getCollection: async (slug: string, params?: Record<string, unknown>) =>
     (await apiClient.get(`/collections/${encodeURIComponent(slug)}`, { params })).data,
   getGeoCountries: async () => (await apiClient.get('/geo/countries')).data,
+  getShippingCountries: async () => (await apiClient.get('/shipping/countries')).data,
   getGeoStates: async (iso2: string) =>
     (await apiClient.get(`/geo/countries/${encodeURIComponent(iso2)}/states`)).data,
   detectGeoCountry: async () => (await apiClient.get('/geo/detect')).data,

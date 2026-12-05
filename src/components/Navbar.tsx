@@ -4,6 +4,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { useUIStore } from '@/stores/ui'
+import { useCurrencyStore } from '@/stores/currency'
 import { User } from '@/types'
 import {
   CartIcon,
@@ -28,6 +29,9 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath: propPath }) =
   const cartCount = useCartStore((state) => state.itemCount());
   const wishlistCount = useWishlistStore((state) => state.ids.length);
   const { openSearch, mobileNavOpen, toggleMobileNav, closeMobileNav } = useUIStore();
+  const currency = useCurrencyStore((state) => state.currency);
+  const supportedCurrencies = useCurrencyStore((state) => state.supportedCurrencies);
+  const setCurrency = useCurrencyStore((state) => state.setCurrency);
   const prevCartCount = useRef(cartCount);
 
   useEffect(() => {
@@ -107,6 +111,18 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath: propPath }) =
 
           <div className="flex items-center gap-1.5">
             <div className="hidden md:flex items-center gap-1.5">
+              <select
+                aria-label="Header display currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="h-9 bg-[#121212] text-[#F4F2EE] font-mono text-xs rounded-[6px] border border-[#262626] hover:border-[#E8A03A] focus:border-[#E8A03A] px-2 outline-none cursor-pointer"
+              >
+                {supportedCurrencies.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 onClick={openSearch}
@@ -299,6 +315,25 @@ export const Navbar: React.FC<NavbarProps> = ({ user, currentPath: propPath }) =
                     {link.label}
                   </a>
                 ))}
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-[#262626] flex items-center justify-between gap-3">
+                <label htmlFor="mobile-nav-currency" className="text-sm text-[#A09FA8]">
+                  Currency
+                </label>
+                <select
+                  id="mobile-nav-currency"
+                  aria-label="Mobile display currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className="bg-[#181818] text-[#F4F2EE] font-mono text-xs rounded-[6px] border border-[#262626] focus:border-[#E8A03A] px-2.5 py-2 outline-none cursor-pointer"
+                >
+                  {supportedCurrencies.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

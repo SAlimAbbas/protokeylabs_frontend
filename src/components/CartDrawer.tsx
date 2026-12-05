@@ -41,10 +41,7 @@ export const CartDrawer: React.FC = () => {
     (i) => !i.variation_id && (variantRequiredIds[i.product_id]?.length || 0) > 0
   );
 
-  const freeShippingThreshold = 75;
   const currentSubtotal = subtotal();
-  const progressToFreeShipping = Math.min(100, (currentSubtotal / freeShippingThreshold) * 100);
-  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - currentSubtotal);
 
   if (!cartDrawerOpen) return null;
 
@@ -65,27 +62,6 @@ export const CartDrawer: React.FC = () => {
             >
               Close
             </button>
-          </div>
-
-          <div className="px-6 py-3 bg-[#181818] border-b border-[#262626]">
-            <div className="flex items-center justify-between text-sm mb-1.5">
-              {remainingForFreeShipping > 0 ? (
-                <span className="text-[#A09FA8]">
-                  Add <span className="text-[#E8A03A] font-mono tabular-nums">{money.format(remainingForFreeShipping)}</span> for free shipping
-                </span>
-              ) : (
-                <span className="text-[#4CAF7D] font-medium">Free shipping unlocked</span>
-              )}
-              <span className="font-mono text-xs text-[#A09FA8]">
-                {Math.round(progressToFreeShipping)}%
-              </span>
-            </div>
-            <div className="w-full h-1.5 bg-[#262626] rounded-[6px] overflow-hidden">
-              <div
-                className="h-full bg-[#E8A03A]"
-                style={{ width: `${progressToFreeShipping}%` }}
-              />
-            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
@@ -177,7 +153,11 @@ export const CartDrawer: React.FC = () => {
                   <span>Subtotal</span>
                   <span className="font-mono tabular-nums text-[#F4F2EE]" title={money.rateTitle}>{money.format(currentSubtotal)}</span>
                 </div>
-                <div className="flex items-center justify-between font-semibold">
+                <div className="flex items-center justify-between text-xs text-[#A09FA8]">
+                  <span>Shipping</span>
+                  <span>Calculated at checkout</span>
+                </div>
+                <div className="flex items-center justify-between font-semibold pt-2 border-t border-[#262626]">
                   <span className="text-[#F4F2EE]">Total</span>
                   <span className="font-mono tabular-nums text-lg text-[#E8A03A]" title={money.rateTitle}>{money.format(total())}</span>
                 </div>

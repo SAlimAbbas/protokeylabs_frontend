@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { adminApi } from '@/services/api'
 import { AdminPagination, PaginationMeta } from '@/components/AdminPagination'
 import { FALLBACK_IMAGE } from '@/lib/images'
+import { formatConvertedAmount } from '@/lib/money'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface OrderItemRow {
@@ -36,6 +37,9 @@ interface AdminOrderRow {
     refund_failure_reason?: string
   }
   total: number
+  display_currency?: string
+  fx_rate?: number
+  display_total?: number
   status: string
   shipping_carrier?: string
   tracking_number?: string
@@ -313,6 +317,19 @@ export const AdminOrders: React.FC = () => {
                 <div className="text-xs font-mono text-[#4CAF7D]">
                   {selectedOrder.payment_method} / {selectedOrder.payment_status}
                 </div>
+                <div className="text-xs font-mono text-[#F4F2EE]">
+                  Order total: {Number(selectedOrder.total).toFixed(2)} USD
+                </div>
+                {selectedOrder.payment_method === 'cod' && (
+                  <div className="text-xs font-mono text-[#E8A03A]">
+                    Cash to collect on delivery:{' '}
+                    {selectedOrder.display_currency &&
+                    selectedOrder.display_currency !== 'USD' &&
+                    selectedOrder.display_total != null
+                      ? `${formatConvertedAmount(selectedOrder.display_total, selectedOrder.display_currency)} (${selectedOrder.display_currency}, rate ${Number(selectedOrder.fx_rate ?? 1).toFixed(4)})`
+                      : `${Number(selectedOrder.total).toFixed(2)} USD`}
+                  </div>
+                )}
               </div>
 
               <div className="p-4 rounded-[6px] bg-[#181818] border border-[#262626] space-y-1">

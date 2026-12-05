@@ -28,6 +28,19 @@ export function formatUsd(usdAmount: number | string): string {
   return getFormatter('USD').format(num)
 }
 
+export function formatUsdNumber(usdAmount: number | string): string {
+  const num = Number(usdAmount) || 0
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(num)
+}
+
+export function formatFxRate(rate: number | string): string {
+  const num = Number(rate) || 1
+  return Number(num.toFixed(4)).toString()
+}
+
 export function formatConvertedAmount(amount: number | string, currency: string): string {
   const num = Number(amount) || 0
   return getFormatter(currency || 'USD').format(num)

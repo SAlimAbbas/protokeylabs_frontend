@@ -8,7 +8,7 @@ import { useUIStore } from '@/stores/ui'
 import { API_BASE_URL, customerApi } from '@/services/api'
 import { Order, User } from '@/types'
 import { FALLBACK_IMAGE } from '@/lib/images'
-import { formatConvertedAmount, formatUsd } from '@/lib/money'
+import { formatConvertedAmount, formatFxRate, formatUsd, formatUsdNumber } from '@/lib/money'
 
 export interface OrderShowProps {
   order?: Order;
@@ -289,13 +289,32 @@ export const OrderShow: React.FC<OrderShowProps> = ({
                   {formatUsd(currentOrder.total)}
                 </span>
               </div>
-              {currentOrder.display_currency &&
+              <div className="flex justify-between text-xs text-[#F4F2EE]">
+                <span>Order total</span>
+                <span className="font-mono">{formatUsdNumber(currentOrder.total)} USD</span>
+              </div>
+              {currentOrder.payment_method === 'cod' ? (
+                <div className="p-2.5 rounded-[6px] bg-[#181818] border border-[#262626] flex flex-wrap justify-between gap-2 text-xs text-[#E8A03A]">
+                  <span className="font-semibold">Cash to pay on delivery:</span>
+                  <span className="font-mono font-semibold">
+                    {currentOrder.display_currency &&
+                    currentOrder.display_currency !== 'USD' &&
+                    currentOrder.display_total != null
+                      ? `${formatConvertedAmount(
+                          currentOrder.display_total,
+                          currentOrder.display_currency
+                        )} (rate ${formatFxRate(currentOrder.fx_rate ?? 1)}, fixed at order time)`
+                      : `${formatUsdNumber(currentOrder.total)} USD`}
+                  </span>
+                </div>
+              ) : (
+                currentOrder.display_currency &&
                 currentOrder.display_currency !== 'USD' &&
                 currentOrder.display_total != null && (
                   <div className="flex justify-between text-xs text-[#A09FA8]">
                     <span>
                       Local equivalent ({currentOrder.display_currency}, saved FX{' '}
-                      {Number(currentOrder.fx_rate ?? 1).toFixed(4)})
+                      {formatFxRate(currentOrder.fx_rate ?? 1)})
                     </span>
                     <span className="font-mono">
                       {formatConvertedAmount(
@@ -304,7 +323,8 @@ export const OrderShow: React.FC<OrderShowProps> = ({
                       )}
                     </span>
                   </div>
-                )}
+                )
+              )}
             </div>
           </div>
 
