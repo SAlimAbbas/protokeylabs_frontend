@@ -4,6 +4,7 @@ import { AppLayout } from "@/Layouts/AppLayout";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
 import { CaptchaField } from "@/components/CaptchaField";
+import { EyeIcon, EyeOffIcon } from "@/components/icons";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { useAuthStore } from "@/stores/auth";
 
@@ -14,6 +15,7 @@ export const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [captchaId, setCaptchaId] = useState("");
   const [captchaCode, setCaptchaCode] = useState("");
+  const [captchaToken, setCaptchaToken] = useState("");
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -22,7 +24,7 @@ export const Login: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!captchaCode.trim()) {
+    if (!captchaCode.trim() && !captchaToken) {
       setError("Please enter the security verification code.");
       return;
     }
@@ -35,6 +37,7 @@ export const Login: React.FC = () => {
         password,
         captcha_id: captchaId,
         captcha_code: captchaCode.trim(),
+        ...(captchaToken ? { captcha_token: captchaToken } : {}),
       });
       const urlParams = new URLSearchParams(window.location.search);
       const rawRedirect = urlParams.get("redirect") || "/account/orders";
@@ -94,10 +97,12 @@ export const Login: React.FC = () => {
                 rightIcon={
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    title={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-xs text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
                   >
-                    {showPassword ? "Hide" : "Show"}
+                    {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
                   </button>
                 }
               />
@@ -116,6 +121,7 @@ export const Login: React.FC = () => {
               captchaCode={captchaCode}
               onCaptchaIdChange={setCaptchaId}
               onCaptchaCodeChange={setCaptchaCode}
+              onCaptchaTokenChange={setCaptchaToken}
               resetKey={captchaResetKey}
               idPrefix="login"
             />

@@ -145,3 +145,62 @@ export const BellIcon: React.FC<IconProps> = ({
     <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
   </svg>
 )
+
+export const EyeIcon: React.FC<IconProps> = ({
+  size = 18,
+  className,
+  'aria-hidden': ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill="none">
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+)
+
+export const EyeOffIcon: React.FC<IconProps> = ({
+  size = 18,
+  className,
+  'aria-hidden': ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill="none">
+    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+    <path d="M2 2 22 22" />
+  </svg>
+)
+
+export const RefreshIcon: React.FC<IconProps> = ({
+  size = 18,
+  className,
+  'aria-hidden': ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill="none">
+    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+    <path d="M16 16h5v5" />
+  </svg>
+)
+
+export const VolumeIcon: React.FC<IconProps> = ({
+  size = 18,
+  className,
+  'aria-hidden': ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill="none">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+  </svg>
+)
+
+export const CheckIcon: React.FC<IconProps> = ({
+  size = 16,
+  className,
+  'aria-hidden': ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill="none">
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+)

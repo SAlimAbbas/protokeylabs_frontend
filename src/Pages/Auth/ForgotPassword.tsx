@@ -15,6 +15,7 @@ export const ForgotPassword: React.FC = () => {
   const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const [captchaId, setCaptchaId] = useState('')
   const [captchaCode, setCaptchaCode] = useState('')
+  const [captchaToken, setCaptchaToken] = useState('')
   const [captchaResetKey, setCaptchaResetKey] = useState(0)
   const [isSent, setIsSent] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -28,7 +29,7 @@ export const ForgotPassword: React.FC = () => {
       setError('Please complete the security verification challenge.')
       return
     }
-    if (!captchaCode.trim()) {
+    if (!captchaCode.trim() && !captchaToken) {
       setError('Please enter the security verification code.')
       return
     }
@@ -41,6 +42,7 @@ export const ForgotPassword: React.FC = () => {
         _honey: honey,
         captcha_id: captchaId,
         captcha_code: captchaCode.trim(),
+        ...(captchaToken ? { captcha_token: captchaToken } : {}),
         ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
       })
       if (res.success) {
@@ -129,6 +131,7 @@ export const ForgotPassword: React.FC = () => {
                 captchaCode={captchaCode}
                 onCaptchaIdChange={setCaptchaId}
                 onCaptchaCodeChange={setCaptchaCode}
+                onCaptchaTokenChange={setCaptchaToken}
                 resetKey={captchaResetKey}
                 idPrefix="forgot"
               />

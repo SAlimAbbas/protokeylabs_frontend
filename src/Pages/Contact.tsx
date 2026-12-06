@@ -18,6 +18,7 @@ export const Contact: React.FC = () => {
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [captchaId, setCaptchaId] = useState('');
   const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [isSent, setIsSent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -45,7 +46,7 @@ export const Contact: React.FC = () => {
       return;
     }
 
-    if (!captchaCode.trim()) {
+    if (!captchaCode.trim() && !captchaToken) {
       addToast({
         type: 'error',
         title: 'Security verification required',
@@ -64,6 +65,7 @@ export const Contact: React.FC = () => {
         _honey: honey,
         captcha_id: captchaId,
         captcha_code: captchaCode.trim(),
+        ...(captchaToken ? { captcha_token: captchaToken } : {}),
         ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
       });
       setIsSent(true);
@@ -189,6 +191,7 @@ export const Contact: React.FC = () => {
                   captchaCode={captchaCode}
                   onCaptchaIdChange={setCaptchaId}
                   onCaptchaCodeChange={setCaptchaCode}
+                  onCaptchaTokenChange={setCaptchaToken}
                   resetKey={captchaResetKey}
                   idPrefix="contact"
                 />

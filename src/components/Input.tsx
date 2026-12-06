@@ -29,13 +29,16 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={cn(
+              rightIcon && 'pr-11',
               error && 'border-[#E5605A] focus:border-[#E5605A]',
               className
             )}
             {...props}
           />
           {rightIcon && (
-            <div className="pl-2 pr-3 text-[#A09FA8] text-sm">{rightIcon}</div>
+            <div className="absolute inset-y-0 right-0 flex items-center pr-2 text-[#A09FA8]">
+              {rightIcon}
+            </div>
           )}
         </div>
         {error ? (

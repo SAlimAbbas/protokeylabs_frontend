@@ -27,6 +27,38 @@ export interface Category {
   parent_id?: number | null;
 }
 
+export interface Brand {
+  id: number;
+  name: string;
+  slug: string;
+  count?: number;
+}
+
+export interface ProductAttributeSpec {
+  id: number;
+  attribute_id: number;
+  attribute_name: string;
+  attribute_slug: string;
+  attribute_type: 'checkbox' | 'range' | string;
+  value: string;
+  slug: string;
+}
+
+export interface FacetAttributeOption {
+  id: number;
+  value: string;
+  slug: string;
+  count: number;
+}
+
+export interface FacetAttributeGroup {
+  id: number;
+  name: string;
+  slug: string;
+  type: 'checkbox' | 'range' | string;
+  values: FacetAttributeOption[];
+}
+
 export interface ProductVariation {
   id?: number;
   product_id?: number;
@@ -69,6 +101,9 @@ export interface Product {
   series?: Series;
   category_id?: number | null;
   category?: Category;
+  brand_id?: number | null;
+  brand?: Brand | null;
+  attributes?: ProductAttributeSpec[];
   price: number;
   compare_price: number | null;
   sku?: string;

@@ -103,6 +103,9 @@ export const storefrontApi = {
     (await apiClient.post('/custom-orders', formData, { headers: { 'Content-Type': 'multipart/form-data' } })).data,
   submitContact: async (data: Record<string, unknown>) => (await apiClient.post('/contact', data)).data,
   getCaptchaChallenge: async () => (await apiClient.get('/captcha/challenge')).data,
+  verifyCaptcha: async (captchaId: string, captchaCode: string) =>
+    (await apiClient.post('/captcha/verify', { captcha_id: captchaId, captcha_code: captchaCode })).data,
+  getCaptchaAudioUrl: (captchaId: string) => `${API_BASE_URL}/captcha/audio/${encodeURIComponent(captchaId)}`,
 }
 
 export const customerApi = {
@@ -122,6 +125,7 @@ export const customerApi = {
     turnstile_token?: string;
     captcha_id?: string;
     captcha_code?: string;
+    captcha_token?: string;
   }) => (await apiClient.post('/auth/forgot-password', data)).data,
   resetPassword: async (data: { token: string; email: string; password: string; password_confirmation: string }) =>
     (await apiClient.post('/auth/reset-password', data)).data,

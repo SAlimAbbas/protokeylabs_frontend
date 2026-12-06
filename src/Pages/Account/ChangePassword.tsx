@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { AccountLayout } from '@/Layouts/AccountLayout'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { EyeIcon, EyeOffIcon } from '@/components/icons'
 import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
 import { customerApi } from '@/services/api'
@@ -16,6 +17,9 @@ export const ChangePassword: React.FC<{ user?: User | null }> = ({ user: propUse
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUpdated, setIsUpdated] = useState(false);
   const { addToast } = useUIStore();
@@ -82,31 +86,61 @@ export const ChangePassword: React.FC<{ user?: User | null }> = ({ user: propUse
         <form onSubmit={handleUpdate} className="space-y-4">
           <Input
             label="Current password"
-            type="password"
+            type={showCurrent ? 'text' : 'password'}
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Enter current password"
+            rightIcon={
+              <button
+                type="button"
+                aria-label={showCurrent ? 'Hide current password' : 'Show current password'}
+                onClick={() => setShowCurrent(!showCurrent)}
+                className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+              >
+                {showCurrent ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+              </button>
+            }
           />
 
           <Input
             label="New password"
-            type="password"
+            type={showNew ? 'text' : 'password'}
             required
             minLength={8}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="Minimum 8 characters"
+            rightIcon={
+              <button
+                type="button"
+                aria-label={showNew ? 'Hide new password' : 'Show new password'}
+                onClick={() => setShowNew(!showNew)}
+                className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+              >
+                {showNew ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+              </button>
+            }
           />
 
           <Input
             label="Confirm new password"
-            type="password"
+            type={showConfirm ? 'text' : 'password'}
             required
             minLength={8}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Confirm new password"
+            rightIcon={
+              <button
+                type="button"
+                aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
+                onClick={() => setShowConfirm(!showConfirm)}
+                className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+              >
+                {showConfirm ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+              </button>
+            }
           />
 
           <div className="pt-2 flex justify-end">

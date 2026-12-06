@@ -5,6 +5,7 @@ import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { GoogleLoginButton } from '@/components/GoogleLoginButton'
 import { CaptchaField } from '@/components/CaptchaField'
+import { EyeIcon, EyeOffIcon } from '@/components/icons'
 import { TurnstileWidget, isTurnstileConfigured } from '@/components/TurnstileWidget'
 import { useAuthStore } from '@/stores/auth'
 
@@ -15,11 +16,14 @@ export const Register: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [honey, setHoney] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [captchaId, setCaptchaId] = useState('');
   const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -48,7 +52,7 @@ export const Register: React.FC = () => {
       return;
     }
 
-    if (!captchaCode.trim()) {
+    if (!captchaCode.trim() && !captchaToken) {
       setError('Please enter the security verification code shown in the image.');
       return;
     }
@@ -66,6 +70,7 @@ export const Register: React.FC = () => {
         _honey: honey,
         captcha_id: captchaId,
         captcha_code: captchaCode.trim(),
+        ...(captchaToken ? { captcha_token: captchaToken } : {}),
         ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
       });
       const urlParams = new URLSearchParams(window.location.search);
@@ -158,11 +163,22 @@ export const Register: React.FC = () => {
             <div className="space-y-1.5">
               <Input
                 label="Password (min 8 chars)"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 8 characters"
+                rightIcon={
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                  >
+                    {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                  </button>
+                }
               />
 
               {password && (
@@ -192,11 +208,22 @@ export const Register: React.FC = () => {
 
             <Input
               label="Confirm password"
-              type="password"
+              type={showConfirmPassword ? 'text' : 'password'}
               required
               value={passwordConfirmation}
               onChange={(e) => setPasswordConfirmation(e.target.value)}
               placeholder="Repeat password"
+              rightIcon={
+                <button
+                  type="button"
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  title={showConfirmPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                >
+                  {showConfirmPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                </button>
+              }
             />
 
             <label className="flex items-start gap-2.5 text-sm text-[#A09FA8] cursor-pointer pt-1">
@@ -225,6 +252,7 @@ export const Register: React.FC = () => {
               captchaCode={captchaCode}
               onCaptchaIdChange={setCaptchaId}
               onCaptchaCodeChange={setCaptchaCode}
+              onCaptchaTokenChange={setCaptchaToken}
               resetKey={captchaResetKey}
               idPrefix="register"
             />

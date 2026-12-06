@@ -29,6 +29,7 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [captchaId, setCaptchaId] = useState('');
   const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [images, setImages] = useState<UploadedImageItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -76,7 +77,7 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
       return;
     }
 
-    if (!captchaCode.trim()) {
+    if (!captchaCode.trim() && !captchaToken) {
       addToast({
         type: 'error',
         title: 'Security verification required',
@@ -99,6 +100,7 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
       if (honey) formData.append('_honey', honey);
       formData.append('captcha_id', captchaId);
       formData.append('captcha_code', captchaCode.trim());
+      if (captchaToken) formData.append('captcha_token', captchaToken);
       if (turnstileToken) formData.append('turnstile_token', turnstileToken);
       images.forEach((item) => {
         formData.append('reference_images[]', item.file);
@@ -284,6 +286,7 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
                 captchaCode={captchaCode}
                 onCaptchaIdChange={setCaptchaId}
                 onCaptchaCodeChange={setCaptchaCode}
+                onCaptchaTokenChange={setCaptchaToken}
                 resetKey={captchaResetKey}
                 idPrefix="custom-order"
               />

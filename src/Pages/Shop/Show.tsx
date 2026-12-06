@@ -9,6 +9,7 @@ import { QuantityStepper } from "@/components/QuantityStepper";
 import { Button } from "@/components/Button";
 import { ProductCard } from "@/components/ProductCard";
 import { RichHtml } from "@/components/RichHtml";
+import { SearchIcon } from "@/components/icons";
 import { Product, ProductVariation, Review, ReviewEligibility, ReviewStats, User } from "@/types";
 import { useCartStore } from "@/stores/cart";
 import { useWishlistStore } from "@/stores/wishlist";
@@ -85,6 +86,12 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
 
+  // Dynamic Catalog Quick Search right on Product Detail page
+  const [detailSearch, setDetailSearch] = useState("");
+  const [detailSearchResults, setDetailSearchResults] = useState<Product[]>([]);
+  const [isSearchingDetail, setIsSearchingDetail] = useState(false);
+  const [detailSearchOpen, setDetailSearchOpen] = useState(false);
+
   const addItem = useCartStore((state) => state.addItem);
   const { toggle, isWishlisted } = useWishlistStore();
   const { addToast, openCartDrawer } = useUIStore();
@@ -95,6 +102,37 @@ export const ShopShow: React.FC<ShopShowProps> = ({
       storefrontApi.recordProductView(product.slug).catch(() => {});
     }
   }, [product?.slug]);
+
+  useEffect(() => {
+    const trimmed = detailSearch.trim();
+    if (trimmed.length < 2) {
+      setDetailSearchResults([]);
+      setIsSearchingDetail(false);
+      return;
+    }
+    let cancelled = false;
+    setIsSearchingDetail(true);
+    const timer = window.setTimeout(() => {
+      storefrontApi
+        .getProducts({ q: trimmed, per_page: 5 })
+        .then((res) => {
+          if (!cancelled) {
+            const list = res?.products?.data || (Array.isArray(res?.products) ? res.products : []);
+            setDetailSearchResults(list);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setDetailSearchResults([]);
+        })
+        .finally(() => {
+          if (!cancelled) setIsSearchingDetail(false);
+        });
+    }, 260);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [detailSearch]);
 
   useEffect(() => {
     if (!user?.id || !product?.id) {
@@ -285,21 +323,95 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   return (
     <AppLayout user={user}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 bg-[#0A0A0A]">
-        {/* Breadcrumb */}
-        <Breadcrumb
-          items={[
-            { label: "Shop", href: "/shop" },
-            ...(product.series
-              ? [
-                  {
-                    label: product.series.name,
-                    href: `/shop?series=${product.series.slug}`,
-                  },
-                ]
-              : []),
-            { label: product.name },
-          ]}
-        />
+        {/* Breadcrumb + Dynamic Product Detail Search Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <Breadcrumb
+            items={[
+              { label: "Shop", href: "/shop" },
+              ...(product.category
+                ? [
+                    {
+                      label: product.category.name,
+                      href: `/shop?category=${encodeURIComponent(product.category.slug)}`,
+                    },
+                  ]
+                : []),
+              ...(product.series
+                ? [
+                    {
+                      label: product.series.name,
+                      href: `/shop?series=${product.series.slug}`,
+                    },
+                  ]
+                : []),
+              { label: product.name },
+            ]}
+          />
+
+          <div className="relative w-full md:w-80">
+            <SearchIcon
+              size={16}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#A09FA8]"
+            />
+            <input
+              type="search"
+              value={detailSearch}
+              onFocus={() => setDetailSearchOpen(true)}
+              onBlur={() => window.setTimeout(() => setDetailSearchOpen(false), 180)}
+              onChange={(e) => {
+                setDetailSearch(e.target.value);
+                setDetailSearchOpen(true);
+              }}
+              placeholder="Dynamic search (title, brand, spec)..."
+              aria-label="Search products from detail page"
+              className="w-full h-10 bg-[#121212] text-[#F4F2EE] text-sm rounded-[8px] border border-[#262626] focus:border-[#E8A03A] pl-9 pr-3 outline-none"
+            />
+
+            {detailSearchOpen && detailSearch.trim().length >= 2 && (
+              <div className="absolute right-0 left-0 mt-1.5 z-50 bg-[#121212] border border-[#262626] rounded-[10px] shadow-xl shadow-black/60 overflow-hidden">
+                {isSearchingDetail ? (
+                  <div className="px-4 py-3 text-xs font-mono text-[#A09FA8]">
+                    Searching catalog...
+                  </div>
+                ) : detailSearchResults.length === 0 ? (
+                  <div className="px-4 py-3 text-xs text-[#A09FA8]">
+                    No products found matching "{detailSearch.trim()}".
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#262626]/70">
+                    {detailSearchResults.map((item) => (
+                      <a
+                        key={item.id}
+                        href={`/shop/${item.slug}`}
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[#181818]"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-[#F4F2EE] truncate">
+                            {item.name}
+                          </div>
+                          <div className="text-[11px] font-mono text-[#A09FA8] truncate">
+                            {[item.brand?.name, item.category?.name, item.series?.name]
+                              .filter(Boolean)
+                              .join(" · ") || "Catalog"}
+                          </div>
+                        </div>
+                        <span className="text-xs font-mono font-semibold text-[#E8A03A] shrink-0">
+                          {money.format(item.price)}
+                        </span>
+                      </a>
+                    ))}
+                    <a
+                      href={`/shop?q=${encodeURIComponent(detailSearch.trim())}`}
+                      className="block px-3.5 py-2 text-center text-xs font-medium text-[#E8A03A] bg-[#181818] hover:underline"
+                    >
+                      Open dynamic filters for "{detailSearch.trim()}"
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Top Product Section */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mt-6">
@@ -495,6 +607,28 @@ export const ShopShow: React.FC<ShopShowProps> = ({
           <h2 className="font-display text-3xl text-[#F4F2EE] tracking-wide uppercase mb-6">
             Specifications
           </h2>
+
+          {(product.brand || (product.attributes && product.attributes.length > 0)) && (
+            <div className="flex flex-wrap items-center gap-2.5 mb-5">
+              {product.brand && (
+                <a
+                  href={`/shop?${product.category ? `category=${encodeURIComponent(product.category.slug)}&` : ""}brands=${encodeURIComponent(product.brand.slug)}`}
+                  className="px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-xs font-mono text-[#F4F2EE]"
+                >
+                  <span className="text-[#A09FA8]">Brand:</span> {product.brand.name}
+                </a>
+              )}
+              {(product.attributes || []).map((attr) => (
+                <a
+                  key={attr.id}
+                  href={`/shop?${product.category ? `category=${encodeURIComponent(product.category.slug)}&` : ""}attr_${encodeURIComponent(attr.attribute_slug)}=${encodeURIComponent(attr.slug)}`}
+                  className="px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-xs font-mono text-[#F4F2EE]"
+                >
+                  <span className="text-[#A09FA8]">{attr.attribute_name}:</span> {attr.value}
+                </a>
+              ))}
+            </div>
+          )}
 
           <Accordion.Root type="single" collapsible defaultValue="description" className="space-y-3">
             <Accordion.Item

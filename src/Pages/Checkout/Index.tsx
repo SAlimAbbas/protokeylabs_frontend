@@ -70,6 +70,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
   );
   const [captchaId, setCaptchaId] = useState('');
   const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const { items, coupon, removeCoupon, subtotal, discount, clearCart } = useCartStore();
@@ -235,7 +236,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
 
   const handleFinalPayment = async () => {
     if (quoteError) return;
-    if (!user && !captchaCode.trim()) {
+    if (!user && !captchaCode.trim() && !captchaToken) {
       addToast({
         type: 'error',
         title: 'Security verification required',
@@ -268,7 +269,13 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
         shipping_method: shippingMethod,
         payment_method: paymentMethod,
         display_currency: money.currency,
-        ...(!user ? { captcha_id: captchaId, captcha_code: captchaCode.trim() } : {}),
+        ...(!user
+          ? {
+              captcha_id: captchaId,
+              captcha_code: captchaCode.trim(),
+              ...(captchaToken ? { captcha_token: captchaToken } : {}),
+            }
+          : {}),
       };
 
       const res = await storefrontApi.checkout(orderPayload);
@@ -661,6 +668,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                       captchaCode={captchaCode}
                       onCaptchaIdChange={setCaptchaId}
                       onCaptchaCodeChange={setCaptchaCode}
+                      onCaptchaTokenChange={setCaptchaToken}
                       resetKey={captchaResetKey}
                       idPrefix="guest-checkout"
                     />

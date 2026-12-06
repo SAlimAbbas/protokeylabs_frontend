@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { EyeIcon, EyeOffIcon } from '@/components/icons'
 import { customerApi } from '@/services/api'
 
 export const ResetPassword: React.FC = () => {
@@ -103,10 +104,12 @@ export const ResetPassword: React.FC = () => {
                 rightIcon={
                   <button
                     type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-xs text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
                   >
-                    {showPassword ? 'Hide' : 'Show'}
+                    {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
                   </button>
                 }
               />

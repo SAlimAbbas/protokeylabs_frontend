@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useAuthStore } from '@/stores/auth'
+import { EyeIcon, EyeOffIcon } from '@/components/icons'
 
 interface AdminLoginProps {
   onNavigate: (path: string) => void
@@ -9,6 +10,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
   const { loginAdmin, verifyAdminMfa, isLoading } = useAuthStore()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [mfaToken, setMfaToken] = useState<string | null>(null)
   const [mfaCode, setMfaCode] = useState('')
   const [error, setError] = useState('')
@@ -70,15 +72,26 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
                 <label className="block text-sm font-medium text-[#A09FA8] mb-1.5">
                   Password
                 </label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                  className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-base text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
-                  placeholder="Enter password"
-                />
+                <div className="relative flex items-center">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                    className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 pr-11 py-2.5 text-base text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                    placeholder="Enter password"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2 w-8 h-8 inline-flex items-center justify-center rounded-[6px] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                  >
+                    {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                  </button>
+                </div>
               </div>
             </>
           ) : (
