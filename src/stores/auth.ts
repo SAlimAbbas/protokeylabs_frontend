@@ -1,9 +1,11 @@
 import { create } from 'zustand'
-import { customerApi, adminApi } from '@/services/api'
+import { customerApi, adminApi, refreshCsrfCookie, registerUnauthenticatedHandler } from '@/services/api'
 import { useCartStore } from './cart'
 import { useWishlistStore } from './wishlist'
 
 const CUSTOMER_SESSION_HINT = 'pkl_customer_session'
+const inFlightExchangeByCode = new Map<string, Promise<void>>()
+const completedExchangeCodes = new Set<string>()
 
 function setSessionHint(key: string, active: boolean) {
   if (typeof window === 'undefined') return
@@ -79,6 +81,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
   loginCustomer: async (data) => {
     set({ isLoading: true })
     try {
+      await refreshCsrfCookie()
       const sessionCart = useCartStore.getState().items
       const sessionWishlist = useWishlistStore.getState().ids
 
@@ -90,6 +93,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
 
       set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
       setSessionHint(CUSTOMER_SESSION_HINT, true)
+      await refreshCsrfCookie().catch(() => undefined)
 
       if (res.cart_items && Array.isArray(res.cart_items)) {
         useCartStore.getState().setItems(res.cart_items)
@@ -106,6 +110,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
   registerCustomer: async (data) => {
     set({ isLoading: true })
     try {
+      await refreshCsrfCookie()
       const sessionCart = useCartStore.getState().items
       const sessionWishlist = useWishlistStore.getState().ids
 
@@ -117,6 +122,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
 
       set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
       setSessionHint(CUSTOMER_SESSION_HINT, true)
+      await refreshCsrfCookie().catch(() => undefined)
 
       if (res.cart_items && Array.isArray(res.cart_items)) {
         useCartStore.getState().setItems(res.cart_items)
@@ -158,33 +164,51 @@ export const useAuthStore = create<AuthState>()((set) => ({
   },
 
   handleAuthCallbackCode: async (code: string) => {
-    set({ isLoading: true })
-    try {
-      const sessionCart = useCartStore.getState().items
-      const sessionWishlist = useWishlistStore.getState().ids
-
-      const res = await customerApi.exchangeGoogleCode({
-        code,
-        session_cart: sessionCart,
-        session_wishlist: sessionWishlist,
-      })
-
-      if (res.user) {
-        set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
-      setSessionHint(CUSTOMER_SESSION_HINT, true)
-        if (res.cart_items && Array.isArray(res.cart_items)) {
-          useCartStore.getState().setItems(res.cart_items)
-        }
-        if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
-          useWishlistStore.getState().setIds(res.wishlist_ids)
-        }
-      } else {
-        set({ isLoading: false })
-      }
-    } catch (err) {
-      set({ isLoading: false })
-      throw err
+    if (completedExchangeCodes.has(code)) {
+      return
     }
+    const existingPromise = inFlightExchangeByCode.get(code)
+    if (existingPromise) {
+      return existingPromise
+    }
+
+    const runExchange = (async () => {
+      set({ isLoading: true })
+      try {
+        await refreshCsrfCookie()
+        const sessionCart = useCartStore.getState().items
+        const sessionWishlist = useWishlistStore.getState().ids
+
+        const res = await customerApi.exchangeGoogleCode({
+          code,
+          session_cart: sessionCart,
+          session_wishlist: sessionWishlist,
+        })
+
+        if (res.user) {
+          completedExchangeCodes.add(code)
+          set({ user: res.user, customerAuthStatus: 'authenticated', isLoading: false })
+          setSessionHint(CUSTOMER_SESSION_HINT, true)
+          await refreshCsrfCookie().catch(() => undefined)
+          if (res.cart_items && Array.isArray(res.cart_items)) {
+            useCartStore.getState().setItems(res.cart_items)
+          }
+          if (res.wishlist_ids && Array.isArray(res.wishlist_ids)) {
+            useWishlistStore.getState().setIds(res.wishlist_ids)
+          }
+        } else {
+          set({ isLoading: false })
+        }
+      } catch (err) {
+        set({ isLoading: false })
+        throw err
+      } finally {
+        inFlightExchangeByCode.delete(code)
+      }
+    })()
+
+    inFlightExchangeByCode.set(code, runExchange)
+    return runExchange
   },
 
   logoutCustomer: async () => {
@@ -272,3 +296,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
     }
   },
 }))
+
+registerUnauthenticatedHandler(() => {
+  setSessionHint(CUSTOMER_SESSION_HINT, false)
+  useAuthStore.setState({ user: null, customerAuthStatus: 'unauthenticated' })
+})

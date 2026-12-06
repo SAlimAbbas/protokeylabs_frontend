@@ -35,6 +35,8 @@ export const AuthCallback: React.FC<CallbackProps> = ({ onNavigate }) => {
   }
 
   useEffect(() => {
+    let cancelled = false
+    let redirectTimer: number | undefined
     const params = new URLSearchParams(window.location.search)
     const code = params.get('code')
     const error = params.get('error')
@@ -51,20 +53,32 @@ export const AuthCallback: React.FC<CallbackProps> = ({ onNavigate }) => {
     if (code) {
       handleAuthCallbackCode(code)
         .then(() => {
+          if (cancelled) return
           setStatus('success')
-          setTimeout(() => {
-            navigate(targetRedirect)
-          }, 500)
+          redirectTimer = window.setTimeout(() => {
+            if (!cancelled) {
+              navigate(targetRedirect)
+            }
+          }, 300)
         })
         .catch(() => {
+          if (cancelled) return
           setStatus('error')
           setErrorMessage('Authentication verification failed. Please sign in again.')
         })
-      return
+      return () => {
+        cancelled = true
+        if (redirectTimer !== undefined) {
+          window.clearTimeout(redirectTimer)
+        }
+      }
     }
 
     setStatus('error')
     setErrorMessage('No authentication parameters received.')
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   return (

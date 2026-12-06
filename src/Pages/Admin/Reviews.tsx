@@ -8,6 +8,8 @@ interface AdminReviewRow {
   rating: number
   title?: string
   body: string
+  image_url?: string | null
+  order_id?: number | null
   is_approved: boolean
   admin_reply?: string
   created_at: string
@@ -108,8 +110,20 @@ export const AdminReviews: React.FC = () => {
                     )}
                   </div>
                   <p className="text-sm text-[#F4F2EE]">{r.body}</p>
-                  <div className="text-xs font-mono text-[#A09FA8]">
-                    {r.user?.name || 'Customer'} - {new Date(r.created_at).toLocaleDateString()}
+                  {r.image_url && (
+                    <div className="pt-1">
+                      <img
+                        src={r.image_url}
+                        alt={r.title || 'Customer review upload'}
+                        className="h-28 w-auto rounded-[6px] border border-[#262626] object-contain bg-[#0A0A0A]"
+                      />
+                    </div>
+                  )}
+                  <div className="text-xs font-mono text-[#A09FA8] flex items-center gap-2 flex-wrap">
+                    <span>{r.user?.name || 'Customer'} - {new Date(r.created_at).toLocaleDateString()}</span>
+                    {r.order_id && (
+                      <span className="text-[#4CAF7D]">Verified delivered purchase</span>
+                    )}
                   </div>
                 </div>
 

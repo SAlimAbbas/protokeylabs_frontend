@@ -9,7 +9,7 @@ import { QuantityStepper } from "@/components/QuantityStepper";
 import { Button } from "@/components/Button";
 import { ProductCard } from "@/components/ProductCard";
 import { RichHtml } from "@/components/RichHtml";
-import { Product, ProductVariation, Review, ReviewStats, User } from "@/types";
+import { Product, ProductVariation, Review, ReviewEligibility, ReviewStats, User } from "@/types";
 import { useCartStore } from "@/stores/cart";
 import { useWishlistStore } from "@/stores/wishlist";
 import { useUIStore } from "@/stores/ui";
@@ -78,6 +78,10 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   const [authorName, setAuthorName] = useState(user?.name || "");
   const [reviewTitle, setReviewTitle] = useState("");
   const [reviewBody, setReviewBody] = useState("");
+  const [reviewImageFile, setReviewImageFile] = useState<File | null>(null);
+  const [reviewImagePreview, setReviewImagePreview] = useState<string>("");
+  const [eligibility, setEligibility] = useState<ReviewEligibility | null>(null);
+  const [checkingEligibility, setCheckingEligibility] = useState(false);
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
 
@@ -91,6 +95,39 @@ export const ShopShow: React.FC<ShopShowProps> = ({
       storefrontApi.recordProductView(product.slug).catch(() => {});
     }
   }, [product?.slug]);
+
+  useEffect(() => {
+    if (!user?.id || !product?.id) {
+      setEligibility(null);
+      return;
+    }
+    let cancelled = false;
+    setCheckingEligibility(true);
+    customerApi
+      .getReviewEligibility(product.id)
+      .then((res) => {
+        if (!cancelled && res?.success) {
+          setEligibility(res);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setEligibility(null);
+      })
+      .finally(() => {
+        if (!cancelled) setCheckingEligibility(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, product?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (reviewImagePreview) {
+        URL.revokeObjectURL(reviewImagePreview);
+      }
+    };
+  }, [reviewImagePreview]);
 
   const wishlisted = isWishlisted(product.id);
 
@@ -150,22 +187,78 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     }
   };
 
+  const handleReviewImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      addToast({
+        type: "error",
+        title: "Unsupported image format",
+        message: "Please select a single JPG, PNG, or WebP image.",
+      });
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      addToast({
+        type: "error",
+        title: "Image too large",
+        message: "Review photo must be 4 MB or smaller.",
+      });
+      e.target.value = "";
+      return;
+    }
+    if (reviewImagePreview) {
+      URL.revokeObjectURL(reviewImagePreview);
+    }
+    setReviewImageFile(file);
+    setReviewImagePreview(URL.createObjectURL(file));
+    e.target.value = "";
+  };
+
+  const clearReviewImage = () => {
+    if (reviewImagePreview) {
+      URL.revokeObjectURL(reviewImagePreview);
+    }
+    setReviewImageFile(null);
+    setReviewImagePreview("");
+  };
+
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewBody.trim()) return;
     setIsSubmittingReview(true);
 
     try {
-      await customerApi.submitReview(product.id, {
-        rating: userRating,
-        title: reviewTitle.trim() || undefined,
-        body: reviewBody,
-        author_name: authorName || user?.name || "Collector",
-      });
+      const formData = new FormData();
+      formData.append("rating", String(userRating));
+      if (reviewTitle.trim()) formData.append("title", reviewTitle.trim());
+      formData.append("body", reviewBody.trim());
+      if (authorName.trim() || user?.name) {
+        formData.append("author_name", (authorName || user?.name || "Collector").trim());
+      }
+      if (reviewImageFile) {
+        formData.append("image", reviewImageFile);
+      }
+
+      await customerApi.submitReview(product.id, formData);
 
       setReviewSubmitted(true);
       setReviewBody("");
       setReviewTitle("");
+      clearReviewImage();
+      setEligibility((prev) =>
+        prev
+          ? { ...prev, can_review: false, has_reviewed: true, reason: "already_reviewed" }
+          : {
+              can_review: false,
+              has_reviewed: true,
+              has_delivered_purchase: true,
+              has_pending_order: false,
+              reason: "already_reviewed",
+            },
+      );
       addToast({
         type: "success",
         title: "Review Submitted",
@@ -468,71 +561,144 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                 </span>
               </div>
 
-              {/* Submit Review Form */}
-              <form onSubmit={handleReviewSubmit} className="space-y-3.5">
-                <h3 className="text-lg font-semibold text-[#F4F2EE]">
-                  Leave a review
-                </h3>
-                <div>
-                  <label className="text-sm text-[#A09FA8] block mb-1.5">
-                    Your rating
-                  </label>
-                  <StarRating
-                    interactive
-                    rating={userRating}
-                    onChange={setUserRating}
-                  />
+              {/* Submit Review Form (Delivered purchasers only + single image upload) */}
+              {!user ? (
+                <div className="p-4 rounded-[8px] bg-[#181818] border border-[#262626] space-y-3 text-sm">
+                  <h3 className="text-base font-semibold text-[#F4F2EE]">
+                    Verified buyer reviews
+                  </h3>
+                  <p className="text-[#A09FA8] leading-relaxed">
+                    Sign in with the account that ordered and received this figure to share a review and collector photo.
+                  </p>
+                  <a
+                    href={`/login?redirect=${encodeURIComponent(`/shop/${product.slug}#reviews`)}`}
+                    className="inline-block px-4 py-2 rounded-[6px] bg-[#E8A03A] text-[#0A0A0A] font-semibold text-xs"
+                  >
+                    Sign in to review
+                  </a>
                 </div>
+              ) : checkingEligibility ? (
+                <div className="p-4 rounded-[8px] bg-[#181818] border border-[#262626] text-xs font-mono text-[#A09FA8]">
+                  Checking verified purchase eligibility...
+                </div>
+              ) : eligibility?.can_review ? (
+                <form onSubmit={handleReviewSubmit} className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-lg font-semibold text-[#F4F2EE]">
+                      Leave a review
+                    </h3>
+                    <span className="text-[11px] font-mono text-[#4CAF7D] bg-[#181818] border border-[#4CAF7D]/40 px-2 py-0.5 rounded-[4px]">
+                      Delivered buyer
+                    </span>
+                  </div>
+                  <div>
+                    <label className="text-sm text-[#A09FA8] block mb-1.5">
+                      Your rating
+                    </label>
+                    <StarRating
+                      interactive
+                      rating={userRating}
+                      onChange={setUserRating}
+                    />
+                  </div>
 
-                <div>
-                  <label className="text-xs text-[#A09FA8] block mb-1">
-                    Your Name
-                  </label>
-                  <input
-                    type="text"
-                    value={authorName}
-                    onChange={(e) => setAuthorName(e.target.value)}
-                    placeholder="Collector Name"
-                    className="w-full bg-[#0A0A0A] border border-[#222222] rounded-xl px-3 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
-                  />
-                </div>
+                  <div>
+                    <label className="text-xs text-[#A09FA8] block mb-1">
+                      Your Name
+                    </label>
+                    <input
+                      type="text"
+                      value={authorName}
+                      onChange={(e) => setAuthorName(e.target.value)}
+                      placeholder="Collector Name"
+                      className="w-full bg-[#0A0A0A] border border-[#222222] rounded-xl px-3 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    />
+                  </div>
 
-                <div>
-                  <label className="text-xs text-[#A09FA8] block mb-1">
-                    Headline
-                  </label>
-                  <input
-                    type="text"
-                    value={reviewTitle}
-                    onChange={(e) => setReviewTitle(e.target.value)}
-                    placeholder="e.g. Masterpiece paint detail"
-                    className="w-full bg-[#0A0A0A] border border-[#222222] rounded-xl px-3 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
-                  />
-                </div>
+                  <div>
+                    <label className="text-xs text-[#A09FA8] block mb-1">
+                      Headline
+                    </label>
+                    <input
+                      type="text"
+                      value={reviewTitle}
+                      onChange={(e) => setReviewTitle(e.target.value)}
+                      placeholder="e.g. Masterpiece paint detail"
+                      className="w-full bg-[#0A0A0A] border border-[#222222] rounded-xl px-3 py-2 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    />
+                  </div>
 
-                <div>
-                  <label className="text-xs text-[#A09FA8] block mb-1">
-                    Review
-                  </label>
-                  <textarea
-                    required
-                    value={reviewBody}
-                    onChange={(e) => setReviewBody(e.target.value)}
-                    placeholder="Share your impressions on the paint and packaging..."
-                    rows={3}
-                    className="w-full bg-[#0A0A0A] border border-[#222222] rounded-xl p-3 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
-                  />
+                  <div>
+                    <label className="text-xs text-[#A09FA8] block mb-1">
+                      Review
+                    </label>
+                    <textarea
+                      required
+                      value={reviewBody}
+                      onChange={(e) => setReviewBody(e.target.value)}
+                      placeholder="Share your impressions on the paint and packaging..."
+                      rows={3}
+                      className="w-full bg-[#0A0A0A] border border-[#222222] rounded-xl p-3 text-sm text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs text-[#A09FA8] block">
+                      Collector photo (optional, 1 image max, JPG/PNG/WebP up to 4 MB)
+                    </label>
+                    {reviewImagePreview ? (
+                      <div className="relative w-28 h-28 rounded-[8px] bg-[#0A0A0A] border border-[#262626] p-1 flex items-center justify-center">
+                        <img
+                          src={reviewImagePreview}
+                          alt="Selected review upload preview"
+                          className="w-full h-full object-contain rounded-[4px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={clearReviewImage}
+                          className="mt-1 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#E5605A] text-[10px] font-mono text-[#E5605A] absolute -top-2 -right-2 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleReviewImageChange}
+                        className="block w-full text-xs text-[#A09FA8] file:mr-3 file:py-1.5 file:px-3 file:rounded-[6px] file:border file:border-[#262626] file:text-xs file:font-medium file:bg-[#181818] file:text-[#F4F2EE] hover:file:border-[#E8A03A] cursor-pointer"
+                      />
+                    )}
+                  </div>
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    isLoading={isSubmittingReview}
+                    className="w-full"
+                  >
+                    {isSubmittingReview ? "Submitting..." : "Post Review"}
+                  </Button>
+                </form>
+              ) : (
+                <div className="p-4 rounded-[8px] bg-[#181818] border border-[#262626] space-y-2 text-sm">
+                  <h3 className="text-base font-semibold text-[#F4F2EE]">
+                    {eligibility?.reason === "already_reviewed" || reviewSubmitted
+                      ? "Review received"
+                      : "Verified buyer only"}
+                  </h3>
+                  <p className="text-[#A09FA8] leading-relaxed">
+                    {eligibility?.reason === "already_reviewed" || reviewSubmitted
+                      ? "Thank you — you have already reviewed this figure. Approved reviews appear beside this panel."
+                      : eligibility?.reason === "awaiting_delivery"
+                        ? "Your order for this figure is in progress. Once your order is delivered, you can write a review and upload a single photo."
+                        : eligibility?.reason === "email_unverified"
+                          ? "Please verify your email address before submitting a review for delivered orders."
+                          : "Only collectors who have purchased and received this figure (Delivered order) can post a review."}
+                  </p>
                 </div>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  isLoading={isSubmittingReview}
-                  className="w-full"
-                >
-                  {isSubmittingReview ? "Submitting..." : "Post Review"}
-                </Button>
-              </form>
+              )}
             </div>
 
             <div className="lg:col-span-8 space-y-4">
@@ -548,10 +714,17 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     key={rev.id}
                     className="bg-[#121212] rounded-2xl p-6 space-y-3"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-base text-[#F4F2EE]">
-                        {rev.user?.name || "Collector"}
-                      </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-base text-[#F4F2EE]">
+                          {rev.user?.name || "Collector"}
+                        </span>
+                        {rev.is_verified_buyer && (
+                          <span className="text-[11px] font-mono text-[#4CAF7D] bg-[#181818] border border-[#4CAF7D]/40 px-2 py-0.5 rounded-[4px]">
+                            Verified buyer
+                          </span>
+                        )}
+                      </div>
                       <StarRating rating={rev.rating} />
                     </div>
                     {rev.title && (
@@ -562,6 +735,16 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     <p className="text-base text-[#A09FA8] leading-relaxed">
                       {rev.body}
                     </p>
+                    {rev.image_url && (
+                      <div className="pt-1">
+                        <img
+                          src={rev.image_url}
+                          alt={rev.title || "Collector review photo"}
+                          loading="lazy"
+                          className="max-h-56 w-auto rounded-[8px] border border-[#262626] object-contain bg-[#0A0A0A]"
+                        />
+                      </div>
+                    )}
 
                     {rev.admin_reply && (
                       <div className="mt-3 p-3 bg-[#181818] border-l-2 border-[#E8A03A] rounded-r-[6px] text-sm text-[#F4F2EE]">

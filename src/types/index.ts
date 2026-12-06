@@ -95,7 +95,7 @@ export interface Product {
 export interface Review {
   id: number;
   product_id?: number;
-  user_id: number;
+  user_id?: number;
   user?: {
     name: string;
     avatar?: string;
@@ -104,10 +104,20 @@ export interface Review {
   rating: number;
   title?: string;
   body: string;
+  image_url?: string | null;
+  is_verified_buyer?: boolean;
   is_approved?: boolean;
   admin_reply?: string | null;
   admin_replied_at?: string | null;
   created_at: string;
+}
+
+export interface ReviewEligibility {
+  can_review: boolean;
+  has_reviewed: boolean;
+  has_delivered_purchase: boolean;
+  has_pending_order: boolean;
+  reason: 'ok' | 'already_reviewed' | 'email_unverified' | 'awaiting_delivery' | 'purchase_required';
 }
 
 export interface ReviewStats {

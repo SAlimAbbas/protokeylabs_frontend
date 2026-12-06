@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios, { AxiosRequestConfig } from 'axios'
 
 const API_ROOT = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 export const API_BASE_URL = `${API_ROOT}/api`
@@ -14,11 +14,13 @@ export const apiClient = axios.create({
 })
 
 let csrfPromise: Promise<void> | null = null
+let unauthenticatedHandler: (() => void) | null = null
 
-async function ensureCsrfCookie(): Promise<void> {
-  if (typeof document !== 'undefined' && document.cookie.includes('XSRF-TOKEN=')) {
-    return
-  }
+export function registerUnauthenticatedHandler(handler: () => void): void {
+  unauthenticatedHandler = handler
+}
+
+export async function refreshCsrfCookie(): Promise<void> {
   if (!csrfPromise) {
     csrfPromise = axios
       .get(`${API_ROOT}/sanctum/csrf-cookie`, { withCredentials: true })
@@ -28,6 +30,13 @@ async function ensureCsrfCookie(): Promise<void> {
       })
   }
   return csrfPromise
+}
+
+async function ensureCsrfCookie(): Promise<void> {
+  if (typeof document !== 'undefined' && document.cookie.includes('XSRF-TOKEN=')) {
+    return
+  }
+  return refreshCsrfCookie()
 }
 
 apiClient.interceptors.request.use(async (config) => {
@@ -40,7 +49,31 @@ apiClient.interceptors.request.use(async (config) => {
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => Promise.reject(error)
+  async (error) => {
+    const status = error?.response?.status
+    const config = (error?.config || {}) as AxiosRequestConfig & { _csrfRetried?: boolean }
+
+    if (status === 419 && !config._csrfRetried) {
+      config._csrfRetried = true
+      try {
+        await refreshCsrfCookie()
+        return await apiClient.request(config)
+      } catch (retryErr) {
+        return Promise.reject(retryErr)
+      }
+    }
+
+    const reqUrl = String(config?.url || '')
+    if (
+      status === 401 &&
+      unauthenticatedHandler &&
+      (reqUrl.includes('/account/') || reqUrl.includes('/auth/me'))
+    ) {
+      unauthenticatedHandler()
+    }
+
+    return Promise.reject(error)
+  }
 )
 
 export const storefrontApi = {
@@ -122,8 +155,16 @@ export const customerApi = {
   storeAddress: async (data: Record<string, unknown>) => (await apiClient.post('/account/addresses', data)).data,
   deleteAddress: async (id: number) => (await apiClient.delete(`/account/addresses/${id}`)).data,
   setDefaultAddress: async (id: number) => (await apiClient.patch(`/account/addresses/${id}/default`)).data,
-  submitReview: async (productId: number, data: Record<string, unknown>) =>
-    (await apiClient.post(`/products/${productId}/reviews`, data)).data,
+  getReviewEligibility: async (productId: number) =>
+    (await apiClient.get(`/products/${productId}/review-eligibility`)).data,
+  submitReview: async (productId: number, data: FormData | Record<string, unknown>) =>
+    (
+      await apiClient.post(
+        `/products/${productId}/reviews`,
+        data,
+        data instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined
+      )
+    ).data,
   // Notifications
   getNotifications: async (page = 1) =>
     (await apiClient.get('/account/notifications', { params: { page } })).data,
