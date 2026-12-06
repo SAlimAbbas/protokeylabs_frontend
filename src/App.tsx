@@ -26,6 +26,7 @@ const WishlistPage = lazy(() => import('@/Pages/Account/Wishlist').then((m) => (
 const Profile = lazy(() => import('@/Pages/Account/Profile').then((m) => ({ default: m.Profile })))
 const AddressesPage = lazy(() => import('@/Pages/Account/Addresses').then((m) => ({ default: m.AddressesPage })))
 const ChangePassword = lazy(() => import('@/Pages/Account/ChangePassword').then((m) => ({ default: m.ChangePassword })))
+const AccountNotifications = lazy(() => import('@/Pages/Account/Notifications').then((m) => ({ default: m.AccountNotifications })))
 const CustomOrderIndex = lazy(() => import('@/Pages/CustomOrder/Index').then((m) => ({ default: m.CustomOrderIndex })))
 const CustomOrderSuccess = lazy(() => import('@/Pages/CustomOrder/Success').then((m) => ({ default: m.CustomOrderSuccess })))
 const About = lazy(() => import('@/Pages/About').then((m) => ({ default: m.About })))
@@ -49,6 +50,8 @@ const AdminCustomers = lazy(() => import('@/Pages/Admin/Customers').then((m) => 
 const AdminCoupons = lazy(() => import('@/Pages/Admin/Coupons').then((m) => ({ default: m.AdminCoupons })))
 const AdminReviews = lazy(() => import('@/Pages/Admin/Reviews').then((m) => ({ default: m.AdminReviews })))
 const AdminCustomOrders = lazy(() => import('@/Pages/Admin/CustomOrders').then((m) => ({ default: m.AdminCustomOrders })))
+const AdminContactMessages = lazy(() => import('@/Pages/Admin/ContactMessages').then((m) => ({ default: m.AdminContactMessages })))
+const AdminNotifications = lazy(() => import('@/Pages/Admin/Notifications').then((m) => ({ default: m.AdminNotifications })))
 const AdminSeries = lazy(() => import('@/Pages/Admin/Series').then((m) => ({ default: m.AdminSeries })))
 const AdminCategories = lazy(() => import('@/Pages/Admin/Categories').then((m) => ({ default: m.AdminCategories })))
 const AdminShipping = lazy(() => import('@/Pages/Admin/Shipping').then((m) => ({ default: m.AdminShipping })))
@@ -133,6 +136,8 @@ const AdminRoute: React.FC = () => {
         <Route path="coupons" element={<AdminCoupons />} />
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="custom-orders" element={<AdminCustomOrders />} />
+        <Route path="contact-messages" element={<AdminContactMessages />} />
+        <Route path="notifications" element={<AdminNotifications />} />
         <Route path="series" element={<AdminSeries />} />
         <Route path="categories" element={<AdminCategories />} />
         <Route path="shipping" element={<AdminShipping />} />
@@ -151,6 +156,30 @@ const GoogleRedirectRoute: React.FC = () => {
   }, [location.search])
 
   return <PageFallback />
+}
+
+const CustomerRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const location = useLocation()
+  const user = useAuthStore((s) => s.user)
+  const customerAuthStatus = useAuthStore((s) => s.customerAuthStatus)
+  const fetchCustomer = useAuthStore((s) => s.fetchCustomer)
+
+  useEffect(() => {
+    if (!user && hasCustomerSessionHint() && customerAuthStatus === 'idle') {
+      void fetchCustomer()
+    }
+  }, [user, customerAuthStatus, fetchCustomer])
+
+  if (user) {
+    return children
+  }
+
+  if (hasCustomerSessionHint() && (customerAuthStatus === 'idle' || customerAuthStatus === 'loading')) {
+    return <PageFallback />
+  }
+
+  const target = `${location.pathname}${location.search}`
+  return <Navigate to={`/login?redirect=${encodeURIComponent(target)}`} replace />
 }
 
 const LogoutRoute: React.FC = () => {
@@ -182,7 +211,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!location.pathname.startsWith('/admin')) {
-      if (hasCustomerSessionHint() || location.pathname.startsWith('/account')) {
+      if (hasCustomerSessionHint()) {
         if (customerAuthStatus === 'idle') {
           fetchCustomer()
         }
@@ -238,13 +267,14 @@ export const App: React.FC = () => {
         <Route path="/verify-email" element={<VerifyEmail user={user} />} />
         <Route path="/logout" element={<LogoutRoute />} />
 
-        <Route path="/account/orders" element={<OrdersIndex user={user} />} />
-        <Route path="/account/orders/:orderNumber" element={<OrderShow user={user} />} />
+        <Route path="/account/orders" element={<CustomerRoute><OrdersIndex user={user} /></CustomerRoute>} />
+        <Route path="/account/orders/:orderNumber" element={<CustomerRoute><OrderShow user={user} /></CustomerRoute>} />
         <Route path="/wishlist" element={<WishlistPage user={user} />} />
         <Route path="/account/wishlist" element={<WishlistPage user={user} />} />
-        <Route path="/account/profile" element={<Profile user={user} />} />
-        <Route path="/account/addresses" element={<AddressesPage user={user} />} />
-        <Route path="/account/change-password" element={<ChangePassword user={user} />} />
+        <Route path="/account/profile" element={<CustomerRoute><Profile user={user} /></CustomerRoute>} />
+        <Route path="/account/addresses" element={<CustomerRoute><AddressesPage user={user} /></CustomerRoute>} />
+        <Route path="/account/change-password" element={<CustomerRoute><ChangePassword user={user} /></CustomerRoute>} />
+        <Route path="/account/notifications" element={<CustomerRoute><AccountNotifications user={user} /></CustomerRoute>} />
 
         <Route path="/custom-order" element={<CustomOrderIndex user={user} />} />
         <Route path="/custom-order/success" element={<CustomOrderSuccess />} />

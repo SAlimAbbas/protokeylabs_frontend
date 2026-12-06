@@ -401,3 +401,25 @@ export interface AdminFaq {
   is_active: boolean;
   sort_order: number;
 }
+
+export interface AppNotification {
+  id: number;
+  user_id?: number;
+  type: string;
+  title: string;
+  message: string;
+  link?: string | null;
+  data?: Record<string, unknown> | null;
+  read_at?: string | null;
+  created_at: string;
+}
+
+export interface ContactMessageRow {
+  id: number;
+  name: string;
+  email: string;
+  subject?: string | null;
+  message: string;
+  read_at?: string | null;
+  created_at: string;
+}

@@ -3,6 +3,7 @@ import * as Accordion from '@radix-ui/react-accordion'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/components/Button'
 import { Input, Textarea, Select } from '@/components/Input'
+import { CaptchaField } from '@/components/CaptchaField'
 import { TurnstileWidget, isTurnstileConfigured } from '@/components/TurnstileWidget'
 import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
@@ -15,6 +16,9 @@ export const Contact: React.FC = () => {
   const [honey, setHoney] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [captchaId, setCaptchaId] = useState('');
+  const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [isSent, setIsSent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -41,6 +45,15 @@ export const Contact: React.FC = () => {
       return;
     }
 
+    if (!captchaCode.trim()) {
+      addToast({
+        type: 'error',
+        title: 'Security verification required',
+        message: 'Please enter the alphanumeric verification code.',
+      });
+      return;
+    }
+
     setIsLoading(true);
     try {
       const res = await storefrontApi.submitContact({
@@ -49,9 +62,12 @@ export const Contact: React.FC = () => {
         subject,
         message: message.trim(),
         _honey: honey,
+        captcha_id: captchaId,
+        captcha_code: captchaCode.trim(),
         ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
       });
       setIsSent(true);
+      setCaptchaResetKey((k) => k + 1);
       addToast({
         type: 'success',
         title: 'Message sent',
@@ -61,6 +77,7 @@ export const Contact: React.FC = () => {
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setTurnstileToken('');
       setTurnstileResetKey((k) => k + 1);
+      setCaptchaResetKey((k) => k + 1);
       addToast({
         type: 'error',
         title: 'Submission failed',
@@ -165,6 +182,15 @@ export const Contact: React.FC = () => {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Write your question or order number..."
+                />
+
+                <CaptchaField
+                  captchaId={captchaId}
+                  captchaCode={captchaCode}
+                  onCaptchaIdChange={setCaptchaId}
+                  onCaptchaCodeChange={setCaptchaCode}
+                  resetKey={captchaResetKey}
+                  idPrefix="contact"
                 />
 
                 <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { CaptchaField } from '@/components/CaptchaField'
 import { TurnstileWidget, isTurnstileConfigured } from '@/components/TurnstileWidget'
 import { customerApi } from '@/services/api'
 
@@ -12,6 +13,9 @@ export const ForgotPassword: React.FC = () => {
   const [honey, setHoney] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
   const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+  const [captchaId, setCaptchaId] = useState('')
+  const [captchaCode, setCaptchaCode] = useState('')
+  const [captchaResetKey, setCaptchaResetKey] = useState(0)
   const [isSent, setIsSent] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -24,6 +28,10 @@ export const ForgotPassword: React.FC = () => {
       setError('Please complete the security verification challenge.')
       return
     }
+    if (!captchaCode.trim()) {
+      setError('Please enter the security verification code.')
+      return
+    }
     setIsLoading(true)
     setError('')
 
@@ -31,6 +39,8 @@ export const ForgotPassword: React.FC = () => {
       const res = await customerApi.forgotPassword({
         email,
         _honey: honey,
+        captcha_id: captchaId,
+        captcha_code: captchaCode.trim(),
         ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
       })
       if (res.success) {
@@ -42,12 +52,14 @@ export const ForgotPassword: React.FC = () => {
         setError(res.message || 'Could not process password recovery request.')
         setTurnstileToken('')
         setTurnstileResetKey((k) => k + 1)
+        setCaptchaResetKey((k) => k + 1)
       }
     } catch (err: unknown) {
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
       setError(apiMsg || 'Failed to send recovery instructions.')
       setTurnstileToken('')
       setTurnstileResetKey((k) => k + 1)
+      setCaptchaResetKey((k) => k + 1)
     } finally {
       setIsLoading(false)
     }
@@ -110,6 +122,15 @@ export const ForgotPassword: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
+              />
+
+              <CaptchaField
+                captchaId={captchaId}
+                captchaCode={captchaCode}
+                onCaptchaIdChange={setCaptchaId}
+                onCaptchaCodeChange={setCaptchaCode}
+                resetKey={captchaResetKey}
+                idPrefix="forgot"
               />
 
               <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />

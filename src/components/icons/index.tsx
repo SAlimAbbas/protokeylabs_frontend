@@ -133,3 +133,15 @@ export const CommissionIcon: React.FC<IconProps> = ({
     <path d="m12.5 6.5 5 5" />
   </svg>
 )
+
+export const BellIcon: React.FC<IconProps> = ({
+  size = 20,
+  filled = false,
+  className,
+  'aria-hidden': ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill={filled ? 'currentColor' : 'none'}>
+    <path d="M6 9a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+  </svg>
+)

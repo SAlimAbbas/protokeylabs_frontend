@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useUIStore } from '@/stores/ui'
-import { Product, Series } from '@/types'
-import { storefrontApi } from '@/services/api'
-import { ProductCard } from '@/components/ProductCard'
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { useUIStore } from "@/stores/ui";
+import { Product, Series } from "@/types";
+import { storefrontApi } from "@/services/api";
+import { ProductCard } from "@/components/ProductCard";
+import { CloseIcon } from "./icons";
 
 export interface SearchOverlayProps {
   products?: Product[];
@@ -17,9 +18,10 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
   const navigate = useNavigate();
   const { searchOpen, closeSearch } = useUIStore();
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [results, setResults] = useState<Product[]>([]);
-  const [featuredStatues, setFeaturedStatues] = useState<Product[]>(initialProducts);
+  const [featuredStatues, setFeaturedStatues] =
+    useState<Product[]>(initialProducts);
   const [seriesList, setSeriesList] = useState<Series[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -38,19 +40,19 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
         })
         .catch(() => {});
     } else {
-      setQuery('');
+      setQuery("");
       setResults([]);
     }
   }, [searchOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && searchOpen) {
+      if (e.key === "Escape" && searchOpen) {
         closeSearch();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [searchOpen, closeSearch]);
 
   useEffect(() => {
@@ -71,14 +73,15 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
         })
         .catch(() => {
           const q = query.toLowerCase();
-          const source = featuredStatues.length > 0 ? featuredStatues : initialProducts;
+          const source =
+            featuredStatues.length > 0 ? featuredStatues : initialProducts;
           setResults(
             source.filter(
               (p) =>
                 p.name.toLowerCase().includes(q) ||
                 p.short_description?.toLowerCase().includes(q) ||
-                p.series?.name?.toLowerCase().includes(q)
-            )
+                p.series?.name?.toLowerCase().includes(q),
+            ),
           );
         })
         .finally(() => setIsLoading(false));
@@ -120,7 +123,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
           {query && (
             <button
               type="button"
-              onClick={() => setQuery('')}
+              onClick={() => setQuery("")}
               className="px-2.5 py-1 text-sm text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
             >
               Clear
@@ -131,7 +134,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
             onClick={closeSearch}
             className="px-3 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
           >
-            Close
+            <CloseIcon className="text-[#E8A03A]" size={24} />
           </button>
         </div>
 
@@ -140,7 +143,9 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
             <div>
               <div className="flex items-center justify-between mb-6 text-sm text-[#A09FA8]">
                 <span>Results for &ldquo;{query}&rdquo;</span>
-                <span className="font-mono">{isLoading ? 'Searching...' : `${results.length} found`}</span>
+                <span className="font-mono">
+                  {isLoading ? "Searching..." : `${results.length} found`}
+                </span>
               </div>
 
               {results.length > 0 ? (
@@ -155,8 +160,12 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
                 </div>
               ) : !isLoading ? (
                 <div className="py-12 text-center bg-[#121212] border border-[#262626] rounded-[10px] space-y-3">
-                  <h3 className="font-display text-2xl text-[#F4F2EE] uppercase">No figures found</h3>
-                  <p className="text-base text-[#A09FA8]">Try another character or series name.</p>
+                  <h3 className="font-display text-2xl text-[#F4F2EE] uppercase">
+                    No figures found
+                  </h3>
+                  <p className="text-base text-[#A09FA8]">
+                    Try another character or series name.
+                  </p>
                 </div>
               ) : null}
             </div>
@@ -164,7 +173,9 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
             <div className="space-y-8">
               {seriesList.length > 0 && (
                 <div>
-                  <h3 className="text-sm font-semibold text-[#A09FA8] mb-3">Series</h3>
+                  <h3 className="text-sm font-semibold text-[#A09FA8] mb-3">
+                    Series
+                  </h3>
                   <div className="flex flex-wrap gap-2">
                     {seriesList.map((s) => (
                       <a
@@ -182,7 +193,9 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
 
               {featuredStatues.length > 0 && (
                 <div>
-                  <h3 className="text-sm font-semibold text-[#A09FA8] mb-4">Featured catalog</h3>
+                  <h3 className="text-sm font-semibold text-[#A09FA8] mb-4">
+                    Featured catalog
+                  </h3>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
                     {featuredStatues.slice(0, 4).map((p) => (
                       <ProductCard

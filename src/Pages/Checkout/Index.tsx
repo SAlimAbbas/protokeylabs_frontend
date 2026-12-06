@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { CheckoutLayout } from '@/Layouts/CheckoutLayout'
 import { Button } from '@/components/Button'
+import { CaptchaField } from '@/components/CaptchaField'
 import { Input } from '@/components/Input'
 import { GeoAddressFields } from '@/components/GeoAddressFields'
 import { useCartStore } from '@/stores/cart'
@@ -67,6 +68,9 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<'razorpay' | 'cod'>(
     propOnlineEnabled ? 'razorpay' : 'cod'
   );
+  const [captchaId, setCaptchaId] = useState('');
+  const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const { items, coupon, removeCoupon, subtotal, discount, clearCart } = useCartStore();
   const { addToast } = useUIStore();
@@ -231,6 +235,14 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
 
   const handleFinalPayment = async () => {
     if (quoteError) return;
+    if (!user && !captchaCode.trim()) {
+      addToast({
+        type: 'error',
+        title: 'Security verification required',
+        message: 'Please enter the security verification code before placing a guest order.',
+      });
+      return;
+    }
     setIsProcessing(true);
 
     try {
@@ -256,6 +268,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
         shipping_method: shippingMethod,
         payment_method: paymentMethod,
         display_currency: money.currency,
+        ...(!user ? { captcha_id: captchaId, captcha_code: captchaCode.trim() } : {}),
       };
 
       const res = await storefrontApi.checkout(orderPayload);
@@ -359,6 +372,9 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
       }
     } catch (err: any) {
       setIsProcessing(false);
+      if (!user) {
+        setCaptchaResetKey((k) => k + 1);
+      }
       addToast({
         type: 'error',
         title: 'Checkout Failed',
@@ -638,6 +654,17 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                       </div>
                     )}
                   </div>
+
+                  {!user && (
+                    <CaptchaField
+                      captchaId={captchaId}
+                      captchaCode={captchaCode}
+                      onCaptchaIdChange={setCaptchaId}
+                      onCaptchaCodeChange={setCaptchaCode}
+                      resetKey={captchaResetKey}
+                      idPrefix="guest-checkout"
+                    />
+                  )}
 
                   <div className="p-4 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#A09FA8]">
                     Payment credentials are encrypted and never stored on this server.

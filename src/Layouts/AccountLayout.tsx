@@ -4,7 +4,7 @@ import { User as UserType } from '@/types'
 
 export interface AccountLayoutProps {
   user: UserType;
-  currentTab?: 'orders' | 'wishlist' | 'profile' | 'addresses' | 'password';
+  currentTab?: 'orders' | 'notifications' | 'wishlist' | 'profile' | 'addresses' | 'password';
   children: React.ReactNode;
 }
 
@@ -15,6 +15,7 @@ export const AccountLayout: React.FC<AccountLayoutProps> = ({
 }) => {
   const tabs = [
     { id: 'orders', label: 'Order history', href: '/account/orders' },
+    { id: 'notifications', label: 'Notifications', href: '/account/notifications' },
     { id: 'wishlist', label: 'Saved items', href: '/account/wishlist' },
     { id: 'profile', label: 'Profile', href: '/account/profile' },
     { id: 'addresses', label: 'Addresses', href: '/account/addresses' },

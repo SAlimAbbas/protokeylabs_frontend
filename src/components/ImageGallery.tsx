@@ -55,43 +55,12 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
   }, [fallbackList.length]);
 
   return (
-    <div className="flex flex-col gap-4 w-full">
-      <div className="relative w-full  rounded-[10px] overflow-hidden flex items-center justify-center p-4">
-        {isVideo ? (
-          <video
-            src={activeMedia.url}
-            controls
-            muted
-            loop
-            playsInline
-            className="w-full h-full object-contain rounded-[6px]"
-          />
-        ) : (
-          <img
-            src={cloudinaryImageUrl(activeMedia.url, 900)}
-            srcSet={cloudinarySrcSet(activeMedia.url, [500, 900, 1200])}
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            decoding="async"
-            loading="eager"
-            alt={activeMedia.alt_text || productName}
-            onClick={() => setIsLightboxOpen(true)}
-            className="w-full h-full object-contain cursor-zoom-in"
-          />
-        )}
-
-        {!isVideo && (
-          <button
-            type="button"
-            onClick={() => setIsLightboxOpen(true)}
-            className="absolute bottom-3 right-3 bg-[#181818] border border-[#262626] text-xs text-[#F4F2EE] hover:border-[#E8A03A] px-2.5 py-1 rounded-[6px] cursor-pointer"
-          >
-            Expand
-          </button>
-        )}
-      </div>
-
+    <div className="flex flex-col sm:flex-row gap-4 w-full items-start">
       {fallbackList.length > 1 && (
-        <div className="flex items-center gap-3 overflow-x-auto pb-1">
+        <div
+          aria-label="Product image thumbnails"
+          className="order-2 sm:order-1 w-full sm:w-[88px] shrink-0 flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto sm:max-h-[560px] pb-1 sm:pb-0 sm:pr-1"
+        >
           {fallbackList.map((media, idx) => {
             const isActive = idx === activeIndex;
             const itemIsVideo =
@@ -103,8 +72,10 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
               <button
                 key={media.id || idx}
                 type="button"
+                aria-label={`View image ${idx + 1} of ${fallbackList.length}`}
+                aria-pressed={isActive}
                 onClick={() => setActiveIndex(idx)}
-                className={`relative w-[72px] h-[90px] shrink-0 rounded-[6px] bg-[#121212] border overflow-hidden cursor-pointer p-1 ${
+                className={`relative w-[72px] h-[84px] sm:w-[80px] sm:h-[92px] shrink-0 rounded-[6px] bg-[#121212] border overflow-hidden cursor-pointer p-1 transition-colors ${
                   isActive
                     ? "border-[#E8A03A]"
                     : "border-[#262626] hover:border-[#A09FA8]"
@@ -131,6 +102,40 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
           })}
         </div>
       )}
+
+      <div className="order-1 sm:order-2 flex-1 min-w-0 relative w-full rounded-[10px] overflow-hidden flex items-center justify-center p-2 sm:p-4 bg-[#121212]/40">
+        {isVideo ? (
+          <video
+            src={activeMedia.url}
+            controls
+            muted
+            loop
+            playsInline
+            className="w-full h-full object-contain rounded-[6px]"
+          />
+        ) : (
+          <img
+            src={cloudinaryImageUrl(activeMedia.url, 900)}
+            srcSet={cloudinarySrcSet(activeMedia.url, [500, 900, 1200])}
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            decoding="async"
+            loading="eager"
+            alt={activeMedia.alt_text || productName}
+            onClick={() => setIsLightboxOpen(true)}
+            className="w-full h-full max-h-[580px] object-contain cursor-zoom-in"
+          />
+        )}
+
+        {!isVideo && (
+          <button
+            type="button"
+            onClick={() => setIsLightboxOpen(true)}
+            className="absolute bottom-3 right-3 bg-[#181818] border border-[#262626] text-xs text-[#F4F2EE] hover:border-[#E8A03A] px-2.5 py-1 rounded-[6px] cursor-pointer"
+          >
+            Expand
+          </button>
+        )}
+      </div>
 
       {isLightboxOpen && !isVideo && (
         <div className="fixed inset-0 z-[250] bg-black/95 flex items-center justify-center p-4">

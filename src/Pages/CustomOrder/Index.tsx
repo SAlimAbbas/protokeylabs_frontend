@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/components/Button'
 import { Input, Textarea, Select } from '@/components/Input'
+import { CaptchaField } from '@/components/CaptchaField'
 import { TurnstileWidget, isTurnstileConfigured } from '@/components/TurnstileWidget'
 import { useUIStore } from '@/stores/ui'
 import { storefrontApi } from '@/services/api'
@@ -26,6 +27,9 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
   const [honey, setHoney] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [captchaId, setCaptchaId] = useState('');
+  const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [images, setImages] = useState<UploadedImageItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -72,6 +76,15 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
       return;
     }
 
+    if (!captchaCode.trim()) {
+      addToast({
+        type: 'error',
+        title: 'Security verification required',
+        message: 'Please enter the alphanumeric verification code.',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const formData = new FormData();
@@ -84,6 +97,8 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
       if (budgetRange) formData.append('budget_range', budgetRange);
       if (notes.trim()) formData.append('notes', notes.trim());
       if (honey) formData.append('_honey', honey);
+      formData.append('captcha_id', captchaId);
+      formData.append('captcha_code', captchaCode.trim());
       if (turnstileToken) formData.append('turnstile_token', turnstileToken);
       images.forEach((item) => {
         formData.append('reference_images[]', item.file);
@@ -101,6 +116,7 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setTurnstileToken('');
       setTurnstileResetKey((k) => k + 1);
+      setCaptchaResetKey((k) => k + 1);
       addToast({
         type: 'error',
         title: 'Submission failed',
@@ -262,6 +278,15 @@ export const CustomOrderIndex: React.FC<{ user?: User | null }> = ({ user }) => 
                   </div>
                 )}
               </div>
+
+              <CaptchaField
+                captchaId={captchaId}
+                captchaCode={captchaCode}
+                onCaptchaIdChange={setCaptchaId}
+                onCaptchaCodeChange={setCaptchaCode}
+                resetKey={captchaResetKey}
+                idPrefix="custom-order"
+              />
 
               <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />
 

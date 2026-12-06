@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
+import { CaptchaField } from "@/components/CaptchaField";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { useAuthStore } from "@/stores/auth";
 
@@ -11,6 +12,9 @@ export const Login: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [captchaId, setCaptchaId] = useState("");
+  const [captchaCode, setCaptchaCode] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -18,11 +22,20 @@ export const Login: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!captchaCode.trim()) {
+      setError("Please enter the security verification code.");
+      return;
+    }
     setIsLoading(true);
     setError("");
 
     try {
-      await loginCustomer({ email, password });
+      await loginCustomer({
+        email,
+        password,
+        captcha_id: captchaId,
+        captcha_code: captchaCode.trim(),
+      });
       const urlParams = new URLSearchParams(window.location.search);
       const rawRedirect = urlParams.get("redirect") || "/account/orders";
       const safeRedirect =
@@ -32,6 +45,7 @@ export const Login: React.FC = () => {
       navigate(safeRedirect);
     } catch (err: unknown) {
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setCaptchaResetKey((k) => k + 1);
       setError(apiMsg || "Invalid email or password. Please try again.");
     } finally {
       setIsLoading(false);
@@ -96,6 +110,15 @@ export const Login: React.FC = () => {
                 </a>
               </div>
             </div>
+
+            <CaptchaField
+              captchaId={captchaId}
+              captchaCode={captchaCode}
+              onCaptchaIdChange={setCaptchaId}
+              onCaptchaCodeChange={setCaptchaCode}
+              resetKey={captchaResetKey}
+              idPrefix="login"
+            />
 
             <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isLoading}>
               Sign in

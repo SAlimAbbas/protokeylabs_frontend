@@ -4,6 +4,7 @@ import { AppLayout } from '@/Layouts/AppLayout'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { GoogleLoginButton } from '@/components/GoogleLoginButton'
+import { CaptchaField } from '@/components/CaptchaField'
 import { TurnstileWidget, isTurnstileConfigured } from '@/components/TurnstileWidget'
 import { useAuthStore } from '@/stores/auth'
 
@@ -17,6 +18,9 @@ export const Register: React.FC = () => {
   const [honey, setHoney] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [captchaId, setCaptchaId] = useState('');
+  const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -44,6 +48,11 @@ export const Register: React.FC = () => {
       return;
     }
 
+    if (!captchaCode.trim()) {
+      setError('Please enter the security verification code shown in the image.');
+      return;
+    }
+
     setIsLoading(true);
     setError('');
 
@@ -55,6 +64,8 @@ export const Register: React.FC = () => {
         password,
         password_confirmation: passwordConfirmation,
         _honey: honey,
+        captcha_id: captchaId,
+        captcha_code: captchaCode.trim(),
         ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
       });
       const urlParams = new URLSearchParams(window.location.search);
@@ -68,6 +79,7 @@ export const Register: React.FC = () => {
       const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setTurnstileToken('');
       setTurnstileResetKey((k) => k + 1);
+      setCaptchaResetKey((k) => k + 1);
       setError(apiMsg || 'Registration failed. Please verify your details.');
     } finally {
       setIsLoading(false);
@@ -207,6 +219,15 @@ export const Register: React.FC = () => {
                 .
               </span>
             </label>
+
+            <CaptchaField
+              captchaId={captchaId}
+              captchaCode={captchaCode}
+              onCaptchaIdChange={setCaptchaId}
+              onCaptchaCodeChange={setCaptchaCode}
+              resetKey={captchaResetKey}
+              idPrefix="register"
+            />
 
             <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />
 

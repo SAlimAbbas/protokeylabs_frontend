@@ -1,5 +1,9 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useAuthStore } from '@/stores/auth'
+import { adminApi } from '@/services/api'
+import { BellIcon } from '@/components/icons'
+import { AppNotification } from '@/types'
 
 interface AdminLayoutProps {
   children: React.ReactNode
@@ -16,6 +20,8 @@ const navItems = [
   { label: 'Orders', path: '/admin/orders' },
   { label: 'Customers', path: '/admin/customers' },
   { label: 'Custom orders', path: '/admin/custom-orders' },
+  { label: 'Contact messages', path: '/admin/contact-messages' },
+  { label: 'Notifications', path: '/admin/notifications' },
   { label: 'Reviews', path: '/admin/reviews' },
   { label: 'Coupons', path: '/admin/coupons' },
   { label: 'Series', path: '/admin/series' },
@@ -27,6 +33,53 @@ const navItems = [
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentPath, onNavigate }) => {
   const { admin, logoutAdmin } = useAuthStore()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+
+  const refreshNotifications = useCallback(async () => {
+    try {
+      const res = await adminApi.getNotifications(1, false)
+      setNotifications((res.notifications || []).slice(0, 6))
+      setUnreadCount(res.unread_count ?? 0)
+    } catch {
+      // silent polling failure
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshNotifications()
+    const interval = window.setInterval(() => {
+      void refreshNotifications()
+    }, 45000)
+    return () => window.clearInterval(interval)
+  }, [currentPath, refreshNotifications])
+
+  const handleOpenNotification = async (item: AppNotification) => {
+    if (!item.read_at) {
+      try {
+        const res = await adminApi.markNotificationRead(item.id)
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === item.id ? { ...n, read_at: new Date().toISOString() } : n))
+        )
+        setUnreadCount(res.unread_count ?? Math.max(0, unreadCount - 1))
+      } catch {
+        // non-blocking
+      }
+    }
+    onNavigate(item.link || '/admin/notifications')
+  }
+
+  const handleMarkAllRead = async () => {
+    try {
+      await adminApi.markAllNotificationsRead()
+      setNotifications((prev) =>
+        prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() }))
+      )
+      setUnreadCount(0)
+    } catch {
+      // non-blocking
+    }
+  }
 
   const handleLogout = async () => {
     await logoutAdmin()
@@ -114,13 +167,94 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentPath,
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('/')}
-            className="px-3 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#E8A03A] hover:border-[#E8A03A] cursor-pointer"
-          >
-            Storefront
-          </button>
+          <div className="flex items-center gap-3">
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  aria-label={`Notifications (${unreadCount} unread)`}
+                  title={`Notifications (${unreadCount} unread)`}
+                  className="relative w-10 h-10 inline-flex items-center justify-center rounded-[6px] bg-[#181818] border border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A] hover:text-[#E8A03A] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                >
+                  <BellIcon size={18} filled={unreadCount > 0} />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center leading-none">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="end"
+                  sideOffset={8}
+                  className="z-[120] w-80 max-w-[92vw] bg-[#121212] border border-[#262626] rounded-[10px] p-2 shadow-xl shadow-black/50"
+                >
+                  <div className="flex items-center justify-between px-2 py-2 border-b border-[#262626]">
+                    <span className="text-xs font-mono uppercase tracking-wider text-[#F4F2EE]">
+                      Admin alerts ({unreadCount})
+                    </span>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => void handleMarkAllRead()}
+                        className="text-xs text-[#E8A03A] hover:underline cursor-pointer"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-72 overflow-y-auto divide-y divide-[#262626]/60 my-1">
+                    {notifications.length === 0 ? (
+                      <div className="px-3 py-6 text-center text-xs text-[#A09FA8]">
+                        No notifications yet.
+                      </div>
+                    ) : (
+                      notifications.map((item) => (
+                        <DropdownMenu.Item
+                          key={item.id}
+                          onSelect={() => void handleOpenNotification(item)}
+                          className={`block px-3 py-2.5 rounded-[6px] cursor-pointer outline-none hover:bg-[#181818] ${
+                            !item.read_at ? 'bg-[#181818]/60' : ''
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            {!item.read_at && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#E8A03A] shrink-0" />
+                            )}
+                            <span className="text-xs font-semibold text-[#F4F2EE] truncate">
+                              {item.title}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#A09FA8] line-clamp-2 mt-0.5">
+                            {item.message}
+                          </p>
+                        </DropdownMenu.Item>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="pt-1 border-t border-[#262626]">
+                    <DropdownMenu.Item
+                      onSelect={() => onNavigate('/admin/notifications')}
+                      className="block w-full text-center px-3 py-2 rounded-[6px] text-xs font-medium text-[#E8A03A] hover:bg-[#181818] cursor-pointer outline-none"
+                    >
+                      View all notifications
+                    </DropdownMenu.Item>
+                  </div>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              className="px-3 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#E8A03A] hover:border-[#E8A03A] cursor-pointer"
+            >
+              Storefront
+            </button>
+          </div>
         </header>
 
         {mobileOpen && (

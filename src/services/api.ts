@@ -69,6 +69,7 @@ export const storefrontApi = {
   submitCustomOrder: async (formData: FormData) =>
     (await apiClient.post('/custom-orders', formData, { headers: { 'Content-Type': 'multipart/form-data' } })).data,
   submitContact: async (data: Record<string, unknown>) => (await apiClient.post('/contact', data)).data,
+  getCaptchaChallenge: async () => (await apiClient.get('/captcha/challenge')).data,
 }
 
 export const customerApi = {
@@ -82,8 +83,13 @@ export const customerApi = {
     (await apiClient.post('/auth/google/exchange', data)).data,
   loginWithGoogle: async (data: { credential: string; session_cart?: unknown[]; session_wishlist?: number[] }) =>
     (await apiClient.post('/auth/google', data)).data,
-  forgotPassword: async (data: { email: string; _honey?: string; turnstile_token?: string }) =>
-    (await apiClient.post('/auth/forgot-password', data)).data,
+  forgotPassword: async (data: {
+    email: string;
+    _honey?: string;
+    turnstile_token?: string;
+    captcha_id?: string;
+    captcha_code?: string;
+  }) => (await apiClient.post('/auth/forgot-password', data)).data,
   resetPassword: async (data: { token: string; email: string; password: string; password_confirmation: string }) =>
     (await apiClient.post('/auth/reset-password', data)).data,
   resendVerificationEmail: async () =>
@@ -118,6 +124,13 @@ export const customerApi = {
   setDefaultAddress: async (id: number) => (await apiClient.patch(`/account/addresses/${id}/default`)).data,
   submitReview: async (productId: number, data: Record<string, unknown>) =>
     (await apiClient.post(`/products/${productId}/reviews`, data)).data,
+  // Notifications
+  getNotifications: async (page = 1) =>
+    (await apiClient.get('/account/notifications', { params: { page } })).data,
+  markNotificationRead: async (id: number) =>
+    (await apiClient.post(`/account/notifications/${id}/read`)).data,
+  markAllNotificationsRead: async () =>
+    (await apiClient.post('/account/notifications/read-all')).data,
 }
 
 export const adminApi = {
@@ -165,7 +178,24 @@ export const adminApi = {
   getCustomOrders: async (page = 1) => (await apiClient.get('/admin/custom-orders', { params: { page } })).data,
   updateCustomOrder: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/custom-orders/${id}`, data)).data,
   getCustomOrderAttachmentUrl: (id: number, index: number) => `${API_BASE_URL}/admin/custom-orders/${id}/attachments/${index}`,
-  getContactMessages: async (page = 1) => (await apiClient.get('/admin/contact-messages', { params: { page } })).data,
+  getContactMessages: async (page = 1, unreadOnly = false) =>
+    (await apiClient.get('/admin/contact-messages', { params: { page, unread_only: unreadOnly ? 1 : undefined } })).data,
+  markContactMessageRead: async (id: number) =>
+    (await apiClient.patch(`/admin/contact-messages/${id}/read`)).data,
+  deleteContactMessage: async (id: number) =>
+    (await apiClient.delete(`/admin/contact-messages/${id}`)).data,
+
+  // Notifications
+  getNotifications: async (page = 1, unreadOnly = false, type?: string) =>
+    (
+      await apiClient.get('/admin/notifications', {
+        params: { page, unread_only: unreadOnly ? 1 : undefined, type: type || undefined },
+      })
+    ).data,
+  markNotificationRead: async (id: number) =>
+    (await apiClient.post(`/admin/notifications/${id}/read`)).data,
+  markAllNotificationsRead: async () =>
+    (await apiClient.post('/admin/notifications/read-all')).data,
 
   getSeries: async () => (await apiClient.get('/admin/series')).data,
   createSeries: async (data: Record<string, unknown>) => (await apiClient.post('/admin/series', data)).data,
