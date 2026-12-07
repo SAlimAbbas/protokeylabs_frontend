@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { storefrontApi } from '@/services/api'
-import { CheckIcon, RefreshIcon, VolumeIcon } from '@/components/icons'
+import { CheckIcon, RefreshIcon } from '@/components/icons'
 
 interface CaptchaFieldProps {
   captchaId: string
@@ -27,17 +27,10 @@ export const CaptchaField: React.FC<CaptchaFieldProps> = ({
   const [loading, setLoading] = useState(true)
   const [verifying, setVerifying] = useState(false)
   const [isVerified, setIsVerified] = useState(false)
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const [localError, setLocalError] = useState('')
-  const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const loadChallenge = useCallback(async () => {
-    if (audioRef.current) {
-      audioRef.current.pause()
-      audioRef.current = null
-    }
-    setIsPlayingAudio(false)
     setLoading(true)
     setLocalError('')
     setStatusMessage('')
@@ -63,38 +56,7 @@ export const CaptchaField: React.FC<CaptchaFieldProps> = ({
 
   useEffect(() => {
     void loadChallenge()
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause()
-        audioRef.current = null
-      }
-    }
   }, [resetKey, loadChallenge])
-
-  const handlePlayAudio = async () => {
-    if (!captchaId || isPlayingAudio) return
-    setLocalError('')
-    setIsPlayingAudio(true)
-    setStatusMessage('Playing audio verification characters...')
-
-    try {
-      const url = `${storefrontApi.getCaptchaAudioUrl(captchaId)}?t=${Date.now()}`
-      const audio = new Audio(url)
-      audioRef.current = audio
-      audio.onended = () => {
-        setIsPlayingAudio(false)
-        setStatusMessage('Audio playback complete.')
-      }
-      audio.onerror = () => {
-        setIsPlayingAudio(false)
-        setLocalError('Audio challenge could not be played. Refresh and try again.')
-      }
-      await audio.play()
-    } catch {
-      setIsPlayingAudio(false)
-      setLocalError('Browser blocked audio playback. Click the speaker button again.')
-    }
-  }
 
   const handleVerifyClick = async () => {
     const clean = captchaCode.trim()
@@ -146,7 +108,7 @@ export const CaptchaField: React.FC<CaptchaFieldProps> = ({
         )}
       </div>
 
-      {/* Centered CAPTCHA box + side vertical action buttons (Refresh & Audio) matching accessible layout */}
+      {/* Centered challenge image + Refresh action */}
       <div className="flex items-center justify-center gap-3">
         <div className="bg-[#181818] border border-[#262626] rounded-[8px] px-3 py-2 flex items-center justify-center w-[230px] min-h-[76px]">
           {imageDataUrl ? (
@@ -173,21 +135,6 @@ export const CaptchaField: React.FC<CaptchaFieldProps> = ({
             className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-[8px] bg-[#181818] border border-[#262626] text-[#A09FA8] hover:text-[#E8A03A] hover:border-[#E8A03A] disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
           >
             <RefreshIcon size={18} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handlePlayAudio()}
-            disabled={loading || !captchaId || isPlayingAudio}
-            aria-label="Listen to audio verification"
-            title="Listen to audio verification"
-            className={`w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-[8px] bg-[#181818] border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A] disabled:opacity-50 ${
-              isPlayingAudio
-                ? 'border-[#E8A03A] text-[#E8A03A]'
-                : 'border-[#262626] text-[#A09FA8] hover:text-[#E8A03A] hover:border-[#E8A03A]'
-            }`}
-          >
-            <VolumeIcon size={18} />
           </button>
         </div>
       </div>

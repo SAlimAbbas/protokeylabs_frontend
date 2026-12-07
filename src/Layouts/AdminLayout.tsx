@@ -292,6 +292,25 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentPath,
         )}
 
         <main className="flex-1 p-4 lg:p-8 overflow-y-auto max-w-[1280px] w-full mx-auto">
+          {admin && !admin.mfa_enabled && (
+            <div
+              role="alert"
+              className="mb-6 p-3.5 rounded-[8px] bg-[#181818] border border-[#E8A03A] flex flex-wrap items-center justify-between gap-3 text-sm"
+            >
+              <span className="text-[#F4F2EE]">
+                Two-factor authentication (MFA) is recommended and required in production for administrator accounts.
+              </span>
+              {currentPath !== '/admin/settings' && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/admin/settings')}
+                  className="px-3 py-1.5 rounded-[6px] bg-[#E8A03A] text-[#0A0A0A] font-semibold text-xs cursor-pointer"
+                >
+                  Enable MFA in Settings
+                </button>
+              )}
+            </div>
+          )}
           {children}
         </main>
       </div>

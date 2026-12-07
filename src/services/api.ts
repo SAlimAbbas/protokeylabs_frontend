@@ -105,7 +105,6 @@ export const storefrontApi = {
   getCaptchaChallenge: async () => (await apiClient.get('/captcha/challenge')).data,
   verifyCaptcha: async (captchaId: string, captchaCode: string) =>
     (await apiClient.post('/captcha/verify', { captcha_id: captchaId, captcha_code: captchaCode })).data,
-  getCaptchaAudioUrl: (captchaId: string) => `${API_BASE_URL}/captcha/audio/${encodeURIComponent(captchaId)}`,
 }
 
 export const customerApi = {
