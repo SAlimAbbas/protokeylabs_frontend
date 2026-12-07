@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { adminApi } from '@/services/api'
+import { CloseIcon } from '@/components/icons'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RichTextEditor } from '@/components/ui/RichTextEditor'
 
@@ -110,9 +111,10 @@ export const AdminCategories: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-2.5 py-1 rounded-[6px] border border-[#262626] text-xs text-[#A09FA8] cursor-pointer"
+                aria-label="Close modal"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-[6px] border border-[#262626] text-[#A09FA8] hover:text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
               >
-                Close
+                <CloseIcon size={16} />
               </button>
             </div>
 

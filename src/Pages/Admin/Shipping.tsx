@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { adminApi, storefrontApi } from '@/services/api'
+import { CloseIcon } from '@/components/icons'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface GeoCountryItem {
@@ -584,9 +585,10 @@ export const AdminShipping: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-3 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+                aria-label="Close modal"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-[6px] bg-[#181818] border border-[#262626] text-[#A09FA8] hover:text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
               >
-                Close
+                <CloseIcon size={18} />
               </button>
             </div>
 

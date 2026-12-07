@@ -44,30 +44,31 @@ function writeStoredCurrency(code: string) {
   }
 }
 
-function readCachedFx(): { rates: Record<string, number>; fetchedAt: string | null } {
-  if (typeof window === 'undefined') return { rates: { USD: 1 }, fetchedAt: null }
+function readCachedFx(): { rates: Record<string, number>; fetchedAt: string | null; gatewayCurrency: string } {
+  if (typeof window === 'undefined') return { rates: { USD: 1 }, fetchedAt: null, gatewayCurrency: 'USD' }
   try {
     const raw = window.localStorage.getItem(FX_CACHE_STORAGE_KEY)
-    if (!raw) return { rates: { USD: 1 }, fetchedAt: null }
-    const parsed = JSON.parse(raw) as { rates?: Record<string, number>; fetchedAt?: string | null; ts?: number }
+    if (!raw) return { rates: { USD: 1 }, fetchedAt: null, gatewayCurrency: 'USD' }
+    const parsed = JSON.parse(raw) as { rates?: Record<string, number>; fetchedAt?: string | null; gatewayCurrency?: string; ts?: number }
     if (parsed?.rates && typeof parsed.rates === 'object' && (!parsed.ts || Date.now() - parsed.ts < 86_400_000)) {
       return {
         rates: { USD: 1, ...parsed.rates },
         fetchedAt: parsed.fetchedAt || null,
+        gatewayCurrency: parsed.gatewayCurrency ? String(parsed.gatewayCurrency).toUpperCase() : 'USD',
       }
     }
   } catch {
     // ignore malformed storage
   }
-  return { rates: { USD: 1 }, fetchedAt: null }
+  return { rates: { USD: 1 }, fetchedAt: null, gatewayCurrency: 'USD' }
 }
 
-function writeCachedFx(rates: Record<string, number>, fetchedAt: string | null) {
+function writeCachedFx(rates: Record<string, number>, fetchedAt: string | null, gatewayCurrency: string) {
   if (typeof window === 'undefined') return
   try {
     window.localStorage.setItem(
       FX_CACHE_STORAGE_KEY,
-      JSON.stringify({ rates, fetchedAt, ts: Date.now() })
+      JSON.stringify({ rates, fetchedAt, gatewayCurrency: gatewayCurrency.toUpperCase(), ts: Date.now() })
     )
   } catch {
     // ignore private-mode storage errors
@@ -97,6 +98,7 @@ const initialSupported = Object.keys(initialFx.rates)
 
 interface CurrencyState {
   currency: string;
+  gatewayCurrency: string;
   rates: Record<string, number>;
   fetchedAt: string | null;
   detectedCountry: string | null;
@@ -108,6 +110,7 @@ interface CurrencyState {
 
 export const useCurrencyStore = create<CurrencyState>((set, get) => ({
   currency: initialCurrency,
+  gatewayCurrency: initialFx.gatewayCurrency,
   rates: initialFx.rates,
   fetchedAt: initialFx.fetchedAt,
   detectedCountry: null,
@@ -129,9 +132,10 @@ export const useCurrencyStore = create<CurrencyState>((set, get) => ({
           : cachedFx.rates
 
       const fetchedAt: string | null = ratesRes?.fetched_at || cachedFx.fetchedAt || null
+      const gatewayCurrency: string = String(ratesRes?.gateway_currency || cachedFx.gatewayCurrency || 'USD').toUpperCase()
 
       if (ratesRes?.rates && Object.keys(ratesRes.rates).length > 0) {
-        writeCachedFx(rawRates, fetchedAt)
+        writeCachedFx(rawRates, fetchedAt, gatewayCurrency)
       }
 
       const supportedCurrencies = Object.keys(rawRates)
@@ -141,6 +145,7 @@ export const useCurrencyStore = create<CurrencyState>((set, get) => ({
       if (stored && rawRates[stored] > 0) {
         set({
           currency: stored,
+          gatewayCurrency,
           rates: rawRates,
           fetchedAt,
           supportedCurrencies: supportedCurrencies.length > 0 ? supportedCurrencies : ['USD'],
@@ -182,6 +187,7 @@ export const useCurrencyStore = create<CurrencyState>((set, get) => ({
 
       set({
         currency: chosen,
+        gatewayCurrency,
         rates: rawRates,
         fetchedAt,
         detectedCountry,

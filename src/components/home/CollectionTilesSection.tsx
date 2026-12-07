@@ -24,18 +24,18 @@ export const CollectionTilesSection: React.FC<{ section: HomeSectionPayload }> =
           <a
             key={tile.id}
             href={tile.href}
-            className="bg-[#121212] border border-[#262626] hover:border-[#E8A03A] rounded-[10px] p-4 flex flex-col gap-4"
+            className="bg-[#121212] border border-[#262626] hover:border-[#E8A03A] rounded-[10px] overflow-hidden flex flex-col"
           >
-            <div className="w-full aspect-[4/3] rounded-[6px] bg-[#181818] overflow-hidden flex items-center justify-center">
+            <div className="w-full aspect-[4/3] bg-[#181818] overflow-hidden flex items-center justify-center">
               <img
                 src={tile.cover_image ? cloudinaryImageUrl(tile.cover_image, 600) : FALLBACK_IMAGE}
                 alt={tile.name}
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-contain p-2"
+                className="w-full h-full object-cover"
               />
             </div>
-            <div>
+            <div className="p-4">
               <h3 className="text-lg font-semibold text-[#F4F2EE]">{tile.name}</h3>
               {tile.description && (
                 <p className="text-sm text-[#A09FA8] mt-1 line-clamp-2">{tile.description}</p>

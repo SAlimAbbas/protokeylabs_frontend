@@ -1,4 +1,5 @@
 import React from 'react'
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons'
 
 export interface PaginationProps {
   currentPage: number;
@@ -21,9 +22,10 @@ export const Pagination: React.FC<PaginationProps> = ({
         type="button"
         onClick={() => onPageChange(Math.max(1, currentPage - 1))}
         disabled={currentPage === 1}
-        className="px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#A09FA8] hover:text-[#F4F2EE] hover:border-[#E8A03A] disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+        aria-label="Previous page"
+        className="w-10 h-10 inline-flex items-center justify-center rounded-[6px] bg-[#121212] border border-[#262626] text-[#A09FA8] hover:text-[#F4F2EE] hover:border-[#E8A03A] disabled:opacity-40 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
       >
-        Previous
+        <ChevronLeftIcon size={18} />
       </button>
 
       {pages.map((page) => {
@@ -48,9 +50,10 @@ export const Pagination: React.FC<PaginationProps> = ({
         type="button"
         onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
         disabled={currentPage === totalPages}
-        className="px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#A09FA8] hover:text-[#F4F2EE] hover:border-[#E8A03A] disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+        aria-label="Next page"
+        className="w-10 h-10 inline-flex items-center justify-center rounded-[6px] bg-[#121212] border border-[#262626] text-[#A09FA8] hover:text-[#F4F2EE] hover:border-[#E8A03A] disabled:opacity-40 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
       >
-        Next
+        <ChevronRightIcon size={18} />
       </button>
     </div>
   );

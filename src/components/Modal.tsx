@@ -6,6 +6,7 @@ import {
   DialogDescription,
   DialogClose,
 } from '@/components/ui/dialog'
+import { CloseIcon } from '@/components/icons'
 
 export interface ModalProps {
   isOpen: boolean;
@@ -33,9 +34,11 @@ export const Modal: React.FC<ModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="text-sm text-[#A09FA8] hover:text-[#F4F2EE] border border-[#262626] rounded-[6px] px-2.5 py-1 ml-auto cursor-pointer"
+              aria-label="Close modal"
+              title="Close"
+              className="w-9 h-9 inline-flex items-center justify-center text-[#A09FA8] hover:text-[#F4F2EE] border border-[#262626] hover:border-[#E8A03A] rounded-[6px] ml-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
             >
-              Close
+              <CloseIcon size={18} />
             </button>
           </DialogClose>
         </div>

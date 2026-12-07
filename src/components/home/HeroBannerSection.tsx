@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons'
 import { HomeBanner } from '@/types'
 import { cloudinaryImageUrl } from '@/lib/images'
 
@@ -152,16 +153,18 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({ banners })
             <button
               type="button"
               onClick={goPrev}
-              className="px-3.5 py-2 min-h-[44px] rounded-[6px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-sm text-[#F4F2EE] cursor-pointer"
+              aria-label="Previous slide"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
             >
-              Previous
+              <ChevronLeftIcon size={18} />
             </button>
             <button
               type="button"
               onClick={goNext}
-              className="px-3.5 py-2 min-h-[44px] rounded-[6px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-sm text-[#F4F2EE] cursor-pointer"
+              aria-label="Next slide"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
             >
-              Next
+              <ChevronRightIcon size={18} />
             </button>
           </div>
         </div>

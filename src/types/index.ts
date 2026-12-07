@@ -241,6 +241,9 @@ export interface Order {
   display_currency?: string;
   fx_rate?: number;
   display_total?: number;
+  gateway_currency?: string | null;
+  gateway_fx_rate?: number | null;
+  gateway_total?: number | null;
   cod_charge?: number;
   coupon_id?: number | null;
   coupon_code?: string | null;

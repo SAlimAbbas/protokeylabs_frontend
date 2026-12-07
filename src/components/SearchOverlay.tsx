@@ -132,7 +132,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
           <button
             type="button"
             onClick={closeSearch}
-            className="px-3 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
+            className="px-3 py-1.5 rounded-[6px]  text-sm text-[#F4F2EE] cursor-pointer"
           >
             <CloseIcon className="text-[#E8A03A]" size={24} />
           </button>

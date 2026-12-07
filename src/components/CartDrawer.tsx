@@ -1,24 +1,31 @@
-import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useCartStore } from '@/stores/cart'
-import { useUIStore } from '@/stores/ui'
-import { storefrontApi } from '@/services/api'
-import { ProductVariation } from '@/types'
-import { Button } from '@/components/Button'
-import { QuantityStepper } from '@/components/QuantityStepper'
-import { FALLBACK_IMAGE } from '@/lib/images'
-import { useMoney } from '@/lib/money'
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useCartStore } from "@/stores/cart";
+import { useUIStore } from "@/stores/ui";
+import { useCurrencyStore } from "@/stores/currency";
+import { storefrontApi } from "@/services/api";
+import { ProductVariation } from "@/types";
+import { Button } from "@/components/Button";
+import { QuantityStepper } from "@/components/QuantityStepper";
+import { FALLBACK_IMAGE } from "@/lib/images";
+import { formatConvertedAmount, useMoney } from "@/lib/money";
+import { CartIcon2, CloseIcon, Trash2Icon } from "./icons";
 
 export const CartDrawer: React.FC = () => {
   const navigate = useNavigate();
   const { cartDrawerOpen, closeCartDrawer } = useUIStore();
-  const { items, updateQty, removeItem, subtotal, total, itemCount } = useCartStore();
+  const { items, updateQty, removeItem, subtotal, total, itemCount } =
+    useCartStore();
+  const gatewayCurrency = useCurrencyStore((s) => s.gatewayCurrency);
+  const currencyRates = useCurrencyStore((s) => s.rates);
   const money = useMoney();
-  const [variantRequiredIds, setVariantRequiredIds] = useState<Record<number, ProductVariation[]>>({});
+  const [variantRequiredIds, setVariantRequiredIds] = useState<
+    Record<number, ProductVariation[]>
+  >({});
 
   const missingVarIds = Array.from(
-    new Set(items.filter((i) => !i.variation_id).map((i) => i.product_id))
-  ).join(',');
+    new Set(items.filter((i) => !i.variation_id).map((i) => i.product_id)),
+  ).join(",");
 
   useEffect(() => {
     if (!cartDrawerOpen || !missingVarIds) return;
@@ -38,7 +45,8 @@ export const CartDrawer: React.FC = () => {
   }, [cartDrawerOpen, missingVarIds]);
 
   const hasMissingVariants = items.some(
-    (i) => !i.variation_id && (variantRequiredIds[i.product_id]?.length || 0) > 0
+    (i) =>
+      !i.variation_id && (variantRequiredIds[i.product_id]?.length || 0) > 0,
   );
 
   const currentSubtotal = subtotal();
@@ -58,16 +66,18 @@ export const CartDrawer: React.FC = () => {
             <button
               type="button"
               onClick={closeCartDrawer}
-              className="px-3 py-1 rounded-[6px] border border-[#262626] text-sm text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+              className="px-3 py-1 rounded-[6px] text-sm text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
             >
-              Close
+              <CloseIcon className="text-[#E8A03A]" size={24} />
             </button>
           </div>
 
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
             {items.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-4">
-                <h4 className="font-display text-2xl text-[#F4F2EE] uppercase">Your cart is empty</h4>
+                <h4 className="font-display text-2xl text-[#F4F2EE] uppercase">
+                  Your cart is empty
+                </h4>
                 <p className="text-base text-[#A09FA8] max-w-xs">
                   Browse the catalog to add hand-painted figures.
                 </p>
@@ -76,7 +86,7 @@ export const CartDrawer: React.FC = () => {
                   size="sm"
                   onClick={() => {
                     closeCartDrawer();
-                    navigate('/shop');
+                    navigate("/shop");
                   }}
                 >
                   Browse catalog
@@ -88,45 +98,55 @@ export const CartDrawer: React.FC = () => {
                   key={`${item.product_id}-${item.variation_id || item.scale || idx}`}
                   className="flex gap-4 p-3 bg-[#181818] border border-[#262626] rounded-[10px]"
                 >
-                  <div className="w-16 h-20 bg-[#121212] rounded-[6px] overflow-hidden shrink-0 border border-[#262626] p-1 flex items-center justify-center">
+                  <div className="w-16 h-20 bg-[#121212] rounded-[6px] overflow-hidden shrink-0 border border-[#262626] flex items-center justify-center">
                     <img
                       src={item.image || FALLBACK_IMAGE}
                       alt={item.name}
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-cover"
                     />
                   </div>
 
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <h5 className="text-base font-medium text-[#F4F2EE] truncate">
+                        <h5 className="text-base font-medium text-[#F4F2EE]">
                           {item.name}
                         </h5>
                         <button
                           type="button"
-                          onClick={() => removeItem(item.product_id, item.scale, item.variation_id)}
+                          onClick={() =>
+                            removeItem(
+                              item.product_id,
+                              item.scale,
+                              item.variation_id,
+                            )
+                          }
                           className="text-xs text-[#A09FA8] hover:text-[#E5605A] cursor-pointer shrink-0"
                         >
-                          Remove
+                          <Trash2Icon size={21} className="text-[#E5605A]" />
                         </button>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-[#E8A03A]">{item.series}</span>
+                        <span className="text-xs text-[#E8A03A]">
+                          {item.series}
+                        </span>
                         {item.scale && (
                           <span className="text-xs font-mono text-[#A09FA8]">
                             {item.scale}
                           </span>
                         )}
                       </div>
-                      {!item.variation_id && (variantRequiredIds[item.product_id]?.length || 0) > 0 && (
-                        <a
-                          href="/cart"
-                          onClick={closeCartDrawer}
-                          className="mt-1 inline-block text-xs font-mono text-[#E8A03A] underline"
-                        >
-                          Select scale in cart
-                        </a>
-                      )}
+                      {!item.variation_id &&
+                        (variantRequiredIds[item.product_id]?.length || 0) >
+                          0 && (
+                          <a
+                            href="/cart"
+                            onClick={closeCartDrawer}
+                            className="mt-1 inline-block text-xs font-mono text-[#E8A03A] underline"
+                          >
+                            Select scale in cart
+                          </a>
+                        )}
                     </div>
 
                     <div className="flex items-center justify-between mt-3">
@@ -134,9 +154,19 @@ export const CartDrawer: React.FC = () => {
                         size="sm"
                         qty={item.qty}
                         max={item.stock_qty}
-                        onChange={(q) => updateQty(item.product_id, q, item.scale, item.variation_id)}
+                        onChange={(q) =>
+                          updateQty(
+                            item.product_id,
+                            q,
+                            item.scale,
+                            item.variation_id,
+                          )
+                        }
                       />
-                      <span className="font-mono tabular-nums text-base font-semibold text-[#F4F2EE]" title={money.rateTitle}>
+                      <span
+                        className="font-mono tabular-nums text-base font-semibold text-[#F4F2EE]"
+                        title={money.rateTitle}
+                      >
                         {money.format(item.price * item.qty)}
                       </span>
                     </div>
@@ -151,7 +181,12 @@ export const CartDrawer: React.FC = () => {
               <div className="space-y-2 text-base">
                 <div className="flex items-center justify-between text-[#A09FA8]">
                   <span>Subtotal</span>
-                  <span className="font-mono tabular-nums text-[#F4F2EE]" title={money.rateTitle}>{money.format(currentSubtotal)}</span>
+                  <span
+                    className="font-mono tabular-nums text-[#F4F2EE]"
+                    title={money.rateTitle}
+                  >
+                    {money.format(currentSubtotal)}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between text-xs text-[#A09FA8]">
                   <span>Shipping</span>
@@ -159,12 +194,30 @@ export const CartDrawer: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between font-semibold pt-2 border-t border-[#262626]">
                   <span className="text-[#F4F2EE]">Total</span>
-                  <span className="font-mono tabular-nums text-lg text-[#E8A03A]" title={money.rateTitle}>{money.format(total())}</span>
+                  <span
+                    className="font-mono tabular-nums text-lg text-[#E8A03A]"
+                    title={money.rateTitle}
+                  >
+                    {money.format(total())}
+                  </span>
                 </div>
-                {money.currency !== 'USD' && (
+                {gatewayCurrency !== "USD" &&
+                currencyRates[gatewayCurrency] > 0 ? (
                   <p className="text-xs text-[#A09FA8]">
-                    Charged as {money.formatUsd(total())} USD; approximate local total {money.format(total())}.
+                    Online checkout processes in {gatewayCurrency} (
+                    {formatConvertedAmount(
+                      total() * currencyRates[gatewayCurrency],
+                      gatewayCurrency,
+                    )}
+                    ; catalog base {money.formatUsd(total())} USD).
                   </p>
+                ) : (
+                  money.currency !== "USD" && (
+                    <p className="text-xs text-[#A09FA8]">
+                      Charged as {money.formatUsd(total())} USD; approximate
+                      local total {money.format(total())}.
+                    </p>
+                  )
                 )}
               </div>
 
@@ -186,12 +239,14 @@ export const CartDrawer: React.FC = () => {
                     Proceed to checkout
                   </a>
                 )}
+
                 <a
                   href="/cart"
                   onClick={closeCartDrawer}
-                  className="w-full py-2 rounded-[6px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-sm text-[#F4F2EE] text-center"
+                  className="w-full py-2.5 rounded-[6px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-sm text-[#F4F2EE] flex items-center justify-center gap-2 transition-colors"
                 >
-                  View cart
+                  <CartIcon2 size={21} className="text-[#F4F2EE]" />
+                  <span>View cart</span>
                 </a>
               </div>
             </div>

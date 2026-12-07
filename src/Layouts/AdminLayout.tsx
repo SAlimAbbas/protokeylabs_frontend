@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useAuthStore } from '@/stores/auth'
 import { adminApi } from '@/services/api'
-import { BellIcon } from '@/components/icons'
+import { BellIcon, CloseIcon, MenuIcon } from '@/components/icons'
 import { AppNotification } from '@/types'
 
 interface AdminLayoutProps {
@@ -154,9 +154,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentPath,
             <button
               type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="lg:hidden px-3 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#F4F2EE] cursor-pointer"
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              title={mobileOpen ? 'Close' : 'Menu'}
+              className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-[6px] bg-[#181818] border border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
             >
-              {mobileOpen ? 'Close' : 'Menu'}
+              {mobileOpen ? <CloseIcon size={18} /> : <MenuIcon size={18} />}
             </button>
             <div className="flex items-center gap-2 text-base text-[#A09FA8]">
               <span className="text-[#E8A03A] font-medium">Admin</span>
@@ -264,9 +266,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentPath,
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="px-3 py-1 rounded-[6px] border border-[#262626] text-sm text-[#F4F2EE] cursor-pointer"
+                aria-label="Close navigation menu"
+                title="Close"
+                className="w-10 h-10 inline-flex items-center justify-center rounded-[6px] border border-[#262626] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
               >
-                Close
+                <CloseIcon size={20} />
               </button>
             </div>
             <div className="flex-1 py-6 space-y-2 overflow-y-auto">

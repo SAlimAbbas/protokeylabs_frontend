@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AccountLayout } from '@/Layouts/AccountLayout'
 import { Button } from '@/components/Button'
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons'
 import { Skeleton } from '@/components/ui/skeleton'
 import { customerApi } from '@/services/api'
 import { AppNotification, User } from '@/types'
@@ -169,17 +170,19 @@ export const AccountNotifications: React.FC<AccountNotificationsProps> = ({ user
                   type="button"
                   disabled={page <= 1}
                   onClick={() => void loadNotifications(page - 1)}
-                  className="px-3 py-1 rounded-[6px] bg-[#181818] border border-[#262626] text-[#F4F2EE] disabled:opacity-40 cursor-pointer"
+                  aria-label="Previous page"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-[6px] bg-[#181818] border border-[#262626] text-[#F4F2EE] disabled:opacity-40 cursor-pointer hover:border-[#E8A03A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
                 >
-                  Previous
+                  <ChevronLeftIcon size={16} />
                 </button>
                 <button
                   type="button"
                   disabled={page >= lastPage}
                   onClick={() => void loadNotifications(page + 1)}
-                  className="px-3 py-1 rounded-[6px] bg-[#181818] border border-[#262626] text-[#F4F2EE] disabled:opacity-40 cursor-pointer"
+                  aria-label="Next page"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-[6px] bg-[#181818] border border-[#262626] text-[#F4F2EE] disabled:opacity-40 cursor-pointer hover:border-[#E8A03A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
                 >
-                  Next
+                  <ChevronRightIcon size={16} />
                 </button>
               </div>
             </div>

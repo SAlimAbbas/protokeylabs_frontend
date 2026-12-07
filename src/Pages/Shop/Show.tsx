@@ -9,8 +9,20 @@ import { QuantityStepper } from "@/components/QuantityStepper";
 import { Button } from "@/components/Button";
 import { ProductCard } from "@/components/ProductCard";
 import { RichHtml } from "@/components/RichHtml";
-import { SearchIcon } from "@/components/icons";
-import { Product, ProductVariation, Review, ReviewEligibility, ReviewStats, User } from "@/types";
+import {
+  CheckIcon,
+  SearchIcon,
+  ShareIcon,
+  WishlistIcon,
+} from "@/components/icons";
+import {
+  Product,
+  ProductVariation,
+  Review,
+  ReviewEligibility,
+  ReviewStats,
+  User,
+} from "@/types";
 import { useCartStore } from "@/stores/cart";
 import { useWishlistStore } from "@/stores/wishlist";
 import { useUIStore } from "@/stores/ui";
@@ -81,7 +93,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   const [reviewBody, setReviewBody] = useState("");
   const [reviewImageFile, setReviewImageFile] = useState<File | null>(null);
   const [reviewImagePreview, setReviewImagePreview] = useState<string>("");
-  const [eligibility, setEligibility] = useState<ReviewEligibility | null>(null);
+  const [eligibility, setEligibility] = useState<ReviewEligibility | null>(
+    null,
+  );
   const [checkingEligibility, setCheckingEligibility] = useState(false);
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
@@ -117,7 +131,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
         .getProducts({ q: trimmed, per_page: 5 })
         .then((res) => {
           if (!cancelled) {
-            const list = res?.products?.data || (Array.isArray(res?.products) ? res.products : []);
+            const list =
+              res?.products?.data ||
+              (Array.isArray(res?.products) ? res.products : []);
             setDetailSearchResults(list);
           }
         })
@@ -274,7 +290,10 @@ export const ShopShow: React.FC<ShopShowProps> = ({
       if (reviewTitle.trim()) formData.append("title", reviewTitle.trim());
       formData.append("body", reviewBody.trim());
       if (authorName.trim() || user?.name) {
-        formData.append("author_name", (authorName || user?.name || "Collector").trim());
+        formData.append(
+          "author_name",
+          (authorName || user?.name || "Collector").trim(),
+        );
       }
       if (reviewImageFile) {
         formData.append("image", reviewImageFile);
@@ -288,7 +307,12 @@ export const ShopShow: React.FC<ShopShowProps> = ({
       clearReviewImage();
       setEligibility((prev) =>
         prev
-          ? { ...prev, can_review: false, has_reviewed: true, reason: "already_reviewed" }
+          ? {
+              ...prev,
+              can_review: false,
+              has_reviewed: true,
+              reason: "already_reviewed",
+            }
           : {
               can_review: false,
               has_reviewed: true,
@@ -322,7 +346,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
   return (
     <AppLayout user={user}>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 bg-[#0A0A0A]">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 md:py-12 bg-[#0A0A0A]">
         {/* Breadcrumb + Dynamic Product Detail Search Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <Breadcrumb
@@ -357,7 +381,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               type="search"
               value={detailSearch}
               onFocus={() => setDetailSearchOpen(true)}
-              onBlur={() => window.setTimeout(() => setDetailSearchOpen(false), 180)}
+              onBlur={() =>
+                window.setTimeout(() => setDetailSearchOpen(false), 180)
+              }
               onChange={(e) => {
                 setDetailSearch(e.target.value);
                 setDetailSearchOpen(true);
@@ -390,7 +416,11 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                             {item.name}
                           </div>
                           <div className="text-[11px] font-mono text-[#A09FA8] truncate">
-                            {[item.brand?.name, item.category?.name, item.series?.name]
+                            {[
+                              item.brand?.name,
+                              item.category?.name,
+                              item.series?.name,
+                            ]
                               .filter(Boolean)
                               .join(" · ") || "Catalog"}
                           </div>
@@ -433,7 +463,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               )}
 
               {/* Rating row */}
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2">
                 <StarRating rating={averageRating} count={approvedCount} />
                 <a
                   href="#reviews"
@@ -447,26 +477,29 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             </div>
 
             {/* Dynamic Price Block (Clean without heavy borders) */}
-            <div className="p-5 rounded-2xl bg-[#121212] flex items-center justify-between" title={money.rateTitle}>
-              <div className="flex items-baseline gap-3">
+            <div
+              className="p-4 sm:p-5 rounded-2xl bg-[#121212] flex flex-wrap items-center justify-between gap-2.5"
+              title={money.rateTitle}
+            >
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
                 {isOnSale ? (
                   <>
-                    <span className="font-mono tabular-nums text-3xl sm:text-4xl font-bold text-[#E8A03A]">
+                    <span className="font-mono tabular-nums text-2xl sm:text-3xl lg:text-4xl font-bold text-[#E8A03A]">
                       {money.format(currentPrice)}
                     </span>
-                    <span className="font-mono tabular-nums text-lg text-[#706E7A] line-through">
+                    <span className="font-mono tabular-nums text-base sm:text-lg text-[#706E7A] line-through">
                       {money.format(currentComparePrice ?? 0)}
                     </span>
                   </>
                 ) : (
-                  <span className="font-mono tabular-nums text-3xl sm:text-4xl font-bold text-[#F4F2EE]">
+                  <span className="font-mono tabular-nums text-2xl sm:text-3xl lg:text-4xl font-bold text-[#F4F2EE]">
                     {money.format(currentPrice)}
                   </span>
                 )}
               </div>
 
               {isOnSale && (
-                <span className="bg-[#E8A03A]/15 text-[#E8A03A] font-mono tabular-nums text-xs font-bold px-3 py-1 rounded-full border border-[#E8A03A]/30">
+                <span className="bg-[#E8A03A]/15 text-[#E8A03A] font-mono tabular-nums text-xs font-bold px-3 py-1 rounded-full border border-[#E8A03A]/30 whitespace-nowrap shrink-0">
                   Save {money.format(savingsUsd)}
                 </span>
               )}
@@ -474,7 +507,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
             {product.variations && product.variations.length > 0 && (
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-medium text-[#A09FA8]">
                     Select scale & height
                   </span>
@@ -484,7 +517,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {product.variations.map((v) => {
                     const isSelected =
                       selectedVariation?.id === v.id ||
@@ -494,7 +527,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                         key={v.id || v.scale}
                         type="button"
                         onClick={() => setSelectedVariation(v)}
-                        className={`p-3 rounded-[6px] text-left cursor-pointer border ${
+                        className={`p-3 rounded-[6px] text-left cursor-pointer border min-w-0 ${
                           isSelected
                             ? "bg-[#181818] border-[#E8A03A]"
                             : "bg-[#121212] border-[#262626] hover:border-[#A09FA8] text-[#A09FA8]"
@@ -511,7 +544,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                           ~{v.height_cm || 25} cm
                         </div>
                         <div
-                          className={`text-sm font-mono tabular-nums font-semibold mt-1 ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
+                          className={`text-sm font-mono tabular-nums font-semibold mt-1 truncate ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
                         >
                           {money.format(v.price)}
                         </div>
@@ -522,22 +555,28 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-3">
-              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-3 text-center">
-                <span className="text-xs text-[#A09FA8] block">Scale</span>
-                <span className="font-mono text-base font-semibold text-[#E8A03A] block mt-0.5">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-2.5 sm:p-3 text-center min-w-0">
+                <span className="text-[11px] sm:text-xs text-[#A09FA8] block">
+                  Scale
+                </span>
+                <span className="font-mono text-xs sm:text-base font-semibold text-[#E8A03A] block mt-0.5 truncate">
                   {currentScale}
                 </span>
               </div>
-              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-3 text-center">
-                <span className="text-xs text-[#A09FA8] block">Material</span>
-                <span className="text-base font-semibold text-[#F4F2EE] block mt-0.5 truncate">
+              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-2.5 sm:p-3 text-center min-w-0">
+                <span className="text-[11px] sm:text-xs text-[#A09FA8] block">
+                  Material
+                </span>
+                <span className="text-xs sm:text-base font-semibold text-[#F4F2EE] block mt-0.5 truncate">
                   {product.material || "8K Resin"}
                 </span>
               </div>
-              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-3 text-center">
-                <span className="text-xs text-[#A09FA8] block">Height</span>
-                <span className="font-mono text-base font-semibold text-[#F4F2EE] block mt-0.5">
+              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-2.5 sm:p-3 text-center min-w-0">
+                <span className="text-[11px] sm:text-xs text-[#A09FA8] block">
+                  Height
+                </span>
+                <span className="font-mono text-xs sm:text-base font-semibold text-[#F4F2EE] block mt-0.5 truncate">
                   {currentHeight} cm
                 </span>
               </div>
@@ -577,18 +616,39 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                       : `Add to cart - ${money.format(currentPrice * qty)}`}
                 </Button>
 
-                <div className="flex gap-3">
+                <div className="flex flex-wrap sm:flex-nowrap gap-3">
                   <Button
                     variant="ghost"
                     size="md"
                     onClick={handleWishlistToggle}
-                    className="flex-1"
+                    className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2"
                   >
-                    {wishlisted ? "Saved" : "Save to wishlist"}
+                    <WishlistIcon
+                      size={17}
+                      className={
+                        wishlisted ? "fill-[#E8A03A] text-[#E8A03A]" : ""
+                      }
+                    />
+                    <span>{wishlisted ? "Saved" : "Save to wishlist"}</span>
                   </Button>
 
-                  <Button variant="ghost" size="md" onClick={handleShare}>
-                    {copiedLink ? "Link copied" : "Copy link"}
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    onClick={handleShare}
+                    className="inline-flex items-center justify-center gap-2"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <CheckIcon size={17} />
+                        <span>Link copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShareIcon size={17} />
+                        <span>Copy link</span>
+                      </>
+                    )}
                   </Button>
                 </div>
               </div>
@@ -608,14 +668,16 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             Specifications
           </h2>
 
-          {(product.brand || (product.attributes && product.attributes.length > 0)) && (
+          {(product.brand ||
+            (product.attributes && product.attributes.length > 0)) && (
             <div className="flex flex-wrap items-center gap-2.5 mb-5">
               {product.brand && (
                 <a
                   href={`/shop?${product.category ? `category=${encodeURIComponent(product.category.slug)}&` : ""}brands=${encodeURIComponent(product.brand.slug)}`}
                   className="px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-xs font-mono text-[#F4F2EE]"
                 >
-                  <span className="text-[#A09FA8]">Brand:</span> {product.brand.name}
+                  <span className="text-[#A09FA8]">Brand:</span>{" "}
+                  {product.brand.name}
                 </a>
               )}
               {(product.attributes || []).map((attr) => (
@@ -624,13 +686,19 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   href={`/shop?${product.category ? `category=${encodeURIComponent(product.category.slug)}&` : ""}attr_${encodeURIComponent(attr.attribute_slug)}=${encodeURIComponent(attr.slug)}`}
                   className="px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-xs font-mono text-[#F4F2EE]"
                 >
-                  <span className="text-[#A09FA8]">{attr.attribute_name}:</span> {attr.value}
+                  <span className="text-[#A09FA8]">{attr.attribute_name}:</span>{" "}
+                  {attr.value}
                 </a>
               ))}
             </div>
           )}
 
-          <Accordion.Root type="single" collapsible defaultValue="description" className="space-y-3">
+          <Accordion.Root
+            type="single"
+            collapsible
+            defaultValue="description"
+            className="space-y-3"
+          >
             <Accordion.Item
               value="description"
               className="bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden"
@@ -702,7 +770,8 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     Verified buyer reviews
                   </h3>
                   <p className="text-[#A09FA8] leading-relaxed">
-                    Sign in with the account that ordered and received this figure to share a review and collector photo.
+                    Sign in with the account that ordered and received this
+                    figure to share a review and collector photo.
                   </p>
                   <a
                     href={`/login?redirect=${encodeURIComponent(`/shop/${product.slug}#reviews`)}`}
@@ -778,7 +847,8 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
                   <div className="space-y-2">
                     <label className="text-xs text-[#A09FA8] block">
-                      Collector photo (optional, 1 image max, JPG/PNG/WebP up to 4 MB)
+                      Collector photo (optional, 1 image max, JPG/PNG/WebP up to
+                      4 MB)
                     </label>
                     {reviewImagePreview ? (
                       <div className="relative w-28 h-28 rounded-[8px] bg-[#0A0A0A] border border-[#262626] p-1 flex items-center justify-center">
@@ -818,12 +888,14 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               ) : (
                 <div className="p-4 rounded-[8px] bg-[#181818] border border-[#262626] space-y-2 text-sm">
                   <h3 className="text-base font-semibold text-[#F4F2EE]">
-                    {eligibility?.reason === "already_reviewed" || reviewSubmitted
+                    {eligibility?.reason === "already_reviewed" ||
+                    reviewSubmitted
                       ? "Review received"
                       : "Verified buyer only"}
                   </h3>
                   <p className="text-[#A09FA8] leading-relaxed">
-                    {eligibility?.reason === "already_reviewed" || reviewSubmitted
+                    {eligibility?.reason === "already_reviewed" ||
+                    reviewSubmitted
                       ? "Thank you — you have already reviewed this figure. Approved reviews appear beside this panel."
                       : eligibility?.reason === "awaiting_delivery"
                         ? "Your order for this figure is in progress. Once your order is delivered, you can write a review and upload a single photo."

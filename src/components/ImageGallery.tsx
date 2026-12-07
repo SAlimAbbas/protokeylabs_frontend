@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { ProductImage } from "@/types";
 import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  ExpandIcon,
+} from "@/components/icons";
+import {
   cloudinaryImageUrl,
   cloudinarySrcSet,
   FALLBACK_IMAGE,
@@ -75,7 +81,7 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
                 aria-label={`View image ${idx + 1} of ${fallbackList.length}`}
                 aria-pressed={isActive}
                 onClick={() => setActiveIndex(idx)}
-                className={`relative w-[72px] h-[84px] sm:w-[80px] sm:h-[92px] shrink-0 rounded-[6px] bg-[#121212] border overflow-hidden cursor-pointer p-1 transition-colors ${
+                className={`relative w-[72px] h-[84px] sm:w-[80px] sm:h-[92px] shrink-0 rounded-[6px] bg-[#121212] border overflow-hidden cursor-pointer transition-colors ${
                   isActive
                     ? "border-[#E8A03A]"
                     : "border-[#262626] hover:border-[#A09FA8]"
@@ -94,7 +100,7 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
                     loading="lazy"
                     decoding="async"
                     alt={media.alt_text || `${productName} view ${idx + 1}`}
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-cover"
                   />
                 )}
               </button>
@@ -103,7 +109,7 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
         </div>
       )}
 
-      <div className="order-1 sm:order-2 flex-1 min-w-0 relative w-full rounded-[10px] overflow-hidden flex items-center justify-center p-2 sm:p-4 bg-[#121212]/40">
+      <div className="order-1 sm:order-2 flex-1 min-w-0 relative w-full aspect-[4/5] sm:aspect-auto min-h-[300px] sm:min-h-[420px] max-h-[580px] rounded-[10px] overflow-hidden flex items-center justify-center bg-[#121212]/40">
         {isVideo ? (
           <video
             src={activeMedia.url}
@@ -130,9 +136,11 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
           <button
             type="button"
             onClick={() => setIsLightboxOpen(true)}
-            className="absolute bottom-3 right-3 bg-[#181818] border border-[#262626] text-xs text-[#F4F2EE] hover:border-[#E8A03A] px-2.5 py-1 rounded-[6px] cursor-pointer"
+            aria-label="Expand image"
+            title="Expand image"
+            className="absolute bottom-3 right-3 w-10 h-10 inline-flex items-center justify-center bg-[#181818]/90 border border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A] hover:text-[#E8A03A] rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
           >
-            Expand
+            <ExpandIcon size={16} />
           </button>
         )}
       </div>
@@ -142,9 +150,10 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
           <button
             type="button"
             onClick={() => setIsLightboxOpen(false)}
-            className="absolute top-6 right-6 px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
+            aria-label="Close lightbox"
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#121212] border border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A] hover:text-[#E8A03A] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
           >
-            Close
+            <CloseIcon size={20} />
           </button>
 
           {fallbackList.length > 1 && (
@@ -157,18 +166,20 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
                       (prev - 1 + fallbackList.length) % fallbackList.length,
                   )
                 }
-                className="absolute left-6 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
+                aria-label="Previous image"
+                className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#121212] border border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A] hover:text-[#E8A03A] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
               >
-                Previous
+                <ChevronLeftIcon size={20} />
               </button>
               <button
                 type="button"
                 onClick={() =>
                   setActiveIndex((prev) => (prev + 1) % fallbackList.length)
                 }
-                className="absolute right-6 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-sm text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer"
+                aria-label="Next image"
+                className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#121212] border border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A] hover:text-[#E8A03A] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
               >
-                Next
+                <ChevronRightIcon size={20} />
               </button>
             </>
           )}

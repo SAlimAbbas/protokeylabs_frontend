@@ -24,9 +24,9 @@ export const SeriesStripSection: React.FC<{ section: HomeSectionPayload }> = ({ 
           <a
             key={item.id}
             href={`/shop?series=${encodeURIComponent(item.slug)}`}
-            className="w-40 md:w-auto shrink-0 bg-[#121212] border border-[#262626] hover:border-[#E8A03A] rounded-[10px] p-3 flex flex-col gap-3 min-h-[44px]"
+            className="w-40 md:w-auto shrink-0 bg-[#121212] border border-[#262626] hover:border-[#E8A03A] rounded-[10px] overflow-hidden flex flex-col min-h-[44px]"
           >
-            <div className="w-full aspect-[4/3] rounded-[6px] bg-[#181818] overflow-hidden flex items-center justify-center">
+            <div className="w-full aspect-[4/3] bg-[#181818] overflow-hidden flex items-center justify-center">
               <img
                 src={item.cover_image ? cloudinaryImageUrl(item.cover_image, 400) : FALLBACK_IMAGE}
                 alt={item.name}
@@ -35,7 +35,7 @@ export const SeriesStripSection: React.FC<{ section: HomeSectionPayload }> = ({ 
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="px-3 py-2.5 flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-[#F4F2EE] truncate">{item.name}</span>
               {typeof item.products_count === 'number' && (
                 <span className="font-mono text-xs text-[#A09FA8] shrink-0">{item.products_count}</span>

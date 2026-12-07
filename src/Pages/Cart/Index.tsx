@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { AppLayout } from '@/Layouts/AppLayout'
-import { Breadcrumb } from '@/components/Breadcrumb'
-import { Button } from '@/components/Button'
-import { QuantityStepper } from '@/components/QuantityStepper'
-import { Badge } from '@/components/Badge'
-import { useCartStore } from '@/stores/cart'
-import { useUIStore } from '@/stores/ui'
-import { storefrontApi } from '@/services/api'
-import { ProductVariation, User } from '@/types'
-import { FALLBACK_IMAGE } from '@/lib/images'
-import { useMoney } from '@/lib/money'
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { AppLayout } from "@/Layouts/AppLayout";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { Button } from "@/components/Button";
+import { QuantityStepper } from "@/components/QuantityStepper";
+import { Badge } from "@/components/Badge";
+import { useCartStore } from "@/stores/cart";
+import { useUIStore } from "@/stores/ui";
+import { useCurrencyStore } from "@/stores/currency";
+import { storefrontApi } from "@/services/api";
+import { ProductVariation, User } from "@/types";
+import { FALLBACK_IMAGE } from "@/lib/images";
+import { formatConvertedAmount, useMoney } from "@/lib/money";
+import { Trash2Icon } from "@/components/icons";
 
 export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
   const navigate = useNavigate();
@@ -30,16 +32,20 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
   } = useCartStore();
 
   const { addToast } = useUIStore();
+  const gatewayCurrency = useCurrencyStore((s) => s.gatewayCurrency);
+  const currencyRates = useCurrencyStore((s) => s.rates);
   const money = useMoney();
-  const [couponInput, setCouponInput] = useState('');
-  const [couponError, setCouponError] = useState('');
+  const [couponInput, setCouponInput] = useState("");
+  const [couponError, setCouponError] = useState("");
   const [isApplying, setIsApplying] = useState(false);
-  const [productVariationsMap, setProductVariationsMap] = useState<Record<number, ProductVariation[]>>({});
+  const [productVariationsMap, setProductVariationsMap] = useState<
+    Record<number, ProductVariation[]>
+  >({});
 
   const missingVarProductIds = Array.from(
-    new Set(items.filter((i) => !i.variation_id).map((i) => i.product_id))
+    new Set(items.filter((i) => !i.variation_id).map((i) => i.product_id)),
   );
-  const missingVarKey = missingVarProductIds.join(',');
+  const missingVarKey = missingVarProductIds.join(",");
 
   useEffect(() => {
     if (!missingVarKey) return;
@@ -59,7 +65,8 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
   }, [missingVarKey]);
 
   const unresolvedVariantItems = items.filter(
-    (i) => !i.variation_id && (productVariationsMap[i.product_id]?.length || 0) > 0
+    (i) =>
+      !i.variation_id && (productVariationsMap[i.product_id]?.length || 0) > 0,
   );
   const hasUnresolvedVariants = unresolvedVariantItems.length > 0;
 
@@ -69,13 +76,17 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCouponError('');
+    setCouponError("");
     if (!couponInput.trim()) return;
 
     const code = couponInput.trim().toUpperCase();
     setIsApplying(true);
     try {
-      const res = await storefrontApi.validateCoupon(code, currentSubtotal, user?.email);
+      const res = await storefrontApi.validateCoupon(
+        code,
+        currentSubtotal,
+        user?.email,
+      );
       if (res.success && res.coupon) {
         applyCoupon({
           code: res.coupon.code,
@@ -84,15 +95,16 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
           discount: Number(res.coupon.discount_amount),
         });
         addToast({
-          type: 'success',
-          title: 'Coupon applied',
+          type: "success",
+          title: "Coupon applied",
           message: res.message || `Coupon ${res.coupon.code} applied.`,
         });
-        setCouponInput('');
+        setCouponInput("");
       }
     } catch (err: unknown) {
-      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setCouponError(apiMsg || 'Invalid or expired coupon code.');
+      const apiMsg = (err as { response?: { data?: { message?: string } } })
+        ?.response?.data?.message;
+      setCouponError(apiMsg || "Invalid or expired coupon code.");
     } finally {
       setIsApplying(false);
     }
@@ -102,7 +114,9 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
     <AppLayout user={user} currentPath="/cart">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="mb-6">
-          <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Cart' }]} />
+          <Breadcrumb
+            items={[{ label: "Home", href: "/" }, { label: "Cart" }]}
+          />
           <h1 className="font-display text-4xl sm:text-5xl text-[#F4F2EE] uppercase tracking-wide mt-3">
             Cart ({itemCount()})
           </h1>
@@ -110,11 +124,17 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
 
         {items.length === 0 ? (
           <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-12 sm:p-16 text-center max-w-2xl mx-auto my-12 space-y-5">
-            <h2 className="font-display text-3xl text-[#F4F2EE] uppercase">Your cart is empty</h2>
+            <h2 className="font-display text-3xl text-[#F4F2EE] uppercase">
+              Your cart is empty
+            </h2>
             <p className="text-base text-[#A09FA8] max-w-md mx-auto">
               Browse the catalog to add hand-painted statues to your order.
             </p>
-            <Button variant="primary" size="lg" onClick={() => navigate('/shop')}>
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => navigate("/shop")}
+            >
               Browse catalog
             </Button>
           </div>
@@ -123,26 +143,37 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
             <div className="lg:col-span-7 space-y-4">
               {hasUnresolvedVariants && (
                 <div className="p-4 rounded-[10px] bg-[#181818] border border-[#E8A03A] text-sm text-[#F4F2EE]">
-                  <p className="font-semibold text-[#E8A03A]">Scale selection required</p>
+                  <p className="font-semibold text-[#E8A03A]">
+                    Scale selection required
+                  </p>
                   <p className="text-[#A09FA8] mt-1">
-                    Select a scale variation for the highlighted item below before proceeding to checkout.
+                    Select a scale variation for the highlighted item below
+                    before proceeding to checkout.
                   </p>
                 </div>
               )}
 
               {items.map((item) => {
-                const availableVars = !item.variation_id ? productVariationsMap[item.product_id] || [] : [];
+                const availableVars = !item.variation_id
+                  ? productVariationsMap[item.product_id] || []
+                  : [];
                 const needsVariationSelection = availableVars.length > 0;
                 return (
                   <div
-                    key={`${item.product_id}-${item.variation_id || item.scale || ''}`}
+                    key={`${item.product_id}-${item.variation_id || item.scale || ""}`}
                     className={`bg-[#121212] border rounded-[10px] p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-                      needsVariationSelection ? 'border-[#E8A03A]' : 'border-[#262626]'
+                      needsVariationSelection
+                        ? "border-[#E8A03A]"
+                        : "border-[#262626]"
                     }`}
                   >
                     <div className="flex items-center gap-4 flex-1 min-w-0">
-                      <div className="w-16 h-20 sm:w-20 sm:h-24 bg-[#181818] rounded-[6px] overflow-hidden shrink-0 border border-[#262626] p-1.5 flex items-center justify-center">
-                        <img src={item.image || FALLBACK_IMAGE} alt={item.name} className="w-full h-full object-contain" />
+                      <div className="w-16 h-20 sm:w-20 sm:h-24 bg-[#181818] rounded-[6px] overflow-hidden shrink-0 border border-[#262626] flex items-center justify-center">
+                        <img
+                          src={item.image || FALLBACK_IMAGE}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                       <div className="flex-1 min-w-0 pr-2">
                         <div className="flex items-center gap-2 mb-1">
@@ -154,12 +185,19 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                           )}
                         </div>
                         <h3 className="font-semibold text-base text-[#F4F2EE] truncate">
-                          <a href={`/shop/${item.slug}`} className="hover:text-[#E8A03A]">
+                          <a
+                            href={`/shop/${item.slug}`}
+                            className="hover:text-[#E8A03A]"
+                          >
                             {item.name}
                           </a>
                         </h3>
-                        <span className="font-mono tabular-nums text-sm text-[#A09FA8] block mt-1" title={money.rateTitle}>
-                          {money.format(item.price)} {item.height_cm ? `(${item.height_cm} cm)` : ''}
+                        <span
+                          className="font-mono tabular-nums text-sm text-[#A09FA8] block mt-1"
+                          title={money.rateTitle}
+                        >
+                          {money.format(item.price)}{" "}
+                          {item.height_cm ? `(${item.height_cm} cm)` : ""}
                         </span>
                         {needsVariationSelection && (
                           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -168,12 +206,18 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                               defaultValue=""
                               onChange={(e) => {
                                 const selectedId = Number(e.target.value);
-                                const found = availableVars.find((v) => v.id === selectedId);
+                                const found = availableVars.find(
+                                  (v) => v.id === selectedId,
+                                );
                                 if (found) {
-                                  assignVariation(item.product_id, item.scale, found);
+                                  assignVariation(
+                                    item.product_id,
+                                    item.scale,
+                                    found,
+                                  );
                                   addToast({
-                                    type: 'success',
-                                    title: 'Scale updated',
+                                    type: "success",
+                                    title: "Scale updated",
                                     message: `${item.name} updated to ${found.scale}.`,
                                   });
                                 }
@@ -184,12 +228,23 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                                 Select scale...
                               </option>
                               {availableVars.map((v) => (
-                                <option key={v.id} value={v.id} disabled={v.stock_qty <= 0}>
-                                  {v.scale} - {money.format(v.price)} ({v.stock_qty > 0 ? `${v.stock_qty} in stock` : 'Out of stock'})
+                                <option
+                                  key={v.id}
+                                  value={v.id}
+                                  disabled={v.stock_qty <= 0}
+                                >
+                                  {v.scale} - {money.format(v.price)} (
+                                  {v.stock_qty > 0
+                                    ? `${v.stock_qty} in stock`
+                                    : "Out of stock"}
+                                  )
                                 </option>
                               ))}
                             </select>
-                            <a href={`/shop/${item.slug}`} className="text-xs font-mono text-[#E8A03A] underline">
+                            <a
+                              href={`/shop/${item.slug}`}
+                              className="text-xs font-mono text-[#E8A03A] underline"
+                            >
                               View product
                             </a>
                           </div>
@@ -201,19 +256,35 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                       <QuantityStepper
                         qty={item.qty}
                         max={item.stock_qty}
-                        onChange={(newQ) => updateQty(item.product_id, newQ, item.scale, item.variation_id)}
+                        onChange={(newQ) =>
+                          updateQty(
+                            item.product_id,
+                            newQ,
+                            item.scale,
+                            item.variation_id,
+                          )
+                        }
                       />
 
-                      <span className="font-mono tabular-nums text-base font-semibold text-[#E8A03A] whitespace-nowrap text-right min-w-[75px]" title={money.rateTitle}>
+                      <span
+                        className="font-mono tabular-nums text-base font-semibold text-[#E8A03A] whitespace-nowrap text-right min-w-[75px]"
+                        title={money.rateTitle}
+                      >
                         {money.format(item.price * item.qty)}
                       </span>
 
                       <button
                         type="button"
-                        onClick={() => removeItem(item.product_id, item.scale, item.variation_id)}
-                        className="px-2.5 py-1 rounded-[6px] border border-[#262626] text-xs text-[#E5605A] hover:border-[#E5605A] cursor-pointer"
+                        onClick={() =>
+                          removeItem(
+                            item.product_id,
+                            item.scale,
+                            item.variation_id,
+                          )
+                        }
+                        className="px-2.5 py-1 rounded-[6px] text-xs text-[#E5605A] hover:border-[#E5605A] cursor-pointer"
                       >
-                        Remove
+                        <Trash2Icon className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -221,14 +292,17 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
               })}
 
               <div className="flex items-center justify-between pt-4">
-                <a href="/shop" className="text-sm font-medium text-[#A09FA8] hover:text-[#E8A03A]">
+                <a
+                  href="/shop"
+                  className="text-sm font-medium text-[#A09FA8] hover:text-[#E8A03A]"
+                >
                   Continue shopping
                 </a>
 
                 <button
                   type="button"
                   onClick={() => {
-                    if (confirm('Clear all items from your cart?')) clearCart();
+                    if (confirm("Clear all items from your cart?")) clearCart();
                   }}
                   className="text-sm font-medium text-[#E5605A] hover:underline cursor-pointer"
                 >
@@ -238,18 +312,30 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
             </div>
 
             <div className="lg:col-span-5 bg-[#121212] border border-[#262626] rounded-[10px] p-6 sm:p-8 space-y-6 sticky top-24">
-              <h2 className="text-lg font-semibold text-[#F4F2EE]">Order summary</h2>
+              <h2 className="text-lg font-semibold text-[#F4F2EE]">
+                Order summary
+              </h2>
 
               <div className="space-y-3 text-base border-b border-[#262626] pb-6">
                 <div className="flex items-center justify-between text-[#A09FA8]">
                   <span>Subtotal</span>
-                  <span className="font-mono tabular-nums text-[#F4F2EE]" title={money.rateTitle}>{money.format(currentSubtotal)}</span>
+                  <span
+                    className="font-mono tabular-nums text-[#F4F2EE]"
+                    title={money.rateTitle}
+                  >
+                    {money.format(currentSubtotal)}
+                  </span>
                 </div>
 
                 {currentDiscount > 0 && (
                   <div className="flex items-center justify-between text-[#4CAF7D]">
                     <span>Coupon ({coupon?.code})</span>
-                    <span className="font-mono tabular-nums" title={money.rateTitle}>-{money.format(currentDiscount)}</span>
+                    <span
+                      className="font-mono tabular-nums"
+                      title={money.rateTitle}
+                    >
+                      -{money.format(currentDiscount)}
+                    </span>
                   </div>
                 )}
 
@@ -260,20 +346,44 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
 
                 <div className="flex items-center justify-between text-base font-semibold pt-3 border-t border-[#262626]">
                   <span className="text-[#F4F2EE]">Total</span>
-                  <span className="font-mono tabular-nums text-2xl text-[#E8A03A]" title={money.rateTitle}>{money.format(currentTotal)}</span>
+                  <span
+                    className="font-mono tabular-nums text-2xl text-[#E8A03A]"
+                    title={money.rateTitle}
+                  >
+                    {money.format(currentTotal)}
+                  </span>
                 </div>
-                {money.currency !== 'USD' && (
+                {gatewayCurrency !== "USD" &&
+                currencyRates[gatewayCurrency] > 0 ? (
                   <p className="text-xs text-[#A09FA8]">
-                    Charged as {money.formatUsd(currentTotal)} USD; approximate local price {money.format(currentTotal)}.
+                    Online checkout processes in {gatewayCurrency} (
+                    {formatConvertedAmount(
+                      currentTotal * currencyRates[gatewayCurrency],
+                      gatewayCurrency,
+                    )}
+                    ; catalog base {money.formatUsd(currentTotal)} USD).
                   </p>
+                ) : (
+                  money.currency !== "USD" && (
+                    <p className="text-xs text-[#A09FA8]">
+                      Charged as {money.formatUsd(currentTotal)} USD;
+                      approximate local price {money.format(currentTotal)}.
+                    </p>
+                  )
                 )}
               </div>
 
               <div className="space-y-2">
                 {coupon ? (
                   <div className="flex items-center justify-between p-3 rounded-[6px] bg-[#181818] border border-[#4CAF7D] text-sm text-[#4CAF7D]">
-                    <span className="font-mono font-semibold">Coupon {coupon.code} applied</span>
-                    <button type="button" onClick={removeCoupon} className="text-xs text-[#E5605A] cursor-pointer">
+                    <span className="font-mono font-semibold">
+                      Coupon {coupon.code} applied
+                    </span>
+                    <button
+                      type="button"
+                      onClick={removeCoupon}
+                      className="text-xs text-[#E5605A] cursor-pointer"
+                    >
                       Remove
                     </button>
                   </div>
@@ -287,11 +397,18 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                         onChange={(e) => setCouponInput(e.target.value)}
                         className="flex-1 bg-[#181818] text-[#F4F2EE] placeholder-[#A09FA8] text-sm font-mono uppercase rounded-[6px] border border-[#262626] focus:border-[#E8A03A] px-3.5 py-2.5 outline-none"
                       />
-                      <Button type="submit" variant="ghost" size="md" isLoading={isApplying}>
+                      <Button
+                        type="submit"
+                        variant="ghost"
+                        size="md"
+                        isLoading={isApplying}
+                      >
                         Apply
                       </Button>
                     </div>
-                    {couponError && <p className="text-sm text-[#E5605A]">{couponError}</p>}
+                    {couponError && (
+                      <p className="text-sm text-[#E5605A]">{couponError}</p>
+                    )}
                   </form>
                 )}
               </div>
@@ -301,9 +418,11 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                 size="lg"
                 disabled={hasUnresolvedVariants}
                 className="w-full"
-                onClick={() => navigate('/checkout')}
+                onClick={() => navigate("/checkout")}
               >
-                {hasUnresolvedVariants ? 'Select scale above' : 'Proceed to checkout'}
+                {hasUnresolvedVariants
+                  ? "Select scale above"
+                  : "Proceed to checkout"}
               </Button>
             </div>
           </div>

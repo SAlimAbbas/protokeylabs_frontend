@@ -13,6 +13,7 @@ import {
   CloseIcon,
   HeartIcon,
   MenuIcon,
+  OrdersIcon,
   SearchIcon,
   UserIcon,
 } from "@/components/icons";
@@ -79,9 +80,13 @@ export const Navbar: React.FC<NavbarProps> = ({
     try {
       const res = await customerApi.markNotificationRead(item.id);
       setNotifications((prev) =>
-        prev.map((n) => (n.id === item.id ? { ...n, read_at: new Date().toISOString() } : n)),
+        prev.map((n) =>
+          n.id === item.id ? { ...n, read_at: new Date().toISOString() } : n,
+        ),
       );
-      setUnreadNotifications(res.unread_count ?? Math.max(0, unreadNotifications - 1));
+      setUnreadNotifications(
+        res.unread_count ?? Math.max(0, unreadNotifications - 1),
+      );
     } catch {
       // ignore
     }
@@ -91,7 +96,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     try {
       await customerApi.markAllNotificationsRead();
       setNotifications((prev) =>
-        prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() })),
+        prev.map((n) => ({
+          ...n,
+          read_at: n.read_at || new Date().toISOString(),
+        })),
       );
       setUnreadNotifications(0);
     } catch {
@@ -136,27 +144,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             : "bg-[#0A0A0A] border-[#262626]"
         }`}
       >
-        <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+        <div className="max-w-[1280px] mx-auto h-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 lg:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
             <a
               href="/"
-              className="font-display text-2xl tracking-wider text-[#F4F2EE] hover:text-[#E8A03A] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A] rounded-[6px]"
+              className="font-display text-lg lg:text-2xl tracking-wider text-[#F4F2EE] hover:text-[#E8A03A] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A] rounded-[6px]"
             >
               PROTOKEYLABS
             </a>
-
-            <button
-              type="button"
-              onClick={openSearch}
-              title="Search"
-              aria-label="Search figures"
-              className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#A09FA8] hover:text-[#F4F2EE] hover:bg-[#181818] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
-            >
-              <SearchIcon size={20} />
-            </button>
           </div>
 
-          <nav className="hidden md:flex items-center space-x-2">
+          <nav className="hidden md:flex items-center gap-0.5 lg:gap-1.5 xl:gap-2 min-w-0">
             {navLinks.map((link) => {
               const isActive = currentPath === link.href;
               return (
@@ -164,7 +162,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={link.href}
                   href={link.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`px-3 py-2 text-base font-medium rounded-[6px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A] ${
+                  className={`px-1.5 lg:px-2.5 xl:px-3 py-2 text-[12px] lg:text-sm xl:text-base font-medium whitespace-nowrap shrink-0 rounded-[6px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A] ${
                     isActive
                       ? "text-[#E8A03A] border-b-2 border-[#E8A03A] rounded-none"
                       : "text-[#A09FA8] hover:text-[#F4F2EE]"
@@ -176,13 +174,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </nav>
 
-          <div className="flex items-center gap-1.5">
-            <div className="hidden md:flex items-center gap-1.5">
+          <div className="flex items-center gap-1 shrink-0">
+            <div className="hidden md:flex items-center gap-0.5 lg:gap-1">
               <select
                 aria-label="Header display currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="h-9 bg-[#121212] text-[#F4F2EE] font-mono text-xs rounded-[6px] hover:border-[#E8A03A] px-2 outline-none cursor-pointer hover:bg-[#181818] transition-colors"
+                className="h-9 bg-[#121212] text-[#F4F2EE] font-mono text-xs rounded-[6px] hover:border-[#E8A03A] px-1.5 lg:px-2 outline-none cursor-pointer hover:bg-[#181818] transition-colors"
               >
                 {supportedCurrencies.map((code) => (
                   <option key={code} value={code}>
@@ -195,9 +193,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={openSearch}
                 title="Search"
                 aria-label="Search figures"
-                className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#A09FA8] hover:text-[#F4F2EE] hover:bg-[#181818] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                className="group relative w-9 h-9 lg:w-11 lg:h-11 inline-flex items-center justify-center rounded-[8px] text-[#A09FA8] hover:text-[#F4F2EE] hover:bg-[#181818] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
               >
-                <SearchIcon size={20} />
+                <SearchIcon size={19} />
                 <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute top-full mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#262626] text-[11px] font-medium text-[#F4F2EE] whitespace-nowrap">
                   Search
                 </span>
@@ -207,15 +205,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                 href="/wishlist"
                 title={`Saved (${wishlistCount})`}
                 aria-label={`Wishlist (${wishlistCount})`}
-                className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#A09FA8] hover:text-[#F4F2EE] hover:bg-[#181818] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                className="group relative w-9 h-9 lg:w-11 lg:h-11 inline-flex items-center justify-center rounded-[8px] text-[#A09FA8] hover:text-[#F4F2EE] hover:bg-[#181818] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
               >
                 <HeartIcon
-                  size={20}
+                  size={19}
                   filled={wishlistCount > 0}
                   className={wishlistCount > 0 ? "text-[#E8A03A]" : ""}
                 />
                 {wishlistCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center leading-none">
+                  <span className="absolute top-1 right-1 lg:top-1.5 lg:right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center leading-none">
                     {wishlistCount}
                   </span>
                 )}
@@ -228,12 +226,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                 href="/cart"
                 title={`Cart (${cartCount})`}
                 aria-label={`Cart (${cartCount})`}
-                className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#F4F2EE] hover:text-[#E8A03A] hover:bg-[#181818] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                className="group relative w-9 h-9 lg:w-11 lg:h-11 inline-flex items-center justify-center rounded-[8px] text-[#F4F2EE] hover:text-[#E8A03A] hover:bg-[#181818] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
               >
-                <CartIcon size={20} filled={cartCount > 0} />
+                <CartIcon size={19} filled={cartCount > 0} />
                 <span
                   key={`desk-cart-${badgePopKey}`}
-                  className={`absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center leading-none ${
+                  className={`absolute top-1 right-1 lg:top-1.5 lg:right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center leading-none ${
                     badgePopKey > 0 ? "nav-icon-pop" : ""
                   }`}
                 >
@@ -251,12 +249,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                       type="button"
                       title={`Notifications (${unreadNotifications})`}
                       aria-label={`Notifications (${unreadNotifications} unread)`}
-                      className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#F4F2EE] hover:text-[#E8A03A] hover:bg-[#181818] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                      className="group relative w-9 h-9 lg:w-11 lg:h-11 inline-flex items-center justify-center rounded-[8px] text-[#F4F2EE] hover:text-[#E8A03A] hover:bg-[#181818] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
                     >
-                      <BellIcon size={20} filled={unreadNotifications > 0} />
+                      <BellIcon size={19} filled={unreadNotifications > 0} />
                       {unreadNotifications > 0 && (
                         <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center leading-none">
-                          {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                          {unreadNotifications > 99
+                            ? "99+"
+                            : unreadNotifications}
                         </span>
                       )}
                       <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute top-full mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#262626] text-[11px] font-medium text-[#F4F2EE] whitespace-nowrap">
@@ -277,7 +277,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                         {unreadNotifications > 0 && (
                           <button
                             type="button"
-                            onClick={() => void handleMarkAllCustomerNotifsRead()}
+                            onClick={() =>
+                              void handleMarkAllCustomerNotifsRead()
+                            }
                             className="text-xs text-[#E8A03A] hover:underline cursor-pointer"
                           >
                             Mark all read
@@ -295,7 +297,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                             <DropdownMenu.Item key={item.id} asChild>
                               <a
                                 href={item.link || "/account/notifications"}
-                                onClick={() => void handleMarkCustomerNotifRead(item)}
+                                onClick={() =>
+                                  void handleMarkCustomerNotifRead(item)
+                                }
                                 className={`block px-3 py-2.5 rounded-[6px] cursor-pointer outline-none hover:bg-[#181818] ${
                                   !item.read_at ? "bg-[#181818]/60" : ""
                                 }`}
@@ -339,7 +343,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       type="button"
                       title={user.name || "Account"}
                       aria-label={`Account: ${user.name || "Account"}`}
-                      className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#E8A03A] hover:bg-[#181818] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                      className="group relative w-9 h-9 lg:w-11 lg:h-11 inline-flex items-center justify-center rounded-[8px] text-[#E8A03A] hover:bg-[#181818] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
                     >
                       <UserIcon size={20} filled />
                       <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute top-full mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#262626] text-[11px] font-medium text-[#F4F2EE] whitespace-nowrap">
@@ -376,7 +380,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                           href="/account/notifications"
                           className="block px-3 py-2 text-sm text-[#F4F2EE] hover:bg-[#181818] rounded-[6px] cursor-pointer outline-none"
                         >
-                          Notifications{unreadNotifications > 0 ? ` (${unreadNotifications})` : ""}
+                          Notifications
+                          {unreadNotifications > 0
+                            ? ` (${unreadNotifications})`
+                            : ""}
                         </a>
                       </DropdownMenu.Item>
 
@@ -416,7 +423,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   href="/login"
                   title="Sign in"
                   aria-label="Sign in"
-                  className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#E8A03A] hover:bg-[#181818] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+                  className="group relative w-9 h-9 lg:w-11 lg:h-11 inline-flex items-center justify-center rounded-[8px] text-[#E8A03A] hover:bg-[#181818] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
                 >
                   <UserIcon size={20} />
                   <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute top-full mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#262626] text-[11px] font-medium text-[#F4F2EE] whitespace-nowrap">
@@ -426,14 +433,40 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={toggleMobileNav}
-              aria-label="Open navigation menu"
-              className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#F4F2EE] hover:bg-[#181818] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
-            >
-              <MenuIcon size={22} />
-            </button>
+            <div className="md:hidden flex items-center gap-1">
+              <button
+                type="button"
+                onClick={openSearch}
+                title="Search"
+                aria-label="Search figures"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-[8px] text-[#A09FA8] hover:text-[#F4F2EE] hover:bg-[#181818] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+              >
+                <SearchIcon size={20} />
+              </button>
+
+              <select
+                id="mobile-nav-currency"
+                aria-label="Mobile display currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="h-9 bg-[#121212] text-[#F4F2EE] font-mono text-xs rounded-[6px] px-2 outline-none cursor-pointer"
+              >
+                {supportedCurrencies.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={toggleMobileNav}
+                aria-label="Open navigation menu"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#F4F2EE] hover:bg-[#181818] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
+              >
+                <MenuIcon size={22} />
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -497,123 +530,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </a>
                 ))}
               </div>
-
-              <div className="mt-6 pt-4 border-t border-[#262626] flex items-center justify-between gap-3">
-                <label
-                  htmlFor="mobile-nav-currency"
-                  className="text-sm text-[#A09FA8]"
-                >
-                  Currency
-                </label>
-                <select
-                  id="mobile-nav-currency"
-                  aria-label="Mobile display currency"
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="bg-[#181818] text-[#F4F2EE] font-mono text-xs rounded-[6px] border border-[#262626] focus:border-[#E8A03A] px-2.5 py-2 outline-none cursor-pointer"
-                >
-                  {supportedCurrencies.map((code) => (
-                    <option key={code} value={code}>
-                      {code}
-                    </option>
-                  ))}
-                </select>
-              </div>
             </div>
 
             <div className="pt-6 border-t border-[#262626] flex flex-col gap-3">
-              {user && (
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger asChild>
-                    <button
-                      type="button"
-                      title={`Notifications (${unreadNotifications})`}
-                      aria-label={`Notifications (${unreadNotifications} unread)`}
-                      className="group relative w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[8px] text-[#F4F2EE] hover:text-[#E8A03A] hover:bg-[#181818] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
-                    >
-                      <BellIcon size={20} filled={unreadNotifications > 0} />
-                      {unreadNotifications > 0 && (
-                        <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center leading-none">
-                          {unreadNotifications > 99 ? "99+" : unreadNotifications}
-                        </span>
-                      )}
-                      <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute top-full mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#181818] border border-[#262626] text-[11px] font-medium text-[#F4F2EE] whitespace-nowrap">
-                        Notifications ({unreadNotifications})
-                      </span>
-                    </button>
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Portal>
-                    <DropdownMenu.Content
-                      align="end"
-                      sideOffset={8}
-                      className="z-[120] w-80 max-w-[92vw] bg-[#121212] border border-[#262626] rounded-[10px] p-2 shadow-xl shadow-black/50"
-                    >
-                      <div className="flex items-center justify-between px-2 py-2 border-b border-[#262626]">
-                        <span className="text-xs font-mono uppercase tracking-wider text-[#F4F2EE]">
-                          Notifications ({unreadNotifications})
-                        </span>
-                        {unreadNotifications > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => void handleMarkAllCustomerNotifsRead()}
-                            className="text-xs text-[#E8A03A] hover:underline cursor-pointer"
-                          >
-                            Mark all read
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="max-h-72 overflow-y-auto divide-y divide-[#262626]/60 my-1">
-                        {notifications.length === 0 ? (
-                          <div className="px-3 py-6 text-center text-xs text-[#A09FA8]">
-                            No updates yet.
-                          </div>
-                        ) : (
-                          notifications.map((item) => (
-                            <DropdownMenu.Item key={item.id} asChild>
-                              <a
-                                href={item.link || "/account/notifications"}
-                                onClick={() => void handleMarkCustomerNotifRead(item)}
-                                className={`block px-3 py-2.5 rounded-[6px] cursor-pointer outline-none hover:bg-[#181818] ${
-                                  !item.read_at ? "bg-[#181818]/60" : ""
-                                }`}
-                              >
-                                <div className="flex items-center gap-2">
-                                  {!item.read_at && (
-                                    <span className="w-1.5 h-1.5 rounded-full bg-[#E8A03A] shrink-0" />
-                                  )}
-                                  <span className="text-xs font-semibold text-[#F4F2EE] truncate">
-                                    {item.title}
-                                  </span>
-                                </div>
-                                <p className="text-xs text-[#A09FA8] line-clamp-2 mt-0.5">
-                                  {item.message}
-                                </p>
-                              </a>
-                            </DropdownMenu.Item>
-                          ))
-                        )}
-                      </div>
-
-                      <div className="pt-1 border-t border-[#262626]">
-                        <DropdownMenu.Item asChild>
-                          <a
-                            href="/account/notifications"
-                            className="block w-full text-center px-3 py-2 rounded-[6px] text-xs font-medium text-[#E8A03A] hover:bg-[#181818] cursor-pointer outline-none"
-                          >
-                            View all notifications
-                          </a>
-                        </DropdownMenu.Item>
-                      </div>
-                    </DropdownMenu.Content>
-                  </DropdownMenu.Portal>
-                </DropdownMenu.Root>
-              )}
-
               {user ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-[#262626]">
-                    <span className="text-base font-medium text-[#F4F2EE] truncate">
+                    <span className="text-base font-medium text-[#F4F2EE]">
                       {user.name}
                     </span>
                     <a
@@ -623,27 +546,40 @@ export const Navbar: React.FC<NavbarProps> = ({
                       Sign out
                     </a>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-around gap-2">
                     <a
                       href="/account/orders"
                       onClick={closeMobileNav}
-                      className="flex-1 py-2 text-center rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#F4F2EE]"
+                      title="Order history"
+                      aria-label="Order history"
+                      className="flex-1 h-11 min-h-[44px] inline-flex items-center justify-center rounded-[8px] bg-[#181818] border border-[#262626] text-[#F4F2EE] hover:text-[#E8A03A] hover:border-[#E8A03A]"
                     >
-                      Order history
+                      <OrdersIcon size={20} />
                     </a>
                     <a
                       href="/account/notifications"
                       onClick={closeMobileNav}
-                      className="flex-1 py-2 text-center rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#F4F2EE]"
+                      title={`Notifications (${unreadNotifications})`}
+                      aria-label={`Notifications (${unreadNotifications} unread)`}
+                      className="relative flex-1 h-11 min-h-[44px] inline-flex items-center justify-center rounded-[8px] bg-[#181818] border border-[#262626] text-[#F4F2EE] hover:text-[#E8A03A] hover:border-[#E8A03A]"
                     >
-                      Alerts{unreadNotifications > 0 ? ` (${unreadNotifications})` : ""}
+                      <BellIcon size={20} filled={unreadNotifications > 0} />
+                      {unreadNotifications > 0 && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-[#E8A03A] text-[#0A0A0A] font-mono text-[10px] font-bold leading-none">
+                          {unreadNotifications > 99
+                            ? "99+"
+                            : unreadNotifications}
+                        </span>
+                      )}
                     </a>
                     <a
                       href="/account/profile"
                       onClick={closeMobileNav}
-                      className="flex-1 py-2 text-center rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#F4F2EE]"
+                      title="Profile settings"
+                      aria-label="Profile settings"
+                      className="flex-1 h-11 min-h-[44px] inline-flex items-center justify-center rounded-[8px] bg-[#181818] border border-[#262626] text-[#F4F2EE] hover:text-[#E8A03A] hover:border-[#E8A03A]"
                     >
-                      Profile
+                      <UserIcon size={20} />
                     </a>
                   </div>
                 </div>

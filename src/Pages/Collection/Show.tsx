@@ -6,6 +6,7 @@ import { ProductCard, ProductCardSkeleton } from '@/components/ProductCard'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/Button'
+import { CloseIcon } from '@/components/icons'
 import { RichHtml } from '@/components/RichHtml'
 import { Category, Product, Series, User } from '@/types'
 import { storefrontApi } from '@/services/api'
@@ -260,9 +261,10 @@ export const CollectionShow: React.FC<{ user?: User | null }> = ({ user }) => {
                 <button
                   type="button"
                   onClick={() => setMobileFilterOpen(false)}
-                  className="px-3 py-1.5 min-h-[44px] rounded-[6px] bg-[#181818] border border-[#262626] text-sm text-[#A09FA8] cursor-pointer"
+                  aria-label="Close filters"
+                  className="w-11 h-11 inline-flex items-center justify-center rounded-[6px] bg-[#181818] border border-[#262626] text-[#A09FA8] hover:text-[#F4F2EE] hover:border-[#E8A03A] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
                 >
-                  Close
+                  <CloseIcon size={18} />
                 </button>
               </div>
 
