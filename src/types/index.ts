@@ -355,6 +355,22 @@ export interface HomeUspItem {
   detail?: string | null;
 }
 
+export interface WorkshopGalleryImage {
+  url: string;
+  caption?: string | null;
+  aspect?: 'auto' | 'portrait' | 'landscape' | 'square';
+}
+
+export interface HomeShortVideoConfig {
+  enabled: boolean;
+  url: string | null;
+  poster?: string | null;
+  title?: string;
+  cta_label?: string | null;
+  cta_href?: string | null;
+  delay_ms: number;
+}
+
 export type HomeSectionType =
   | 'banner_hero'
   | 'series_strip'
@@ -367,7 +383,8 @@ export type HomeSectionType =
   | 'testimonials'
   | 'faq'
   | 'usp_strip'
-  | 'commission_cta';
+  | 'commission_cta'
+  | 'workshop_gallery';
 
 export interface HomeSectionPayload {
   id: number;
@@ -396,6 +413,7 @@ export interface HomeSectionPayload {
   faqs?: HomeFaqItem[];
   items?: HomeUspItem[];
   cta_label?: string;
+  images?: WorkshopGalleryImage[];
 }
 
 export interface AdminBanner {

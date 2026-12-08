@@ -286,7 +286,7 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
               value={sortBy}
               onChange={(e) => updateParams({ sort: e.target.value })}
               aria-label="Sort products by"
-              className="bg-[#121212] border border-[#262626] text-[#F4F2EE] text-sm rounded-[6px] px-3 py-2 cursor-pointer outline-none"
+              className="bg-[#121212] text-[#F4F2EE] text-sm rounded-[6px] px-3 py-2 cursor-pointer outline-none"
             >
               <option value="featured">Featured</option>
               <option value="newest">Newest</option>

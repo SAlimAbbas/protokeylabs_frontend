@@ -194,6 +194,14 @@ export const adminApi = {
     (await apiClient.post('/admin/media/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })).data,
+  uploadWatermarkLogo: async (formData: FormData) =>
+    (await apiClient.post('/admin/media/watermark-logo', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })).data,
+  uploadShortVideo: async (formData: FormData) =>
+    (await apiClient.post('/admin/media/short-video', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })).data,
 
   getProducts: async (page = 1) => (await apiClient.get('/admin/products', { params: { page } })).data,
   createProduct: async (data: Record<string, unknown>) => (await apiClient.post('/admin/products', data)).data,

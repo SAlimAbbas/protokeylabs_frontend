@@ -42,6 +42,10 @@ const UspStripSection = lazy(() =>
 const CommissionCtaSection = lazy(() =>
   import('@/components/home/CommissionCtaSection').then((m) => ({ default: m.CommissionCtaSection }))
 )
+const WorkshopMasonrySection = lazy(() =>
+  import('@/components/home/WorkshopMasonrySection').then((m) => ({ default: m.WorkshopMasonrySection }))
+)
+import { ShortVideoPopup } from '@/components/home/ShortVideoPopup'
 
 export interface HomeProps {
   user?: User | null;
@@ -128,6 +132,8 @@ function renderSection(section: HomeSectionPayload, banners: HomeBanner[]) {
       return <UspStripSection section={section} />;
     case 'commission_cta':
       return <CommissionCtaSection section={section} />;
+    case 'workshop_gallery':
+      return <WorkshopMasonrySection section={section} />;
     default:
       return null;
   }
@@ -165,6 +171,8 @@ export const Home: React.FC<HomeProps> = ({ user }) => {
           })}
         </div>
       )}
+
+      <ShortVideoPopup config={homeData?.settings?.short_video} />
     </AppLayout>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { adminApi } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -26,6 +26,19 @@ export const AdminSettings: React.FC = () => {
     instagram_url: string;
     etsy_url: string;
     materials_and_finish: string;
+    watermark_enabled: boolean;
+    watermark_logo_public_id: string;
+    watermark_logo_url: string;
+    watermark_opacity: number;
+    watermark_position: string;
+    watermark_scale_pct: number;
+    home_short_video_enabled: boolean;
+    home_short_video_url: string;
+    home_short_video_poster: string;
+    home_short_video_title: string;
+    home_short_video_cta_label: string;
+    home_short_video_cta_href: string;
+    home_short_video_delay_ms: number;
     integrations?: IntegrationsStatus;
   }>({
     store_name: "ProtoKeyLabs",
@@ -40,9 +53,26 @@ export const AdminSettings: React.FC = () => {
     instagram_url: "",
     etsy_url: "",
     materials_and_finish: "",
+    watermark_enabled: false,
+    watermark_logo_public_id: "",
+    watermark_logo_url: "",
+    watermark_opacity: 70,
+    watermark_position: "south_east",
+    watermark_scale_pct: 18,
+    home_short_video_enabled: false,
+    home_short_video_url: "",
+    home_short_video_poster: "",
+    home_short_video_title: "Inside ProtoKeyLabs",
+    home_short_video_cta_label: "",
+    home_short_video_cta_href: "/shop",
+    home_short_video_delay_ms: 5500,
     integrations: {},
   });
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
   const [msg, setMsg] = useState("");
   const [errMsg, setErrMsg] = useState("");
 
@@ -60,10 +90,63 @@ export const AdminSettings: React.FC = () => {
     adminApi
       .getSettings()
       .then((res) => {
-        if (res.settings) setSettings(res.settings);
+        if (res.settings) setSettings((prev) => ({ ...prev, ...res.settings }));
       })
       .catch(() => setErrMsg("Failed to load settings."));
   }, []);
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    setErrMsg("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await adminApi.uploadWatermarkLogo(fd);
+      setSettings((prev) => ({
+        ...prev,
+        watermark_logo_public_id: res.public_id || prev.watermark_logo_public_id,
+        watermark_logo_url: res.url || prev.watermark_logo_url,
+        watermark_enabled: true,
+      }));
+      setMsg("Watermark logo uploaded to Cloudinary and enabled.");
+      setTimeout(() => setMsg(""), 4000);
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string; errors?: { file?: string[] } } } })?.response?.data;
+      setErrMsg(apiMsg?.errors?.file?.[0] || apiMsg?.message || "Watermark logo upload failed.");
+    } finally {
+      setUploadingLogo(false);
+      if (logoInputRef.current) logoInputRef.current.value = "";
+    }
+  };
+
+  const handleShortVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingVideo(true);
+    setErrMsg("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await adminApi.uploadShortVideo(fd);
+      setSettings((prev) => ({
+        ...prev,
+        home_short_video_url: res.url || prev.home_short_video_url,
+        home_short_video_poster: res.thumbnail_url || prev.home_short_video_poster,
+        home_short_video_enabled: true,
+      }));
+      const durText = typeof res.duration === "number" ? ` (${Math.round(res.duration)}s)` : "";
+      setMsg(`Short video reel uploaded to Cloudinary${durText} and enabled.`);
+      setTimeout(() => setMsg(""), 4000);
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string; errors?: { file?: string[] } } } })?.response?.data;
+      setErrMsg(apiMsg?.errors?.file?.[0] || apiMsg?.message || "Short video upload failed.");
+    } finally {
+      setUploadingVideo(false);
+      if (videoInputRef.current) videoInputRef.current.value = "";
+    }
+  };
 
   const handleStartMfaSetup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -174,6 +257,7 @@ export const AdminSettings: React.FC = () => {
           { id: "profile", label: "Store identity" },
           { id: "shipping", label: "Shipping fees" },
           { id: "payments", label: "Payments & COD" },
+          { id: "media", label: "Watermark & video" },
           { id: "social", label: "Social & integrations" },
           { id: "security", label: "Admin MFA" },
         ].map((tab) => (
@@ -377,6 +461,283 @@ export const AdminSettings: React.FC = () => {
                 <p className="text-[#F4F2EE] font-semibold">API credentials (managed via .env only)</p>
                 <p>Cloudinary: {settings.integrations?.cloudinary_configured ? "Configured" : "Not configured"}</p>
                 <p>Google OAuth: {settings.integrations?.google_configured ? "Configured" : "Not configured"}</p>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "media" && (
+            <div className="space-y-8">
+              {/* Cloudinary Watermark System */}
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#262626]">
+                  <div>
+                    <h2 className="text-base font-semibold text-[#F4F2EE]">
+                      Cloudinary image watermark
+                    </h2>
+                    <p className="text-xs text-[#A09FA8] mt-0.5">
+                      Upload a transparent PNG or WEBP website logo. Once enabled, all existing and newly uploaded Cloudinary images and videos display this watermark automatically.
+                    </p>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-[#F4F2EE] cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settings.watermark_enabled)}
+                      onChange={(e) => setSettings({ ...settings, watermark_enabled: e.target.checked })}
+                      className="accent-[#E8A03A]"
+                    />
+                    Enable auto-watermark
+                  </label>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-start gap-4 p-4 rounded-[8px] bg-[#181818] border border-[#262626]">
+                  <div className="w-24 h-24 rounded-[6px] border border-[#262626] bg-[#0A0A0A] flex items-center justify-center overflow-hidden shrink-0">
+                    {settings.watermark_logo_url ? (
+                      <img
+                        src={settings.watermark_logo_url}
+                        alt="Watermark logo"
+                        className="max-w-full max-h-full object-contain p-2"
+                      />
+                    ) : (
+                      <span className="font-mono text-[11px] text-[#A09FA8] text-center px-2">
+                        No logo
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex-1 space-y-2">
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/png,image/webp,image/jpeg"
+                      onChange={handleLogoUpload}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={uploadingLogo}
+                        onClick={() => logoInputRef.current?.click()}
+                        className="px-4 py-2 rounded-[6px] bg-[#E8A03A] hover:bg-[#C4821E] text-[#0A0A0A] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        {uploadingLogo ? "Uploading logo..." : settings.watermark_logo_url ? "Replace watermark logo" : "Upload logo to Cloudinary"}
+                      </button>
+                      {settings.watermark_logo_public_id && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSettings({
+                              ...settings,
+                              watermark_enabled: false,
+                              watermark_logo_public_id: "",
+                              watermark_logo_url: "",
+                            })
+                          }
+                          className="px-3 py-2 rounded-[6px] bg-[#121212] border border-[#262626] text-xs text-[#E5605A] cursor-pointer"
+                        >
+                          Clear logo
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#A09FA8]">
+                      Recommended: transparent PNG/WEBP logo, max 4 MB. Public ID:{" "}
+                      <span className="font-mono text-[#F4F2EE]">
+                        {settings.watermark_logo_public_id || "Not set"}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs text-[#A09FA8] mb-1">Corner position</label>
+                    <select
+                      value={settings.watermark_position}
+                      onChange={(e) => setSettings({ ...settings, watermark_position: e.target.value })}
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3 py-2 text-[#F4F2EE] text-xs"
+                    >
+                      <option value="south_east">Bottom right</option>
+                      <option value="south_west">Bottom left</option>
+                      <option value="north_east">Top right</option>
+                      <option value="north_west">Top left</option>
+                      <option value="center">Center</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-[#A09FA8] mb-1">
+                      Opacity ({settings.watermark_opacity}%)
+                    </label>
+                    <input
+                      type="range"
+                      min={10}
+                      max={100}
+                      step={5}
+                      value={settings.watermark_opacity}
+                      onChange={(e) => setSettings({ ...settings, watermark_opacity: Number(e.target.value) })}
+                      className="w-full accent-[#E8A03A]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-[#A09FA8] mb-1">
+                      Logo width ({settings.watermark_scale_pct}% of photo)
+                    </label>
+                    <input
+                      type="range"
+                      min={8}
+                      max={40}
+                      step={2}
+                      value={settings.watermark_scale_pct}
+                      onChange={(e) => setSettings({ ...settings, watermark_scale_pct: Number(e.target.value) })}
+                      className="w-full accent-[#E8A03A]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Homepage Interactive Short Video Popup */}
+              <div className="space-y-4 pt-6 border-t border-[#262626]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#262626]">
+                  <div>
+                    <h2 className="text-base font-semibold text-[#F4F2EE]">
+                      Homepage floating short video (reel popup)
+                    </h2>
+                    <p className="text-xs text-[#A09FA8] mt-0.5">
+                      Appears in the bottom-right corner 5–7 seconds after landing on the homepage, muted &amp; autoplaying with a close button.
+                    </p>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-[#F4F2EE] cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settings.home_short_video_enabled)}
+                      onChange={(e) => setSettings({ ...settings, home_short_video_enabled: e.target.checked })}
+                      className="accent-[#E8A03A]"
+                    />
+                    Show on homepage
+                  </label>
+                </div>
+
+                <div className="p-3.5 rounded-[6px] bg-[#181818] border border-[#E8A03A]/40 text-xs text-[#F4F2EE] space-y-1">
+                  <p className="font-semibold text-[#E8A03A]">Required vertical reel video dimensions &amp; limits</p>
+                  <p className="text-[#A09FA8]">
+                    Aspect ratio: <span className="font-mono text-[#F4F2EE]">9:16 portrait (1080 × 1920 px)</span> • Max length:{" "}
+                    <span className="font-mono text-[#F4F2EE]">60 seconds (1 min)</span> • Formats:{" "}
+                    <span className="font-mono text-[#F4F2EE]">MP4 / WEBM / MOV (max 50 MB)</span>
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-start gap-4 p-4 rounded-[8px] bg-[#181818] border border-[#262626]">
+                  <div className="w-[100px] aspect-[9/16] rounded-[8px] border border-[#262626] bg-[#0A0A0A] overflow-hidden flex items-center justify-center shrink-0">
+                    {settings.home_short_video_url ? (
+                      <video
+                        src={settings.home_short_video_url}
+                        poster={settings.home_short_video_poster || undefined}
+                        controls
+                        muted
+                        playsInline
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="font-mono text-[11px] text-[#A09FA8] text-center px-2">
+                        9:16 Reel
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex-1 space-y-3 w-full">
+                    <input
+                      ref={videoInputRef}
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      onChange={handleShortVideoUpload}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={uploadingVideo}
+                        onClick={() => videoInputRef.current?.click()}
+                        className="px-4 py-2 rounded-[6px] bg-[#E8A03A] hover:bg-[#C4821E] text-[#0A0A0A] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        {uploadingVideo ? "Uploading to Cloudinary..." : settings.home_short_video_url ? "Replace reel video" : "Upload reel video to Cloudinary"}
+                      </button>
+                      {settings.home_short_video_url && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSettings({
+                              ...settings,
+                              home_short_video_enabled: false,
+                              home_short_video_url: "",
+                              home_short_video_poster: "",
+                            })
+                          }
+                          className="px-3 py-2 rounded-[6px] bg-[#121212] border border-[#262626] text-xs text-[#E5605A] cursor-pointer"
+                        >
+                          Remove video
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs text-[#A09FA8] mb-1">Overlay title</label>
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={settings.home_short_video_title}
+                          onChange={(e) => setSettings({ ...settings, home_short_video_title: e.target.value })}
+                          placeholder="Inside ProtoKeyLabs"
+                          className="w-full bg-[#121212] border border-[#262626] rounded-[6px] px-3 py-2 text-xs text-[#F4F2EE]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-[#A09FA8] mb-1">
+                          Popup delay ({((settings.home_short_video_delay_ms || 5500) / 1000).toFixed(1)}s)
+                        </label>
+                        <input
+                          type="number"
+                          min={3000}
+                          max={15000}
+                          step={500}
+                          value={settings.home_short_video_delay_ms}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              home_short_video_delay_ms: Math.min(15000, Math.max(3000, Number(e.target.value) || 5500)),
+                            })
+                          }
+                          className="w-full bg-[#121212] border border-[#262626] rounded-[6px] px-3 py-2 text-xs font-mono text-[#F4F2EE]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-[#A09FA8] mb-1">Modal CTA label (optional)</label>
+                        <input
+                          type="text"
+                          maxLength={40}
+                          value={settings.home_short_video_cta_label}
+                          onChange={(e) => setSettings({ ...settings, home_short_video_cta_label: e.target.value })}
+                          placeholder="Shop figures"
+                          className="w-full bg-[#121212] border border-[#262626] rounded-[6px] px-3 py-2 text-xs text-[#F4F2EE]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-[#A09FA8] mb-1">Modal CTA link</label>
+                        <input
+                          type="text"
+                          maxLength={255}
+                          value={settings.home_short_video_cta_href}
+                          onChange={(e) => setSettings({ ...settings, home_short_video_cta_href: e.target.value })}
+                          placeholder="/shop"
+                          className="w-full bg-[#121212] border border-[#262626] rounded-[6px] px-3 py-2 text-xs font-mono text-[#F4F2EE]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           )}

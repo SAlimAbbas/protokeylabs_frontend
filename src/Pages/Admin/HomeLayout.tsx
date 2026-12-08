@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { adminApi } from '@/services/api'
-import { AdminCollection, AdminFaq, AdminHomeSection, BannerLinkType, HomeSectionType } from '@/types'
+import { AdminCollection, AdminFaq, AdminHomeSection, BannerLinkType, HomeSectionType, WorkshopGalleryImage } from '@/types'
 import { CloseIcon } from '@/components/icons'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -21,6 +21,7 @@ const SECTION_LABELS: Record<HomeSectionType, string> = {
   faq: 'FAQ accordion',
   usp_strip: 'Value propositions strip',
   commission_cta: 'Custom commission banner',
+  workshop_gallery: 'Workshop masonry gallery',
 }
 
 interface PromoTileDraft {
@@ -77,6 +78,10 @@ export const AdminHomeLayout: React.FC = () => {
   ])
   const [ctaLabel, setCtaLabel] = useState('Request custom quote')
   const [ctaHref, setCtaHref] = useState('/custom-order')
+  const [workshopImages, setWorkshopImages] = useState<WorkshopGalleryImage[]>([])
+  const [workshopUploading, setWorkshopUploading] = useState(false)
+  const [workshopUrlInput, setWorkshopUrlInput] = useState('')
+  const workshopFileInputRef = useRef<HTMLInputElement | null>(null)
 
   // FAQ form
   const [faqQ, setFaqQ] = useState('')
@@ -133,6 +138,8 @@ export const AdminHomeLayout: React.FC = () => {
     ])
     setCtaLabel('Request custom quote')
     setCtaHref('/custom-order')
+    setWorkshopImages([])
+    setWorkshopUrlInput('')
     setFieldErrors({})
     setErrMsg('')
   }
@@ -180,8 +187,44 @@ export const AdminHomeLayout: React.FC = () => {
     } else if (sec.type === 'commission_cta') {
       setCtaLabel(String(cfg.cta_label || 'Request custom quote'))
       setCtaHref(String(cfg.href || '/custom-order'))
+    } else if (sec.type === 'workshop_gallery') {
+      const imgs = Array.isArray(cfg.images) ? (cfg.images as WorkshopGalleryImage[]) : []
+      setWorkshopImages(
+        imgs.map((img) => ({
+          url: String(img.url || ''),
+          caption: img.caption ? String(img.caption) : '',
+          aspect: (img.aspect as WorkshopGalleryImage['aspect']) || 'auto',
+        }))
+      )
     }
     setModalOpen(true)
+  }
+
+  const handleWorkshopUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    setWorkshopUploading(true)
+    setErrMsg('')
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const fd = new FormData()
+        fd.append('file', files[i])
+        fd.append('folder', 'protokeylabs/workshop')
+        const res = await adminApi.uploadMedia(fd)
+        if (res?.url) {
+          setWorkshopImages((prev) => [
+            ...prev,
+            { url: String(res.url), caption: '', aspect: 'auto' as const },
+          ].slice(0, 24))
+        }
+      }
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      setErrMsg(apiMsg || 'Workshop photo upload failed.')
+    } finally {
+      setWorkshopUploading(false)
+      if (workshopFileInputRef.current) workshopFileInputRef.current.value = ''
+    }
   }
 
   const buildConfig = (): Record<string, unknown> | null => {
@@ -212,6 +255,17 @@ export const AdminHomeLayout: React.FC = () => {
         return { items: uspItems }
       case 'commission_cta':
         return { cta_label: ctaLabel.trim() || 'Request custom quote', href: ctaHref.trim() || '/custom-order' }
+      case 'workshop_gallery':
+        return {
+          images: workshopImages
+            .filter((img) => img.url.trim() !== '')
+            .slice(0, 24)
+            .map((img) => ({
+              url: img.url.trim(),
+              caption: img.caption?.trim() || null,
+              aspect: img.aspect || 'auto',
+            })),
+        }
       default:
         return null
     }
@@ -994,6 +1048,118 @@ export const AdminHomeLayout: React.FC = () => {
                       className="w-full bg-[#121212] border border-[#262626] rounded-[6px] px-3 py-2 text-[#F4F2EE] font-mono"
                     />
                   </div>
+                </div>
+              )}
+
+              {secType === 'workshop_gallery' && (
+                <div className="p-4 rounded-[6px] bg-[#181818] border border-[#262626] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="font-medium text-[#F4F2EE]">Workshop masonry photos (1 to 24)</span>
+                      <p className="text-xs text-[#A09FA8] mt-0.5">
+                        Uploaded directly to Cloudinary (<span className="font-mono">protokeylabs/workshop</span>). Auto-watermarked if logo watermark is enabled in Settings.
+                      </p>
+                    </div>
+                    <div>
+                      <input
+                        ref={workshopFileInputRef}
+                        type="file"
+                        multiple
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleWorkshopUpload}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        disabled={workshopUploading || workshopImages.length >= 24}
+                        onClick={() => workshopFileInputRef.current?.click()}
+                        className="px-3.5 py-2 rounded-[6px] bg-[#E8A03A] hover:bg-[#C4821E] text-[#0A0A0A] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        {workshopUploading ? 'Uploading...' : 'Upload workshop photos'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={workshopUrlInput}
+                      onChange={(e) => setWorkshopUrlInput(e.target.value)}
+                      placeholder="Or paste https:// image URL..."
+                      className="flex-1 bg-[#121212] border border-[#262626] rounded-[6px] px-3 py-1.5 text-xs text-[#F4F2EE] font-mono"
+                    />
+                    <button
+                      type="button"
+                      disabled={!workshopUrlInput.trim() || workshopImages.length >= 24}
+                      onClick={() => {
+                        setWorkshopImages((prev) => [
+                          ...prev,
+                          { url: workshopUrlInput.trim(), caption: '', aspect: 'auto' as const },
+                        ])
+                        setWorkshopUrlInput('')
+                      }}
+                      className="px-3 py-1.5 rounded-[6px] bg-[#121212] border border-[#262626] text-xs text-[#E8A03A] cursor-pointer disabled:opacity-50"
+                    >
+                      Add URL
+                    </button>
+                  </div>
+
+                  {workshopImages.length > 0 && (
+                    <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                      {workshopImages.map((img, idx) => (
+                        <div
+                          key={`${img.url}-${idx}`}
+                          className="flex items-start gap-2.5 p-2.5 rounded-[6px] bg-[#121212] border border-[#262626]"
+                        >
+                          <img
+                            src={img.url}
+                            alt={img.caption || `Workshop photo ${idx + 1}`}
+                            className="w-14 h-14 rounded-[4px] object-cover border border-[#262626] shrink-0"
+                          />
+                          <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input
+                              type="text"
+                              maxLength={140}
+                              value={img.caption || ''}
+                              onChange={(e) => {
+                                const next = [...workshopImages]
+                                next[idx] = { ...next[idx], caption: e.target.value }
+                                setWorkshopImages(next)
+                              }}
+                              placeholder="Caption (e.g. 8K Resin Curing Bay)"
+                              className="sm:col-span-2 bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE]"
+                            />
+                            <select
+                              value={img.aspect || 'auto'}
+                              onChange={(e) => {
+                                const next = [...workshopImages]
+                                next[idx] = { ...next[idx], aspect: e.target.value as WorkshopGalleryImage['aspect'] }
+                                setWorkshopImages(next)
+                              }}
+                              className="bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1.5 text-xs text-[#F4F2EE]"
+                            >
+                              <option value="auto">Natural aspect</option>
+                              <option value="portrait">Portrait (3:4)</option>
+                              <option value="landscape">Landscape (4:3)</option>
+                              <option value="square">Square (1:1)</option>
+                            </select>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="Remove workshop image"
+                            onClick={() => setWorkshopImages((prev) => prev.filter((_, i) => i !== idx))}
+                            className="p-1.5 rounded-[6px] text-[#E5605A] hover:bg-[#181818] cursor-pointer"
+                          >
+                            <CloseIcon size={14} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {fieldErrors['config.images'] && (
+                    <p className="text-xs text-[#E5605A]">{fieldErrors['config.images'][0]}</p>
+                  )}
                 </div>
               )}
 

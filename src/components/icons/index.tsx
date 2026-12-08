@@ -303,6 +303,51 @@ export const ExpandIcon: React.FC<IconProps> = ({
   </svg>
 );
 
+export const PlayIcon: React.FC<IconProps> = ({
+  size = 18,
+  className,
+  "aria-hidden": ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill="currentColor">
+    <polygon points="6 4 20 12 6 20 6 4" />
+  </svg>
+);
+
+export const PauseIcon: React.FC<IconProps> = ({
+  size = 18,
+  className,
+  "aria-hidden": ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill="currentColor">
+    <rect x="6" y="4" width="4" height="16" rx="1" />
+    <rect x="14" y="4" width="4" height="16" rx="1" />
+  </svg>
+);
+
+export const VolumeOnIcon: React.FC<IconProps> = ({
+  size = 18,
+  className,
+  "aria-hidden": ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill="none">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+  </svg>
+);
+
+export const VolumeOffIcon: React.FC<IconProps> = ({
+  size = 18,
+  className,
+  "aria-hidden": ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill="none">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+    <path d="m22 9-6 6" />
+    <path d="m16 9 6 6" />
+  </svg>
+);
+
 export const OrdersIcon: React.FC<IconProps> = ({
   size = 20,
   className,
@@ -344,5 +389,15 @@ export const GoogleIcon: React.FC<IconProps> = ({
       fill="#34A853"
       d="M24 48c6.48 0 11.93-2.13 15.91-5.92l-7.57-5.88c-2.1 1.4-4.8 2.23-8.34 2.23-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
     />
+  </svg>
+);
+
+export const ChevronDownIcon: React.FC<IconProps> = ({
+  size = 16,
+  className,
+  "aria-hidden": ariaHidden = true,
+}) => (
+  <svg {...baseSvgProps(size, className, ariaHidden)} fill="none">
+    <path d="m18 9-6 6-6-6" />
   </svg>
 );

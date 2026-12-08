@@ -11,6 +11,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { RichHtml } from "@/components/RichHtml";
 import {
   CheckIcon,
+  ChevronDownIcon,
   SearchIcon,
   ShareIcon,
   WishlistIcon,
@@ -583,7 +584,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             </div>
 
             {currentStock <= 10 && currentStock > 0 && (
-              <div className="text-sm font-medium text-[#E5605A] bg-[#181818] border border-[#E5605A] px-3.5 py-2.5 rounded-[6px]">
+              <div className="text-sm font-medium text-[#E5605A] bg-[#181818]  px-3.5 py-2.5 rounded-[6px]">
                 Only {currentStock} left in stock for this scale - ships in 2-3
                 business days.
               </div>
@@ -707,7 +708,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                 <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left text-lg font-semibold text-[#F4F2EE] hover:text-[#E8A03A] cursor-pointer">
                   <span>Description</span>
                   <span className="text-xs font-mono text-[#A09FA8]">
-                    Toggle
+                    <ChevronDownIcon />
                   </span>
                 </Accordion.Trigger>
               </Accordion.Header>
@@ -724,7 +725,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                 <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left text-lg font-semibold text-[#F4F2EE] hover:text-[#E8A03A] cursor-pointer">
                   <span>Materials and finish</span>
                   <span className="text-xs font-mono text-[#A09FA8]">
-                    Toggle
+                    <ChevronDownIcon />
                   </span>
                 </Accordion.Trigger>
               </Accordion.Header>
@@ -898,7 +899,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     reviewSubmitted
                       ? "Thank you — you have already reviewed this figure. Approved reviews appear beside this panel."
                       : eligibility?.reason === "awaiting_delivery"
-                        ? "Your order for this figure is in progress. Once your order is delivered, you can write a review and upload a single photo."
+                        ? "Your order for this figure is in progress. Once your order is delivered, you can write a review and upload a photo."
                         : eligibility?.reason === "email_unverified"
                           ? "Please verify your email address before submitting a review for delivered orders."
                           : "Only collectors who have purchased and received this figure (Delivered order) can post a review."}

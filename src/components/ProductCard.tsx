@@ -1,16 +1,20 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
-import { Product } from '@/types'
-import { useCartStore } from '@/stores/cart'
-import { useWishlistStore } from '@/stores/wishlist'
-import { useUIStore } from '@/stores/ui'
-import { storefrontApi } from '@/services/api'
-import { cloudinaryImageUrl, cloudinarySrcSet, FALLBACK_IMAGE } from '@/lib/images'
-import { allocateCardStaggerSlot, subscribeCardTicker } from '@/lib/cardTicker'
-import { useMoney } from '@/lib/money'
-import { HeartIcon } from '@/components/icons'
-import { Skeleton } from '@/components/ui/skeleton'
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Product } from "@/types";
+import { useCartStore } from "@/stores/cart";
+import { useWishlistStore } from "@/stores/wishlist";
+import { useUIStore } from "@/stores/ui";
+import { storefrontApi } from "@/services/api";
+import {
+  cloudinaryImageUrl,
+  cloudinarySrcSet,
+  FALLBACK_IMAGE,
+} from "@/lib/images";
+import { allocateCardStaggerSlot, subscribeCardTicker } from "@/lib/cardTicker";
+import { useMoney } from "@/lib/money";
+import { HeartIcon } from "@/components/icons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export interface ProductCardProps {
   product: Product;
@@ -29,7 +33,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const [isVisible, setIsVisible] = useState(false);
   const [loadedIndices, setLoadedIndices] = useState<number[]>([0]);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false,
   );
   const staggerSlotRef = useRef<number | null>(null);
   if (staggerSlotRef.current === null) {
@@ -50,7 +56,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     }
     if (product.images && product.images.length > 0) {
       product.images.forEach((img) => {
-        if (img.url && (img.media_type ?? 'image') === 'image' && !list.includes(img.url)) {
+        if (
+          img.url &&
+          (img.media_type ?? "image") === "image" &&
+          !list.includes(img.url)
+        ) {
           list.push(img.url);
         }
       });
@@ -69,21 +79,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   // Honor prefers-reduced-motion dynamically
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onChange = () => {
       setPrefersReducedMotion(mq.matches);
       if (mq.matches) {
         setCurrentImgIndex(0);
       }
     };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   // Track viewport visibility so off-screen cards never request later images or cycle timers
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined' || !cardRef.current) {
+    if (typeof IntersectionObserver === "undefined" || !cardRef.current) {
       return;
     }
     const observer = new IntersectionObserver(
@@ -92,7 +102,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         if (!entry) return;
         setIsVisible(entry.isIntersecting);
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
     observer.observe(cardRef.current);
     return () => observer.disconnect();
@@ -135,7 +145,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const handlePrefetch = () => {
     if (product.slug) {
       queryClient.prefetchQuery({
-        queryKey: ['product', product.slug],
+        queryKey: ["product", product.slug],
         queryFn: () => storefrontApi.getProduct(product.slug),
         staleTime: 60_000,
       });
@@ -152,10 +162,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       return;
     }
 
-    const effectiveStock = defaultVar ? defaultVar.stock_qty : product.stock_qty;
+    const effectiveStock = defaultVar
+      ? defaultVar.stock_qty
+      : product.stock_qty;
     if (effectiveStock <= 0) return;
 
-    const currentImg = imageList[currentImgIndex] || imageList[0] || FALLBACK_IMAGE;
+    const currentImg =
+      imageList[currentImgIndex] || imageList[0] || FALLBACK_IMAGE;
 
     addItem({
       product_id: product.id,
@@ -173,13 +186,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           : null,
       qty: 1,
       stock_qty: effectiveStock,
-      series: product.series?.name || 'ProtoKeyLabs',
+      series: product.series?.name || "ProtoKeyLabs",
     });
 
     setIsAdded(true);
     addToast({
-      type: 'success',
-      title: 'Added to cart',
+      type: "success",
+      title: "Added to cart",
       message: `${product.name} added to your cart.`,
     });
     openCartDrawer();
@@ -193,9 +206,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     e.stopPropagation();
     toggle(product.id);
     addToast({
-      type: 'info',
-      title: wishlisted ? 'Removed from saved' : 'Saved',
-      message: `${product.name} ${wishlisted ? 'removed from' : 'added to'} your saved list.`,
+      type: "info",
+      title: wishlisted ? "Removed from saved" : "Saved",
+      message: `${product.name} ${wishlisted ? "removed from" : "added to"} your saved list.`,
     });
   };
 
@@ -207,7 +220,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     }
   };
 
-  const isOnSale = Boolean(product.compare_price && Number(product.compare_price) > Number(product.price));
+  const isOnSale = Boolean(
+    product.compare_price &&
+    Number(product.compare_price) > Number(product.price),
+  );
 
   return (
     <article
@@ -236,8 +252,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 loading="lazy"
                 alt={product.name}
                 className={`absolute inset-0 w-full h-full object-cover ${
-                  prefersReducedMotion ? '' : 'transition-opacity duration-400'
-                } ${isCurrent ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                  prefersReducedMotion ? "" : "transition-opacity duration-400"
+                } ${isCurrent ? "opacity-100" : "opacity-0 pointer-events-none"}`}
               />
             );
           })}
@@ -252,11 +268,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             type="button"
             onClick={handleWishlistToggle}
             aria-pressed={wishlisted}
-            aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-            className={`absolute top-2.5 right-2.5 z-10 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center border cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A] ${
+            aria-label={
+              wishlisted ? "Remove from wishlist" : "Save to wishlist"
+            }
+            className={`absolute top-2.5 right-2.5 z-10 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A] ${
               wishlisted
-                ? 'bg-[#121212] border-[#E8A03A] text-[#E8A03A]'
-                : 'bg-[#121212] border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A]'
+                ? "bg-[#121212] border-[#E8A03A] text-[#E8A03A]"
+                : "bg-[#121212] border-[#262626] text-[#F4F2EE] hover:border-[#E8A03A]"
             }`}
           >
             <HeartIcon size={18} filled={wishlisted} />
@@ -268,8 +286,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {product.name}
           </h3>
 
-          <div className="flex flex-wrap items-baseline gap-2" title={money.rateTitle}>
-            <span className={`font-mono tabular-nums text-sm sm:text-base font-semibold ${isOnSale ? 'text-[#E5605A]' : 'text-[#F4F2EE]'}`}>
+          <div
+            className="flex flex-wrap items-baseline gap-2"
+            title={money.rateTitle}
+          >
+            <span
+              className={`font-mono tabular-nums text-sm sm:text-base font-semibold ${isOnSale ? "text-[#E5605A]" : "text-[#F4F2EE]"}`}
+            >
               {money.format(product.price)}
             </span>
             {isOnSale && (
@@ -292,11 +315,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         disabled={product.stock_qty <= 0}
         className={`mt-3 w-full px-3 py-2 min-h-[40px] rounded-[6px] text-xs sm:text-sm font-medium cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
           isAdded
-            ? 'bg-[#4CAF7D] text-[#0A0A0A]'
-            : 'bg-[#181818] text-[#E8A03A] hover:bg-[#E8A03A] hover:text-[#0A0A0A]'
+            ? "bg-[#4CAF7D] text-[#0A0A0A]"
+            : "bg-[#181818] text-[#E8A03A] hover:bg-[#E8A03A] hover:text-[#0A0A0A]"
         }`}
       >
-        {isAdded ? 'Added' : product.stock_qty <= 0 ? 'Out of stock' : 'Add to cart'}
+        {isAdded
+          ? "Added"
+          : product.stock_qty <= 0
+            ? "Out of stock"
+            : "Add to cart"}
       </button>
     </article>
   );
