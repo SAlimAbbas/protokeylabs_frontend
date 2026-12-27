@@ -15,11 +15,24 @@ import {
 export interface ImageGalleryProps {
   images?: ProductImage[];
   productName: string;
+  preferredImageUrls?: string[];
+}
+
+function normalizeImageMatchKey(url?: string | null): string {
+  if (!url) return "";
+  try {
+    const clean = url.split("?")[0];
+    const parts = clean.split("/");
+    return parts[parts.length - 1] || clean;
+  } catch {
+    return url;
+  }
 }
 
 export const ImageGallery: React.FC<ImageGalleryProps> = ({
   images = [],
   productName,
+  preferredImageUrls = [],
 }) => {
   const fallbackList: ProductImage[] =
     images.length > 0
@@ -36,6 +49,20 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+
+  const preferredKey = (preferredImageUrls || []).join("|");
+  useEffect(() => {
+    if (!preferredImageUrls || preferredImageUrls.length === 0) return;
+    const matchIndex = fallbackList.findIndex((media) => {
+      const mKey = normalizeImageMatchKey(media.url);
+      return preferredImageUrls.some(
+        (u) => u === media.url || (mKey && mKey === normalizeImageMatchKey(u)),
+      );
+    });
+    if (matchIndex >= 0) {
+      setActiveIndex(matchIndex);
+    }
+  }, [preferredKey]);
 
   const activeMedia = fallbackList[activeIndex] || fallbackList[0];
   const isVideo =

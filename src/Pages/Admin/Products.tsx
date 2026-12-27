@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react'
 import { adminApi, storefrontApi } from '@/services/api'
 import { AdminPagination, PaginationMeta } from '@/components/AdminPagination'
 import { FALLBACK_IMAGE } from '@/lib/images'
+import { formatConvertedAmount } from '@/lib/money'
 import { ProductVariation, ProductImage } from '@/types'
-import { CloseIcon } from '@/components/icons'
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@/components/icons'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RichTextEditor } from '@/components/ui/RichTextEditor'
 import { stripHtmlToText } from '@/lib/sanitizeHtml'
@@ -25,8 +26,12 @@ interface AdminProductRow {
   category_id?: number
   price: number
   compare_price?: number | null
+  price_inr?: number | null
+  compare_price_inr?: number | null
   sku?: string
   stock_qty: number
+  estimated_weeks_min?: number | null
+  estimated_weeks_max?: number | null
   short_description?: string
   description?: string
   materials_and_finish?: string | null
@@ -43,6 +48,10 @@ interface AdminProductRow {
   series?: AdminSeriesItem | null
 }
 
+interface AdminVariationItem extends ProductVariation {
+  floor_price_inr?: number | null
+}
+
 export const AdminProducts: React.FC = () => {
   const [products, setProducts] = useState<AdminProductRow[]>([])
   const [pagination, setPagination] = useState<PaginationMeta | null>(null)
@@ -55,9 +64,12 @@ export const AdminProducts: React.FC = () => {
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<AdminProductRow | null>(null)
+  const [inrRate, setInrRate] = useState<number>(85)
 
   const [mediaList, setMediaList] = useState<ProductImage[]>([])
-  const [variationsList, setVariationsList] = useState<ProductVariation[]>([])
+  const [draggingMediaIdx, setDraggingMediaIdx] = useState<number | null>(null)
+  const [variationsList, setVariationsList] = useState<AdminVariationItem[]>([])
+  const [mappingVarIdx, setMappingVarIdx] = useState<number | null>(null)
   const [customMediaUrl, setCustomMediaUrl] = useState('')
   const [uploading, setUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -66,10 +78,12 @@ export const AdminProducts: React.FC = () => {
     name: '',
     series_id: '',
     category_id: '',
-    price: '89.99',
-    compare_price: '109.99',
+    price_inr: '7500',
+    compare_price_inr: '9000',
     sku: '',
     stock_qty: '10',
+    estimated_weeks_min: '4',
+    estimated_weeks_max: '8',
     short_description: '',
     description: '',
     materials_and_finish: '',
@@ -93,6 +107,9 @@ export const AdminProducts: React.FC = () => {
         storefrontApi.getCategories(),
       ])
       setProducts(pRes.products || [])
+      if (pRes.inr_rate && Number(pRes.inr_rate) > 0) {
+        setInrRate(Number(pRes.inr_rate))
+      }
       setPagination(pRes.pagination || null)
       setPage(targetPage)
       setSeriesList(sRes.series || [])
@@ -108,18 +125,27 @@ export const AdminProducts: React.FC = () => {
     loadData(1)
   }, [])
 
+  const toInr = (usd?: number | null, savedInr?: number | null) => {
+    if (savedInr !== undefined && savedInr !== null) return Number(savedInr)
+    if (usd === undefined || usd === null) return 0
+    return Math.round(Number(usd) * inrRate)
+  }
+
   const openCreateModal = () => {
     setEditingProduct(null)
+    setMappingVarIdx(null)
     setErrMsg('')
     const code = Math.floor(100 + Math.random() * 900)
     setFormData({
       name: '',
       series_id: seriesList[0]?.id ? String(seriesList[0].id) : '',
       category_id: categories[0]?.id ? String(categories[0].id) : '',
-      price: '89.99',
-      compare_price: '109.99',
+      price_inr: '7500',
+      compare_price_inr: '9000',
       sku: `PKL-ART-${code}`,
       stock_qty: '10',
+      estimated_weeks_min: '4',
+      estimated_weeks_max: '8',
       short_description: '',
       description: '',
       materials_and_finish: '',
@@ -135,32 +161,44 @@ export const AdminProducts: React.FC = () => {
       {
         scale: '1/8',
         scale_label: '1/8 Scale (20-22 cm)',
+        version: 'Standard',
         height_cm: 21.0,
-        price: 89.99,
-        compare_price: 109.99,
+        price: Number((7500 / inrRate).toFixed(2)),
+        compare_price: Number((9000 / inrRate).toFixed(2)),
+        price_inr: 7500,
+        compare_price_inr: 9000,
         sku: `PKL-ART-${code}-18`,
         stock_qty: 6,
         is_default: false,
+        image_urls: [],
       },
       {
         scale: '1/6',
         scale_label: '1/6 Scale (30-32 cm)',
+        version: 'Standard',
         height_cm: 31.5,
-        price: 149.99,
-        compare_price: 179.99,
+        price: Number((12500 / inrRate).toFixed(2)),
+        compare_price: Number((15000 / inrRate).toFixed(2)),
+        price_inr: 12500,
+        compare_price_inr: 15000,
         sku: `PKL-ART-${code}-16`,
         stock_qty: 5,
         is_default: true,
+        image_urls: [],
       },
       {
         scale: '1/4',
         scale_label: '1/4 Scale (46-50 cm)',
+        version: 'Standard',
         height_cm: 48.0,
-        price: 289.99,
-        compare_price: 339.99,
+        price: Number((24000 / inrRate).toFixed(2)),
+        compare_price: Number((28500 / inrRate).toFixed(2)),
+        price_inr: 24000,
+        compare_price_inr: 28500,
         sku: `PKL-ART-${code}-14`,
         stock_qty: 2,
         is_default: false,
+        image_urls: [],
       },
     ])
     setModalOpen(true)
@@ -168,15 +206,26 @@ export const AdminProducts: React.FC = () => {
 
   const openEditModal = (p: AdminProductRow) => {
     setEditingProduct(p)
+    setMappingVarIdx(null)
     setErrMsg('')
+    const baseInr = toInr(p.price, p.price_inr)
+    const compareInr =
+      p.compare_price_inr !== undefined && p.compare_price_inr !== null
+        ? Number(p.compare_price_inr)
+        : p.compare_price
+        ? Math.round(Number(p.compare_price) * inrRate)
+        : null
+
     setFormData({
       name: p.name || '',
       series_id: p.series_id ? String(p.series_id) : '',
       category_id: p.category_id ? String(p.category_id) : '',
-      price: String(p.price || ''),
-      compare_price: p.compare_price ? String(p.compare_price) : '',
+      price_inr: String(baseInr || ''),
+      compare_price_inr: compareInr ? String(compareInr) : '',
       sku: p.sku || '',
       stock_qty: String(p.stock_qty || 0),
+      estimated_weeks_min: String(p.estimated_weeks_min ?? 4),
+      estimated_weeks_max: String(p.estimated_weeks_max ?? 8),
       short_description: p.short_description || '',
       description: p.description || '',
       materials_and_finish: p.materials_and_finish || '',
@@ -214,31 +263,50 @@ export const AdminProducts: React.FC = () => {
 
     if (p.variations && p.variations.length > 0) {
       setVariationsList(
-        p.variations.map((v, idx) => ({
-          id: v.id,
-          scale: v.scale,
-          scale_label: v.scale_label || `${v.scale} Scale`,
-          height_cm: v.height_cm,
-          price: Number(v.price),
-          compare_price: v.compare_price ? Number(v.compare_price) : null,
-          sku: v.sku,
-          stock_qty: v.stock_qty,
-          is_default: Boolean(v.is_default || idx === 0),
-          sort_order: v.sort_order ?? idx,
-        }))
+        p.variations.map((v, idx) => {
+          const vInr = toInr(v.price, v.price_inr)
+          const vCompInr =
+            v.compare_price_inr !== undefined && v.compare_price_inr !== null
+              ? Number(v.compare_price_inr)
+              : v.compare_price
+              ? Math.round(Number(v.compare_price) * inrRate)
+              : null
+          return {
+            id: v.id,
+            scale: v.scale,
+            scale_label: v.scale_label || `${v.scale} Scale`,
+            version: v.version || '',
+            height_cm: v.height_cm,
+            price: Number(v.price),
+            compare_price: v.compare_price ? Number(v.compare_price) : null,
+            price_inr: vInr,
+            compare_price_inr: vCompInr,
+            floor_price_inr: vInr,
+            sku: v.sku,
+            stock_qty: v.stock_qty,
+            is_default: Boolean(v.is_default || idx === 0),
+            sort_order: v.sort_order ?? idx,
+            image_urls: Array.isArray(v.image_urls) ? v.image_urls : [],
+          }
+        })
       )
     } else {
       setVariationsList([
         {
           scale: '1/6',
           scale_label: '1/6 Scale (Standard)',
+          version: '',
           height_cm: Number(p.height_cm) || 26.0,
           price: Number(p.price) || 99.99,
           compare_price: p.compare_price ? Number(p.compare_price) : null,
+          price_inr: baseInr || 8500,
+          compare_price_inr: compareInr,
+          floor_price_inr: baseInr || null,
           sku: p.sku || '',
           stock_qty: p.stock_qty || 5,
           is_default: true,
           sort_order: 0,
+          image_urls: [],
         },
       ])
     }
@@ -299,45 +367,64 @@ export const AdminProducts: React.FC = () => {
   }
 
   const removeMedia = (idx: number) => {
+    const removedUrl = mediaList[idx]?.url
     setMediaList((prev) => {
-      const updated = prev.filter((_, i) => i !== idx)
-      if (updated.length > 0 && !updated.some((m) => m.is_primary)) {
-        updated[0].is_primary = true
-      }
+      const updated = prev
+        .filter((_, i) => i !== idx)
+        .map((m, i) => ({ ...m, is_primary: i === 0, sort_order: i }))
       return updated
+    })
+    if (removedUrl) {
+      setVariationsList((prev) =>
+        prev.map((v) => ({
+          ...v,
+          image_urls: (v.image_urls || []).filter((u) => u !== removedUrl),
+        }))
+      )
+    }
+  }
+
+  const reorderMedia = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || toIdx < 0 || toIdx >= mediaList.length) return
+    setMediaList((prev) => {
+      const copy = [...prev]
+      const [moved] = copy.splice(fromIdx, 1)
+      copy.splice(toIdx, 0, moved)
+      return copy.map((m, i) => ({ ...m, is_primary: i === 0, sort_order: i }))
     })
   }
 
   const setPrimaryMedia = (idx: number) => {
-    setMediaList((prev) =>
-      prev.map((m, i) => ({
-        ...m,
-        is_primary: i === idx,
-      }))
-    )
+    reorderMedia(idx, 0)
   }
 
-  const addVariationPreset = (scaleName: string, approxHeight: number, priceMultiplier: number) => {
-    const baseP = parseFloat(formData.price) || 89.99
-    const baseC = formData.compare_price ? parseFloat(formData.compare_price) : null
+  const addVariationPreset = (scaleName: string, approxHeight: number, priceMultiplier: number, versionName = '') => {
+    const baseInr = parseFloat(formData.price_inr) || 7500
+    const baseCompInr = formData.compare_price_inr ? parseFloat(formData.compare_price_inr) : null
+    const nextPriceInr = Math.round(baseInr * priceMultiplier)
+    const nextCompInr = baseCompInr ? Math.round(baseCompInr * priceMultiplier) : null
 
     setVariationsList((prev) => [
       ...prev,
       {
         scale: scaleName,
         scale_label: `${scaleName} Scale (~${approxHeight} cm)`,
+        version: versionName,
         height_cm: approxHeight,
-        price: Number((baseP * priceMultiplier).toFixed(2)),
-        compare_price: baseC ? Number((baseC * priceMultiplier).toFixed(2)) : null,
-        sku: `${formData.sku || 'PKL'}-${scaleName.replace('/', '')}`,
+        price: Number((nextPriceInr / inrRate).toFixed(2)),
+        compare_price: nextCompInr ? Number((nextCompInr / inrRate).toFixed(2)) : null,
+        price_inr: nextPriceInr,
+        compare_price_inr: nextCompInr,
+        sku: `${formData.sku || 'PKL'}-${scaleName.replace('/', '')}${versionName ? '-' + versionName.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]/g, '') : ''}`,
         stock_qty: 5,
         is_default: prev.length === 0,
         sort_order: prev.length,
+        image_urls: [],
       },
     ])
   }
 
-  const updateVariation = (index: number, field: keyof ProductVariation, value: unknown) => {
+  const updateVariation = (index: number, field: keyof AdminVariationItem, value: unknown) => {
     setVariationsList((prev) =>
       prev.map((item, idx) => {
         if (idx === index) {
@@ -351,6 +438,20 @@ export const AdminProducts: React.FC = () => {
     )
   }
 
+  const toggleVariationImage = (varIndex: number, url: string) => {
+    setVariationsList((prev) =>
+      prev.map((v, idx) => {
+        if (idx !== varIndex) return v
+        const current = v.image_urls || []
+        const exists = current.includes(url)
+        return {
+          ...v,
+          image_urls: exists ? current.filter((u) => u !== url) : [...current, url],
+        }
+      })
+    )
+  }
+
   const removeVariation = (index: number) => {
     setVariationsList((prev) => {
       const filtered = prev.filter((_, i) => i !== index)
@@ -359,6 +460,7 @@ export const AdminProducts: React.FC = () => {
       }
       return filtered
     })
+    if (mappingVarIdx === index) setMappingVarIdx(null)
   }
 
   const handleSave = async (e: React.FormEvent) => {
@@ -367,23 +469,72 @@ export const AdminProducts: React.FC = () => {
       setErrMsg('Full description is required.')
       return
     }
+    const wMin = parseInt(formData.estimated_weeks_min || '4', 10)
+    const wMax = parseInt(formData.estimated_weeks_max || '8', 10)
+    if (wMin < 1 || wMax < wMin) {
+      setErrMsg('Estimated delivery max weeks must be greater than or equal to min weeks.')
+      return
+    }
+
+    // Client-side guard matching server INR price floor rule
+    for (let i = 0; i < variationsList.length; i++) {
+      const v = variationsList[i]
+      const vInr = Number(v.price_inr ?? 0)
+      if (v.floor_price_inr && vInr + 0.01 < v.floor_price_inr) {
+        setErrMsg(
+          `Variation "${v.scale}${v.version ? ' ' + v.version : ''}" cannot be priced below ${formatConvertedAmount(
+            v.floor_price_inr,
+            'INR'
+          )} (saved prices can only stay the same or increase).`
+        )
+        return
+      }
+    }
+
     setSaving(true)
     setErrMsg('')
     try {
       const defaultVar = variationsList.find((v) => v.is_default) || variationsList[0]
+      const basePriceInr = defaultVar
+        ? Number(defaultVar.price_inr || 0)
+        : parseFloat(formData.price_inr) || 0
+      const baseCompareInr =
+        defaultVar?.compare_price_inr ??
+        (formData.compare_price_inr ? parseFloat(formData.compare_price_inr) : null)
 
       const payload = {
         ...formData,
-        price: defaultVar ? defaultVar.price : parseFloat(formData.price),
-        compare_price:
-          defaultVar?.compare_price ?? (formData.compare_price ? parseFloat(formData.compare_price) : null),
+        price_inr: basePriceInr,
+        compare_price_inr: baseCompareInr,
+        price: Number((basePriceInr / inrRate).toFixed(2)),
+        compare_price: baseCompareInr ? Number((baseCompareInr / inrRate).toFixed(2)) : null,
+        estimated_weeks_min: wMin,
+        estimated_weeks_max: wMax,
         stock_qty: variationsList.reduce((sum, v) => sum + (v.stock_qty || 0), 0) || parseInt(formData.stock_qty, 10),
         height_cm: defaultVar?.height_cm ?? (formData.height_cm ? parseFloat(formData.height_cm) : null),
         weight_kg: formData.weight_kg ? parseFloat(formData.weight_kg) : null,
         series_id: formData.series_id ? parseInt(formData.series_id, 10) : null,
         category_id: formData.category_id ? parseInt(formData.category_id, 10) : null,
-        images: mediaList,
-        variations: variationsList,
+        images: mediaList.map((m, idx) => ({ ...m, is_primary: idx === 0, sort_order: idx })),
+        variations: variationsList.map((v, idx) => {
+          const vInr = Number(v.price_inr ?? 0)
+          const vCompInr = v.compare_price_inr ? Number(v.compare_price_inr) : null
+          return {
+            id: v.id,
+            scale: v.scale,
+            scale_label: v.scale_label || `${v.scale} Scale`,
+            version: v.version?.trim() || null,
+            height_cm: v.height_cm,
+            price_inr: vInr,
+            compare_price_inr: vCompInr,
+            price: Number((vInr / inrRate).toFixed(2)),
+            compare_price: vCompInr ? Number((vCompInr / inrRate).toFixed(2)) : null,
+            sku: v.sku,
+            stock_qty: v.stock_qty,
+            is_default: Boolean(v.is_default || idx === 0),
+            image_urls: v.image_urls || [],
+          }
+        }),
       }
 
       if (editingProduct) {
@@ -398,8 +549,11 @@ export const AdminProducts: React.FC = () => {
       loadData(page)
       setTimeout(() => setMsg(''), 4000)
     } catch (err: unknown) {
-      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-      setErrMsg(apiMsg || 'Error saving figure.')
+      const errObj = err as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } }
+      const firstErr = errObj?.response?.data?.errors
+        ? Object.values(errObj.response.data.errors)[0]?.[0]
+        : null
+      setErrMsg(firstErr || errObj?.response?.data?.message || 'Error saving figure.')
     } finally {
       setSaving(false)
     }
@@ -509,11 +663,14 @@ export const AdminProducts: React.FC = () => {
                   const pImg = p.primary_image?.url || p.images?.[0]?.url || FALLBACK_IMAGE
                   const varCount = p.variations?.length || 0
 
-                  const minPrice = p.variations?.length
+                  const minInr = p.variations?.length
+                    ? Math.min(...p.variations.map((v) => toInr(v.price, v.price_inr)))
+                    : toInr(p.price, p.price_inr)
+                  const maxInr = p.variations?.length
+                    ? Math.max(...p.variations.map((v) => toInr(v.price, v.price_inr)))
+                    : toInr(p.price, p.price_inr)
+                  const minUsd = p.variations?.length
                     ? Math.min(...p.variations.map((v) => Number(v.price)))
-                    : Number(p.price)
-                  const maxPrice = p.variations?.length
-                    ? Math.max(...p.variations.map((v) => Number(v.price)))
                     : Number(p.price)
 
                   return (
@@ -526,7 +683,8 @@ export const AdminProducts: React.FC = () => {
                           <div>
                             <div className="font-medium text-[#F4F2EE]">{p.name}</div>
                             <div className="font-mono text-xs text-[#A09FA8] mt-0.5">
-                              SKU: {p.sku || 'N/A'} ({p.images?.length || 1} media)
+                              SKU: {p.sku || 'N/A'} · {p.images?.length || 1} media · Est.{' '}
+                              {p.estimated_weeks_min ?? 4}-{p.estimated_weeks_max ?? 8} weeks
                             </div>
                           </div>
                         </div>
@@ -536,12 +694,12 @@ export const AdminProducts: React.FC = () => {
 
                       <td className="py-3.5 px-4 font-mono">
                         <div className="text-[#F4F2EE] font-semibold">
-                          {minPrice === maxPrice
-                            ? `$${minPrice.toFixed(2)} USD`
-                            : `$${minPrice.toFixed(2)} - $${maxPrice.toFixed(2)} USD`}
+                          {minInr === maxInr
+                            ? formatConvertedAmount(minInr, 'INR')
+                            : `${formatConvertedAmount(minInr, 'INR')} - ${formatConvertedAmount(maxInr, 'INR')}`}
                         </div>
-                        <div className="text-xs text-[#E8A03A] mt-0.5">
-                          {varCount > 0 ? `${varCount} scale options` : 'Standard scale'}
+                        <div className="text-xs text-[#A09FA8] mt-0.5">
+                          Client USD from ${minUsd.toFixed(2)} · {varCount > 0 ? `${varCount} options` : 'Standard'}
                         </div>
                       </td>
 
@@ -721,9 +879,9 @@ export const AdminProducts: React.FC = () => {
               <div className="border-t border-[#262626] pt-5 space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-base font-semibold text-[#F4F2EE]">Media assets</h3>
+                    <h3 className="text-base font-semibold text-[#F4F2EE]">Media assets (drag or use arrows to reorder)</h3>
                     <p className="text-xs text-[#A09FA8] mt-0.5">
-                      Upload photos or videos (.jpg, .png, .webp, .mp4)
+                      First slot is the storefront Cover image (.jpg, .png, .webp, .mp4)
                     </p>
                   </div>
 
@@ -749,29 +907,63 @@ export const AdminProducts: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
                   {mediaList.map((media, idx) => (
                     <div
-                      key={idx}
-                      className={`relative aspect-[3/4] rounded-[6px] bg-[#0A0A0A] border overflow-hidden flex flex-col items-center justify-center p-1 group ${
-                        media.is_primary ? 'border-[#E8A03A]' : 'border-[#262626]'
-                      }`}
+                      key={`${media.url}-${idx}`}
+                      draggable
+                      onDragStart={() => setDraggingMediaIdx(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (draggingMediaIdx !== null) {
+                          reorderMedia(draggingMediaIdx, idx)
+                        }
+                        setDraggingMediaIdx(null)
+                      }}
+                      onDragEnd={() => setDraggingMediaIdx(null)}
+                      className={`relative aspect-[3/4] rounded-[6px] bg-[#0A0A0A] border overflow-hidden flex flex-col items-center justify-center p-1 group cursor-grab active:cursor-grabbing ${
+                        idx === 0 || media.is_primary ? 'border-[#E8A03A]' : 'border-[#262626]'
+                      } ${draggingMediaIdx === idx ? 'opacity-50' : ''}`}
                     >
                       {media.media_type === 'video' || media.url.endsWith('.mp4') ? (
                         <div className="w-full h-full flex items-center justify-center bg-[#181818] text-[#E8A03A] text-xs font-mono">
                           Video
                         </div>
                       ) : (
-                        <img src={media.url} alt="Uploaded" className="w-full h-full object-contain" />
+                        <img src={media.url} alt="Uploaded" className="w-full h-full object-contain pointer-events-none" />
                       )}
 
                       <div className="absolute top-1 left-1 flex gap-1">
-                        {media.is_primary && (
+                        {(idx === 0 || media.is_primary) ? (
                           <span className="bg-[#E8A03A] text-[#0A0A0A] text-xs font-mono font-bold px-1.5 py-0.5 rounded-[6px]">
                             Cover
+                          </span>
+                        ) : (
+                          <span className="bg-[#121212]/90 text-[#A09FA8] border border-[#262626] text-[10px] font-mono px-1.5 py-0.5 rounded-[4px]">
+                            #{idx + 1}
                           </span>
                         )}
                       </div>
 
-                      <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 p-1">
-                        {!media.is_primary && (
+                      <div className="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 p-1">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => reorderMedia(idx, idx - 1)}
+                            aria-label="Move media left"
+                            className="w-7 h-7 inline-flex items-center justify-center rounded-[6px] bg-[#121212] border border-[#262626] text-[#F4F2EE] disabled:opacity-40 cursor-pointer"
+                          >
+                            <ChevronLeftIcon size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === mediaList.length - 1}
+                            onClick={() => reorderMedia(idx, idx + 1)}
+                            aria-label="Move media right"
+                            className="w-7 h-7 inline-flex items-center justify-center rounded-[6px] bg-[#121212] border border-[#262626] text-[#F4F2EE] disabled:opacity-40 cursor-pointer"
+                          >
+                            <ChevronRightIcon size={14} />
+                          </button>
+                        </div>
+                        {idx !== 0 && (
                           <button
                             type="button"
                             onClick={() => setPrimaryMedia(idx)}
@@ -813,9 +1005,9 @@ export const AdminProducts: React.FC = () => {
               <div className="border-t border-[#262626] pt-5 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-base font-semibold text-[#F4F2EE]">Scale variations</h3>
+                    <h3 className="text-base font-semibold text-[#F4F2EE]">Scale & version variations (INR pricing)</h3>
                     <p className="text-xs text-[#A09FA8] mt-0.5">
-                      Define scale options with height, price, and stock
+                      Add scales or versions (e.g. With Mask, Double Character), enter INR prices (converted to USD for storefront), and map product photos per variation.
                     </p>
                   </div>
 
@@ -843,7 +1035,14 @@ export const AdminProducts: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => addVariationPreset('Custom', 25.0, 1.0)}
+                      onClick={() => addVariationPreset('1/6', 30.0, 1.0, 'With Mask')}
+                      className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
+                    >
+                      + Version preset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addVariationPreset('Custom', 25.0, 1.0, 'Custom Edition')}
                       className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#E8A03A] text-[#E8A03A] text-xs font-mono cursor-pointer"
                     >
                       + Custom
@@ -851,110 +1050,233 @@ export const AdminProducts: React.FC = () => {
                   </div>
                 </div>
 
+                <datalist id="pkl-version-suggestions">
+                  <option value="Standard" />
+                  <option value="With Mask" />
+                  <option value="Without Mask" />
+                  <option value="Single Character" />
+                  <option value="Double Character" />
+                  <option value="Custom Edition" />
+                </datalist>
+
                 <div className="border border-[#262626] rounded-[6px] overflow-x-auto bg-[#0A0A0A]">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#181818] text-[#A09FA8] border-b border-[#262626]">
                       <tr>
                         <th className="py-2.5 px-3">Default</th>
                         <th className="py-2.5 px-3">Scale</th>
+                        <th className="py-2.5 px-3">Version</th>
                         <th className="py-2.5 px-3">Height (cm)</th>
-                        <th className="py-2.5 px-3">Price ($ USD)</th>
-                        <th className="py-2.5 px-3">Compare ($ USD)</th>
+                        <th className="py-2.5 px-3">Price (₹ INR)</th>
+                        <th className="py-2.5 px-3">Compare (₹ INR)</th>
                         <th className="py-2.5 px-3">Stock</th>
                         <th className="py-2.5 px-3">SKU</th>
+                        <th className="py-2.5 px-3">Photos</th>
                         <th className="py-2.5 px-3 text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#262626]">
-                      {variationsList.map((v, idx) => (
-                        <tr key={idx}>
-                          <td className="py-2 px-3">
-                            <input
-                              type="radio"
-                              name="defaultVariation"
-                              checked={Boolean(v.is_default)}
-                              onChange={() => updateVariation(idx, 'is_default', true)}
-                              className="accent-[#E8A03A] cursor-pointer"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <input
-                              type="text"
-                              value={v.scale}
-                              onChange={(e) => updateVariation(idx, 'scale', e.target.value)}
-                              className="w-20 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <input
-                              type="number"
-                              step="0.5"
-                              value={v.height_cm || ''}
-                              onChange={(e) => updateVariation(idx, 'height_cm', parseFloat(e.target.value))}
-                              className="w-20 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <input
-                              type="number"
-                              step="0.01"
-                              value={v.price || ''}
-                              onChange={(e) => updateVariation(idx, 'price', parseFloat(e.target.value))}
-                              className="w-24 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#E8A03A] font-mono font-bold"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <input
-                              type="number"
-                              step="0.01"
-                              value={v.compare_price || ''}
-                              onChange={(e) =>
-                                updateVariation(
-                                  idx,
-                                  'compare_price',
-                                  e.target.value ? parseFloat(e.target.value) : null
-                                )
-                              }
-                              className="w-24 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#A09FA8] font-mono"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <input
-                              type="number"
-                              value={v.stock_qty || 0}
-                              onChange={(e) => updateVariation(idx, 'stock_qty', parseInt(e.target.value, 10))}
-                              className="w-16 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <input
-                              type="text"
-                              value={v.sku || ''}
-                              onChange={(e) => updateVariation(idx, 'sku', e.target.value)}
-                              className="w-28 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
-                            />
-                          </td>
-                          <td className="py-2 px-3 text-right">
-                            {variationsList.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => removeVariation(idx)}
-                                className="text-[#E5605A] hover:underline cursor-pointer"
-                              >
-                                Remove
-                              </button>
+                      {variationsList.map((v, idx) => {
+                        const vInr = Number(v.price_inr ?? 0)
+                        const usdHint = (vInr / inrRate).toFixed(2)
+                        const mappedCount = (v.image_urls || []).length
+                        return (
+                          <React.Fragment key={idx}>
+                            <tr>
+                              <td className="py-2 px-3">
+                                <input
+                                  type="radio"
+                                  name="defaultVariation"
+                                  checked={Boolean(v.is_default)}
+                                  onChange={() => updateVariation(idx, 'is_default', true)}
+                                  className="accent-[#E8A03A] cursor-pointer"
+                                />
+                              </td>
+                              <td className="py-2 px-3">
+                                <input
+                                  type="text"
+                                  value={v.scale}
+                                  onChange={(e) => updateVariation(idx, 'scale', e.target.value)}
+                                  className="w-16 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
+                                />
+                              </td>
+                              <td className="py-2 px-3">
+                                <input
+                                  type="text"
+                                  list="pkl-version-suggestions"
+                                  placeholder="e.g. With Mask"
+                                  value={v.version || ''}
+                                  onChange={(e) => updateVariation(idx, 'version', e.target.value)}
+                                  className="w-32 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE]"
+                                />
+                              </td>
+                              <td className="py-2 px-3">
+                                <input
+                                  type="number"
+                                  step="0.5"
+                                  value={v.height_cm || ''}
+                                  onChange={(e) => updateVariation(idx, 'height_cm', parseFloat(e.target.value))}
+                                  className="w-16 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
+                                />
+                              </td>
+                              <td className="py-2 px-3">
+                                <input
+                                  type="number"
+                                  step="1"
+                                  min={v.floor_price_inr ?? 0}
+                                  value={v.price_inr ?? ''}
+                                  onChange={(e) =>
+                                    updateVariation(idx, 'price_inr', e.target.value ? parseFloat(e.target.value) : 0)
+                                  }
+                                  className="w-24 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#E8A03A] font-mono font-bold"
+                                />
+                                <div className="text-[10px] font-mono text-[#A09FA8] mt-0.5">
+                                  ≈ ${usdHint} USD
+                                  {v.floor_price_inr ? ` · Min ₹${Math.round(v.floor_price_inr)}` : ''}
+                                </div>
+                              </td>
+                              <td className="py-2 px-3">
+                                <input
+                                  type="number"
+                                  step="1"
+                                  value={v.compare_price_inr || ''}
+                                  onChange={(e) =>
+                                    updateVariation(
+                                      idx,
+                                      'compare_price_inr',
+                                      e.target.value ? parseFloat(e.target.value) : null
+                                    )
+                                  }
+                                  className="w-24 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#A09FA8] font-mono"
+                                />
+                              </td>
+                              <td className="py-2 px-3">
+                                <input
+                                  type="number"
+                                  value={v.stock_qty || 0}
+                                  onChange={(e) => updateVariation(idx, 'stock_qty', parseInt(e.target.value, 10))}
+                                  className="w-16 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
+                                />
+                              </td>
+                              <td className="py-2 px-3">
+                                <input
+                                  type="text"
+                                  value={v.sku || ''}
+                                  onChange={(e) => updateVariation(idx, 'sku', e.target.value)}
+                                  className="w-24 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
+                                />
+                              </td>
+                              <td className="py-2 px-3">
+                                <button
+                                  type="button"
+                                  onClick={() => setMappingVarIdx(mappingVarIdx === idx ? null : idx)}
+                                  className={`px-2 py-1 rounded-[6px] border text-[11px] font-mono cursor-pointer ${
+                                    mappedCount > 0 || mappingVarIdx === idx
+                                      ? 'border-[#E8A03A] text-[#E8A03A] bg-[#181818]'
+                                      : 'border-[#262626] text-[#A09FA8] bg-[#121212]'
+                                  }`}
+                                >
+                                  {mappedCount > 0 ? `Mapped (${mappedCount})` : 'Map photos'}
+                                </button>
+                              </td>
+                              <td className="py-2 px-3 text-right">
+                                {variationsList.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => removeVariation(idx)}
+                                    className="text-[#E5605A] hover:underline cursor-pointer"
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                            {mappingVarIdx === idx && (
+                              <tr className="bg-[#121212]">
+                                <td colSpan={10} className="p-3">
+                                  <div className="flex items-center justify-between mb-2">
+                                    <span className="text-xs font-medium text-[#F4F2EE]">
+                                      Select gallery photos for {v.scale}
+                                      {v.version ? ` · ${v.version}` : ''}:
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setMappingVarIdx(null)}
+                                      className="text-xs text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+                                    >
+                                      Done
+                                    </button>
+                                  </div>
+                                  {mediaList.length === 0 ? (
+                                    <div className="text-xs text-[#A09FA8]">
+                                      Upload product images above first to map them to this variation.
+                                    </div>
+                                  ) : (
+                                    <div className="flex flex-wrap gap-2">
+                                      {mediaList.map((m, mIdx) => {
+                                        const selected = (v.image_urls || []).includes(m.url)
+                                        return (
+                                          <button
+                                            key={`${m.url}-${mIdx}`}
+                                            type="button"
+                                            onClick={() => toggleVariationImage(idx, m.url)}
+                                            className={`relative w-14 h-16 rounded-[6px] border overflow-hidden cursor-pointer ${
+                                              selected
+                                                ? 'border-[#E8A03A] ring-1 ring-[#E8A03A]'
+                                                : 'border-[#262626] opacity-65 hover:opacity-100'
+                                            }`}
+                                          >
+                                            <img
+                                              src={m.thumbnail_url || m.url}
+                                              alt={`Media ${mIdx + 1}`}
+                                              className="w-full h-full object-cover"
+                                            />
+                                            {selected && (
+                                              <span className="absolute bottom-0.5 right-0.5 bg-[#E8A03A] text-[#0A0A0A] text-[9px] font-mono font-bold px-1 rounded">
+                                                ON
+                                              </span>
+                                            )}
+                                          </button>
+                                        )
+                                      })}
+                                    </div>
+                                  )}
+                                </td>
+                              </tr>
                             )}
-                          </td>
-                        </tr>
-                      ))}
+                          </React.Fragment>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>
               </div>
 
               <div className="border-t border-[#262626] pt-5 space-y-4">
-                <h3 className="text-base font-semibold text-[#F4F2EE]">Material and flags</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <h3 className="text-base font-semibold text-[#F4F2EE]">Delivery window (weeks), material & flags</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                  <div>
+                    <label className="text-sm text-[#A09FA8] block mb-1">Est. delivery min (weeks)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="52"
+                      value={formData.estimated_weeks_min}
+                      onChange={(e) => setFormData({ ...formData, estimated_weeks_min: e.target.value })}
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm font-mono text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-[#A09FA8] block mb-1">Est. delivery max (weeks)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="52"
+                      value={formData.estimated_weeks_max}
+                      onChange={(e) => setFormData({ ...formData, estimated_weeks_max: e.target.value })}
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm font-mono text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                    />
+                  </div>
                   <div>
                     <label className="text-sm text-[#A09FA8] block mb-1">Material</label>
                     <input
@@ -974,26 +1296,26 @@ export const AdminProducts: React.FC = () => {
                       className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-sm font-mono text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
                     />
                   </div>
-                  <div className="flex items-center gap-4 pt-6 text-sm text-[#F4F2EE]">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.is_active}
-                        onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                        className="accent-[#E8A03A]"
-                      />
-                      Active
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.is_featured}
-                        onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
-                        className="accent-[#E8A03A]"
-                      />
-                      Featured
-                    </label>
-                  </div>
+                </div>
+                <div className="flex items-center gap-4 text-sm text-[#F4F2EE]">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.is_active}
+                      onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
+                      className="accent-[#E8A03A]"
+                    />
+                    Active
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.is_featured}
+                      onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
+                      className="accent-[#E8A03A]"
+                    />
+                    Featured
+                  </label>
                 </div>
               </div>
 

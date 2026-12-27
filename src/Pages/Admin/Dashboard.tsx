@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { adminApi } from '@/services/api'
 import { FALLBACK_IMAGE } from '@/lib/images'
+import { formatConvertedAmount } from '@/lib/money'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface DashboardProps {
@@ -26,6 +27,7 @@ interface LowStockRow {
 
 export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   const [data, setData] = useState<{
+    inr_rate?: number
     metrics?: {
       totalRevenue?: number
       totalOrders?: number
@@ -79,12 +81,13 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
     lowStockCount: 0,
   }
 
+  const inrRate = Number(data?.inr_rate || 85)
   const cards = [
     {
-      label: 'Total revenue (USD)',
-      value: `$${Number(metrics.totalRevenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })} USD`,
+      label: 'Total revenue (INR)',
+      value: formatConvertedAmount(Number(metrics.totalRevenue || 0) * inrRate, 'INR'),
       accent: 'text-[#E8A03A]',
-      note: 'Cumulative studio sales (USD)',
+      note: `Cumulative studio sales ($${Number(metrics.totalRevenue || 0).toFixed(2)} USD)`,
     },
     {
       label: 'Orders recorded',
@@ -178,7 +181,7 @@ export const AdminDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                       <td className="py-3 text-[#F4F2EE]">{order.shipping_name}</td>
                       <td className="py-3 font-mono text-[#A09FA8]">{order.items?.length || 1}</td>
                       <td className="py-3 font-mono text-[#F4F2EE] font-semibold">
-                        ${Number(order.total).toFixed(2)} USD
+                        {formatConvertedAmount(Number(order.total) * inrRate, 'INR')}
                       </td>
                       <td className="py-3">
                         <span

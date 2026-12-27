@@ -172,18 +172,10 @@ export const useCurrencyStore = create<CurrencyState>((set, get) => ({
           ? String(detectRes.value.country).toUpperCase()
           : null
 
-      let chosen = 'USD'
-      if (detectedCountry && countryCurrencyMap[detectedCountry]) {
-        const mapped = countryCurrencyMap[detectedCountry]
-        if (rawRates[mapped] > 0) {
-          chosen = mapped
-        }
-      } else {
-        const localeGuess = inferCurrencyFromLocale(rawRates)
-        if (localeGuess) {
-          chosen = localeGuess
-        }
-      }
+      // Storefront always starts in USD for first-time visitors unless they pick a currency.
+      const chosen = 'USD'
+      void countryCurrencyMap
+      void inferCurrencyFromLocale
 
       set({
         currency: chosen,

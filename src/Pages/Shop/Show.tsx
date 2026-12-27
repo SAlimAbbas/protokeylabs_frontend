@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import * as Accordion from "@radix-ui/react-accordion";
 import { AppLayout } from "@/Layouts/AppLayout";
 import { ImageGallery } from "@/components/ImageGallery";
@@ -58,6 +58,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
 
   const [selectedVariation, setSelectedVariation] =
     useState<ProductVariation | null>(defaultVar);
+  const [openSpecSection, setOpenSpecSection] = useState<string>("description");
+  const descriptionItemRef = useRef<HTMLDivElement | null>(null);
+  const materialsItemRef = useRef<HTMLDivElement | null>(null);
   const [qty, setQty] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -192,14 +195,16 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     const primaryImg =
       product.primary_image_url || product.images?.[0]?.url || "";
 
+    const currentVersion = selectedVariation?.version || undefined;
     addItem({
       product_id: product.id,
       variation_id: selectedVariation?.id,
       scale: currentScale,
+      version: currentVersion,
       height_cm: currentHeight,
-      name: `${product.name} [${currentScale} Scale]`,
+      name: `${product.name} [${currentScale} Scale${currentVersion ? ` · ${currentVersion}` : ""}]`,
       slug: product.slug,
-      image: primaryImg,
+      image: selectedVariation?.image_urls?.[0] || primaryImg,
       price: currentPrice,
       compare_price: currentComparePrice,
       qty,
@@ -211,7 +216,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     addToast({
       type: "success",
       title: "Added to cart",
-      message: `${qty}x ${product.name} (${currentScale}) added to your cart.`,
+      message: `${qty}x ${product.name} (${currentScale}${currentVersion ? `, ${currentVersion}` : ""}) added to your cart.`,
     });
     openCartDrawer();
 
@@ -448,7 +453,11 @@ export const ShopShow: React.FC<ShopShowProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mt-6">
           {/* Left Column: Image & Video Gallery */}
           <div className="lg:col-span-7">
-            <ImageGallery images={product.images} productName={product.name} />
+            <ImageGallery
+              images={product.images}
+              productName={product.name}
+              preferredImageUrls={selectedVariation?.image_urls || []}
+            />
           </div>
 
           {/* Right Column: Figure Details & Purchase */}
@@ -510,22 +519,23 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-medium text-[#A09FA8]">
-                    Select scale & height
+                    Select option
                   </span>
                   <span className="text-sm font-mono text-[#E8A03A] font-semibold">
-                    {selectedVariation?.scale_label ||
-                      `${currentScale} (${currentHeight} cm)`}
+                    {selectedVariation?.scale_label || `${currentScale} (${currentHeight} cm)`}
+                    {selectedVariation?.version ? ` · ${selectedVariation.version}` : ""}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {product.variations.map((v) => {
-                    const isSelected =
-                      selectedVariation?.id === v.id ||
-                      selectedVariation?.scale === v.scale;
+                    const isSelected = selectedVariation?.id
+                      ? selectedVariation.id === v.id
+                      : selectedVariation?.scale === v.scale &&
+                        (selectedVariation?.version || "") === (v.version || "");
                     return (
                       <button
-                        key={v.id || v.scale}
+                        key={v.id || `${v.scale}-${v.version || ""}`}
                         type="button"
                         onClick={() => setSelectedVariation(v)}
                         className={`p-3 rounded-[6px] text-left cursor-pointer border min-w-0 ${
@@ -534,13 +544,18 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                             : "bg-[#121212] border-[#262626] hover:border-[#A09FA8] text-[#A09FA8]"
                         }`}
                       >
-                        <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center justify-between gap-1 mb-0.5">
                           <span
-                            className={`text-sm font-mono font-semibold ${isSelected ? "text-[#E8A03A]" : "text-[#F4F2EE]"}`}
+                            className={`text-sm font-mono font-semibold truncate ${isSelected ? "text-[#E8A03A]" : "text-[#F4F2EE]"}`}
                           >
                             {v.scale}
                           </span>
                         </div>
+                        {v.version && (
+                          <div className="text-xs font-medium text-[#F4F2EE] truncate mb-0.5">
+                            {v.version}
+                          </div>
+                        )}
                         <div className="text-xs text-[#A09FA8] font-mono">
                           ~{v.height_cm || 25} cm
                         </div>
@@ -583,10 +598,17 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               </div>
             </div>
 
+            <div className="text-sm text-[#A09FA8] bg-[#121212] border border-[#262626] px-3.5 py-2.5 rounded-[8px] flex items-center justify-between">
+              <span>Estimated production & delivery</span>
+              <span className="font-mono text-[#F4F2EE] font-semibold">
+                {product.estimated_weeks_min ?? 4}–{product.estimated_weeks_max ?? 8} weeks
+              </span>
+            </div>
+
             {currentStock <= 10 && currentStock > 0 && (
               <div className="text-sm font-medium text-[#E5605A] bg-[#181818]  px-3.5 py-2.5 rounded-[6px]">
-                Only {currentStock} left in stock for this scale - ships in 2-3
-                business days.
+                Only {currentStock} left in stock for this option — est. delivery{" "}
+                {product.estimated_weeks_min ?? 4}–{product.estimated_weeks_max ?? 8} weeks.
               </div>
             )}
 
@@ -697,12 +719,30 @@ export const ShopShow: React.FC<ShopShowProps> = ({
           <Accordion.Root
             type="single"
             collapsible
-            defaultValue="description"
+            value={openSpecSection}
+            onValueChange={(nextVal) => {
+              setOpenSpecSection(nextVal);
+              if (nextVal === "description" || nextVal === "materials") {
+                window.requestAnimationFrame(() => {
+                  window.requestAnimationFrame(() => {
+                    const target =
+                      nextVal === "materials"
+                        ? materialsItemRef.current
+                        : descriptionItemRef.current;
+                    target?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "start",
+                    });
+                  });
+                });
+              }
+            }}
             className="space-y-3"
           >
             <Accordion.Item
+              ref={descriptionItemRef}
               value="description"
-              className="bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden"
+              className="scroll-mt-24 bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden"
             >
               <Accordion.Header>
                 <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left text-lg font-semibold text-[#F4F2EE] hover:text-[#E8A03A] cursor-pointer">
@@ -718,8 +758,9 @@ export const ShopShow: React.FC<ShopShowProps> = ({
             </Accordion.Item>
 
             <Accordion.Item
+              ref={materialsItemRef}
               value="materials"
-              className="bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden"
+              className="scroll-mt-24 bg-[#121212] border border-[#262626] rounded-[10px] overflow-hidden"
             >
               <Accordion.Header>
                 <Accordion.Trigger className="w-full p-5 flex items-center justify-between text-left text-lg font-semibold text-[#F4F2EE] hover:text-[#E8A03A] cursor-pointer">

@@ -12,6 +12,7 @@ interface OrderItemRow {
   product_image?: string
   product_sku?: string
   scale?: string
+  version?: string | null
   qty?: number
   quantity?: number
   price?: number
@@ -50,6 +51,7 @@ interface AdminOrderRow {
 
 export const AdminOrders: React.FC = () => {
   const [orders, setOrders] = useState<AdminOrderRow[]>([])
+  const [inrRate, setInrRate] = useState<number>(85)
   const [pagination, setPagination] = useState<PaginationMeta | null>(null)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -71,6 +73,7 @@ export const AdminOrders: React.FC = () => {
       setLoading(true)
       const res = await adminApi.getOrders(targetPage)
       setOrders(res.orders || [])
+      if (res.inr_rate && Number(res.inr_rate) > 0) setInrRate(Number(res.inr_rate))
       setPagination(res.pagination || null)
       setPage(targetPage)
     } catch (e) {
@@ -263,7 +266,14 @@ export const AdminOrders: React.FC = () => {
                       {order.payment_method} ({order.payment_status})
                     </td>
                     <td className="py-3 px-4 font-mono text-[#F4F2EE] font-semibold">
-                      ${Number(order.total).toFixed(2)} USD
+                      <div>
+                        {order.display_currency === 'INR' && order.display_total != null
+                          ? formatConvertedAmount(order.display_total, 'INR')
+                          : formatConvertedAmount(Number(order.total) * inrRate, 'INR')}
+                      </div>
+                      <div className="text-[11px] font-normal text-[#A09FA8]">
+                        ${Number(order.total).toFixed(2)} USD
+                      </div>
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -320,7 +330,7 @@ export const AdminOrders: React.FC = () => {
                   {selectedOrder.payment_method} / {selectedOrder.payment_status}
                 </div>
                 <div className="text-xs font-mono text-[#F4F2EE]">
-                  Order total: {Number(selectedOrder.total).toFixed(2)} USD
+                  Order total: {formatConvertedAmount(Number(selectedOrder.total) * inrRate, 'INR')} (${Number(selectedOrder.total).toFixed(2)} USD)
                 </div>
                 {selectedOrder.payment_method === 'cod' && (
                   <div className="text-xs font-mono text-[#E8A03A]">
@@ -359,22 +369,35 @@ export const AdminOrders: React.FC = () => {
                         className="w-10 h-12 rounded-[6px] object-contain bg-[#0A0A0A]"
                       />
                       <div>
-                        <div className="font-medium text-[#F4F2EE] flex items-center gap-2">
+                        <div className="font-medium text-[#F4F2EE] flex flex-wrap items-center gap-2">
                           <span>{item.product_name}</span>
                           {item.scale && (
                             <span className="bg-[#0A0A0A] text-[#E8A03A] border border-[#262626] text-xs font-mono px-1.5 py-0.5 rounded-[6px]">
                               {item.scale}
                             </span>
                           )}
+                          {item.version && (
+                            <span className="bg-[#0A0A0A] text-[#F4F2EE] border border-[#262626] text-xs font-mono px-1.5 py-0.5 rounded-[6px]">
+                              {item.version}
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs font-mono text-[#A09FA8]">
-                          SKU: {item.product_sku || 'N/A'} | Qty: {item.qty || item.quantity || 1} @ $
-                          {Number(item.price || item.unit_price || 0).toFixed(2)} USD
+                          SKU: {item.product_sku || 'N/A'} | Qty: {item.qty || item.quantity || 1} @{' '}
+                          {formatConvertedAmount(Number(item.price || item.unit_price || 0) * inrRate, 'INR')}
                         </div>
                       </div>
                     </div>
-                    <div className="font-mono text-[#F4F2EE] font-semibold">
-                      ${Number(item.subtotal || item.total || Number(item.price || 0) * Number(item.qty || 1)).toFixed(2)} USD
+                    <div className="font-mono text-[#F4F2EE] font-semibold text-right">
+                      <div>
+                        {formatConvertedAmount(
+                          Number(item.subtotal || item.total || Number(item.price || 0) * Number(item.qty || 1)) * inrRate,
+                          'INR'
+                        )}
+                      </div>
+                      <div className="text-[11px] font-normal text-[#A09FA8]">
+                        ${Number(item.subtotal || item.total || Number(item.price || 0) * Number(item.qty || 1)).toFixed(2)} USD
+                      </div>
                     </div>
                   </div>
                 ))}

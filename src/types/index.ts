@@ -64,13 +64,17 @@ export interface ProductVariation {
   product_id?: number;
   scale: string;
   scale_label?: string;
+  version?: string | null;
   height_cm?: number;
   price: number;
   compare_price?: number | null;
+  price_inr?: number | null;
+  compare_price_inr?: number | null;
   sku?: string;
   stock_qty: number;
   is_default?: boolean;
   sort_order?: number;
+  image_urls?: string[];
 }
 
 export interface ProductImage {
@@ -106,12 +110,16 @@ export interface Product {
   attributes?: ProductAttributeSpec[];
   price: number;
   compare_price: number | null;
+  price_inr?: number | null;
+  compare_price_inr?: number | null;
   sku?: string;
   scale?: string;
   weight_kg?: number;
   height_cm?: number;
   material?: string;
   stock_qty: number;
+  estimated_weeks_min?: number;
+  estimated_weeks_max?: number;
   low_stock_threshold: number;
   is_active: boolean;
   is_featured: boolean;
@@ -165,6 +173,7 @@ export interface CartItem {
   product_id: number;
   variation_id?: number;
   scale?: string;
+  version?: string | null;
   height_cm?: number;
   name: string;
   slug: string;
@@ -208,6 +217,8 @@ export interface OrderItem {
   order_id: number;
   product_id?: number | null;
   product_name: string;
+  scale?: string | null;
+  version?: string | null;
   product_sku?: string | null;
   product_image: string;
   product_series?: string | null;

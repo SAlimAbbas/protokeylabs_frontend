@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { adminApi } from '@/services/api'
 import { AdminPagination, PaginationMeta } from '@/components/AdminPagination'
+import { formatConvertedAmount } from '@/lib/money'
 import { CloseIcon } from '@/components/icons'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -16,6 +17,7 @@ interface CouponRow {
 
 export const AdminCoupons: React.FC = () => {
   const [coupons, setCoupons] = useState<CouponRow[]>([])
+  const [inrRate, setInrRate] = useState<number>(85)
   const [pagination, setPagination] = useState<PaginationMeta | null>(null)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -24,7 +26,7 @@ export const AdminCoupons: React.FC = () => {
     code: '',
     type: 'percent',
     value: '10',
-    min_order_value: '50',
+    min_order_value: '4000',
     max_discount: '',
     usage_limit: '100',
     is_active: true,
@@ -36,6 +38,7 @@ export const AdminCoupons: React.FC = () => {
       setLoading(true)
       const res = await adminApi.getCoupons(targetPage)
       setCoupons(res.coupons || [])
+      if (res.inr_rate && Number(res.inr_rate) > 0) setInrRate(Number(res.inr_rate))
       setPagination(res.pagination || null)
       setPage(targetPage)
     } catch (e) {
@@ -52,10 +55,14 @@ export const AdminCoupons: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
+      const val = parseFloat(formData.value)
+      const minInr = formData.min_order_value ? parseFloat(formData.min_order_value) : null
       await adminApi.createCoupon({
         ...formData,
-        value: parseFloat(formData.value),
-        min_order_value: formData.min_order_value ? parseFloat(formData.min_order_value) : null,
+        value: formData.type === 'fixed' ? Number((val / inrRate).toFixed(2)) : val,
+        value_inr: formData.type === 'fixed' ? val : undefined,
+        min_order_value: minInr !== null ? Number((minInr / inrRate).toFixed(2)) : null,
+        min_order_value_inr: minInr,
         max_discount: formData.max_discount ? parseFloat(formData.max_discount) : null,
         usage_limit: formData.usage_limit ? parseInt(formData.usage_limit, 10) : null,
       })
@@ -131,10 +138,13 @@ export const AdminCoupons: React.FC = () => {
                   </button>
                 </div>
                 <div className="font-mono text-2xl font-bold text-[#F4F2EE]">
-                  {c.type === 'percent' ? `${c.value}% OFF` : `$${Number(c.value).toFixed(2)} USD OFF`}
+                  {c.type === 'percent'
+                    ? `${c.value}% OFF`
+                    : `${formatConvertedAmount(Number(c.value) * inrRate, 'INR')} OFF`}
                 </div>
                 <div className="text-sm text-[#A09FA8] mt-1">
-                  Min order: ${Number(c.min_order_value || 0).toFixed(2)} USD
+                  Min order: {formatConvertedAmount(Number(c.min_order_value || 0) * inrRate, 'INR')}
+                  {c.type === 'fixed' ? ` ($${Number(c.value).toFixed(2)} USD)` : ''}
                 </div>
               </div>
 
@@ -187,11 +197,13 @@ export const AdminCoupons: React.FC = () => {
                     className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2 text-base text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
                   >
                     <option value="percent">Percent (%)</option>
-                    <option value="fixed">Fixed ($ USD)</option>
+                    <option value="fixed">Fixed (₹ INR)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#A09FA8] mb-1">Value</label>
+                  <label className="block text-sm font-medium text-[#A09FA8] mb-1">
+                    {formData.type === 'fixed' ? 'Value (₹ INR)' : 'Value (%)'}
+                  </label>
                   <input
                     type="number"
                     required
@@ -204,7 +216,7 @@ export const AdminCoupons: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-[#A09FA8] mb-1">Min order ($ USD)</label>
+                  <label className="block text-sm font-medium text-[#A09FA8] mb-1">Min order (₹ INR)</label>
                   <input
                     type="number"
                     value={formData.min_order_value}

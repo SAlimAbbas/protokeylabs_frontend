@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { adminApi, storefrontApi } from '@/services/api'
+import { formatConvertedAmount } from '@/lib/money'
 import { CloseIcon } from '@/components/icons'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -25,6 +26,8 @@ interface ShippingZoneRecord {
   free_shipping_threshold_usd?: number | string | null
   estimated_days_min: number
   estimated_days_max: number
+  estimated_weeks_min?: number | null
+  estimated_weeks_max?: number | null
   cod_allowed: boolean
   is_active: boolean
   sort_order: number
@@ -33,11 +36,11 @@ interface ShippingZoneRecord {
 
 interface ZoneFormState {
   name: string
-  standard_rate_usd: string
-  express_rate_usd: string
-  free_shipping_threshold_usd: string
-  estimated_days_min: string
-  estimated_days_max: string
+  standard_rate_inr: string
+  express_rate_inr: string
+  free_shipping_threshold_inr: string
+  estimated_weeks_min: string
+  estimated_weeks_max: string
   cod_allowed: boolean
   is_active: boolean
   countries: Array<{ iso2: string; name: string }>
@@ -46,11 +49,11 @@ interface ZoneFormState {
 
 const emptyForm = (): ZoneFormState => ({
   name: '',
-  standard_rate_usd: '15.00',
-  express_rate_usd: '',
-  free_shipping_threshold_usd: '',
-  estimated_days_min: '5',
-  estimated_days_max: '10',
+  standard_rate_inr: '1200',
+  express_rate_inr: '',
+  free_shipping_threshold_inr: '',
+  estimated_weeks_min: '4',
+  estimated_weeks_max: '8',
   cod_allowed: false,
   is_active: true,
   countries: [],
@@ -95,6 +98,7 @@ export const AdminShipping: React.FC = () => {
     fetched_at?: string | null
     rates?: Record<string, number>
   }>({})
+  const [inrRate, setInrRate] = useState<number>(85)
   const [loading, setLoading] = useState(true)
   const [savingSettings, setSavingSettings] = useState(false)
   const [refreshingRates, setRefreshingRates] = useState(false)
@@ -126,6 +130,8 @@ export const AdminShipping: React.FC = () => {
         setZones(zonesRes.zones || [])
         setShipToUnlisted(Boolean(zonesRes.ship_to_unlisted_countries))
         setFxInfo(zonesRes.currency_rates || {})
+        const rate = Number(zonesRes.inr_rate || zonesRes.currency_rates?.rates?.INR || 85)
+        if (rate > 0) setInrRate(rate)
       }
       if (geoRes?.success && Array.isArray(geoRes.countries)) {
         setAllCountries(geoRes.countries)
@@ -164,21 +170,27 @@ export const AdminShipping: React.FC = () => {
     setModalOpen(true)
   }
 
+  const zoneWeeksMin = (zone: ShippingZoneRecord) =>
+    zone.estimated_weeks_min ?? Math.max(1, Math.ceil((zone.estimated_days_min ?? 28) / 7))
+
+  const zoneWeeksMax = (zone: ShippingZoneRecord) =>
+    zone.estimated_weeks_max ?? Math.max(zoneWeeksMin(zone), Math.ceil((zone.estimated_days_max ?? 56) / 7))
+
   const openEditModal = (zone: ShippingZoneRecord) => {
     setEditingZoneId(zone.id)
     setForm({
       name: zone.name,
-      standard_rate_usd: String(zone.standard_rate_usd ?? '0'),
-      express_rate_usd:
+      standard_rate_inr: String(Math.round(Number(zone.standard_rate_usd ?? 0) * inrRate)),
+      express_rate_inr:
         zone.express_rate_usd !== null && zone.express_rate_usd !== undefined
-          ? String(zone.express_rate_usd)
+          ? String(Math.round(Number(zone.express_rate_usd) * inrRate))
           : '',
-      free_shipping_threshold_usd:
+      free_shipping_threshold_inr:
         zone.free_shipping_threshold_usd !== null && zone.free_shipping_threshold_usd !== undefined
-          ? String(zone.free_shipping_threshold_usd)
+          ? String(Math.round(Number(zone.free_shipping_threshold_usd) * inrRate))
           : '',
-      estimated_days_min: String(zone.estimated_days_min ?? 5),
-      estimated_days_max: String(zone.estimated_days_max ?? 10),
+      estimated_weeks_min: String(zoneWeeksMin(zone)),
+      estimated_weeks_max: String(zoneWeeksMax(zone)),
       cod_allowed: Boolean(zone.cod_allowed),
       is_active: Boolean(zone.is_active),
       countries: (zone.countries || []).map((c) => ({
@@ -287,17 +299,23 @@ export const AdminShipping: React.FC = () => {
     setFormErrors({})
     setFormGeneralError('')
 
+    const stdInr = Number(form.standard_rate_inr)
+    const expInr = form.express_rate_inr.trim() === '' ? null : Number(form.express_rate_inr)
+    const freeInr =
+      form.free_shipping_threshold_inr.trim() === ''
+        ? null
+        : Number(form.free_shipping_threshold_inr)
+
     const payload = {
       name: form.name.trim(),
-      standard_rate_usd: Number(form.standard_rate_usd),
-      express_rate_usd:
-        form.express_rate_usd.trim() === '' ? null : Number(form.express_rate_usd),
-      free_shipping_threshold_usd:
-        form.free_shipping_threshold_usd.trim() === ''
-          ? null
-          : Number(form.free_shipping_threshold_usd),
-      estimated_days_min: Number(form.estimated_days_min),
-      estimated_days_max: Number(form.estimated_days_max),
+      standard_rate_inr: stdInr,
+      express_rate_inr: expInr,
+      free_shipping_threshold_inr: freeInr,
+      standard_rate_usd: Number((stdInr / inrRate).toFixed(2)),
+      express_rate_usd: expInr !== null ? Number((expInr / inrRate).toFixed(2)) : null,
+      free_shipping_threshold_usd: freeInr !== null ? Number((freeInr / inrRate).toFixed(2)) : null,
+      estimated_weeks_min: Number(form.estimated_weeks_min),
+      estimated_weeks_max: Number(form.estimated_weeks_max),
       cod_allowed: form.cod_allowed,
       is_active: form.is_active,
       move_existing_countries: form.move_existing_countries,
@@ -497,22 +515,25 @@ export const AdminShipping: React.FC = () => {
                   </div>
 
                   <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-mono text-[#A09FA8]">
-                    <span>Standard: ${Number(zone.standard_rate_usd).toFixed(2)} USD</span>
+                    <span>
+                      Standard: {formatConvertedAmount(Number(zone.standard_rate_usd) * inrRate, 'INR')} ($
+                      {Number(zone.standard_rate_usd).toFixed(2)})
+                    </span>
                     <span>
                       Express:{' '}
                       {zone.express_rate_usd !== null && zone.express_rate_usd !== undefined
-                        ? `$${Number(zone.express_rate_usd).toFixed(2)} USD`
+                        ? `${formatConvertedAmount(Number(zone.express_rate_usd) * inrRate, 'INR')} ($${Number(zone.express_rate_usd).toFixed(2)})`
                         : 'Unavailable'}
                     </span>
                     <span>
                       Free shipping:{' '}
                       {zone.free_shipping_threshold_usd !== null &&
                       zone.free_shipping_threshold_usd !== undefined
-                        ? `Over $${Number(zone.free_shipping_threshold_usd).toFixed(2)} USD`
+                        ? `Over ${formatConvertedAmount(Number(zone.free_shipping_threshold_usd) * inrRate, 'INR')}`
                         : 'None'}
                     </span>
                     <span>
-                      ETA: {zone.estimated_days_min}-{zone.estimated_days_max} business days
+                      ETA: {zoneWeeksMin(zone)}-{zoneWeeksMax(zone)} weeks
                     </span>
                   </div>
                 </div>
@@ -622,100 +643,119 @@ export const AdminShipping: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <label htmlFor="zone-standard-rate" className="block text-sm text-[#F4F2EE]">
-                  Standard rate (USD)
+                  Standard rate (₹ INR)
                 </label>
                 <input
                   id="zone-standard-rate"
                   type="number"
-                  step="0.01"
+                  step="1"
                   min="0"
                   required
-                  value={form.standard_rate_usd}
-                  onChange={(e) => setForm({ ...form, standard_rate_usd: e.target.value })}
+                  value={form.standard_rate_inr}
+                  onChange={(e) => setForm({ ...form, standard_rate_inr: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm font-mono text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
                 />
-                {formErrors.standard_rate_usd && (
-                  <p className="text-xs text-[#E5605A]">{formErrors.standard_rate_usd}</p>
+                <p className="text-[11px] font-mono text-[#A09FA8]">
+                  ≈ ${((Number(form.standard_rate_inr) || 0) / inrRate).toFixed(2)} USD
+                </p>
+                {(formErrors.standard_rate_inr || formErrors.standard_rate_usd) && (
+                  <p className="text-xs text-[#E5605A]">
+                    {formErrors.standard_rate_inr || formErrors.standard_rate_usd}
+                  </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="zone-express-rate" className="block text-sm text-[#F4F2EE]">
-                  Express rate (USD)
+                  Express rate (₹ INR)
                 </label>
                 <input
                   id="zone-express-rate"
                   type="number"
-                  step="0.01"
+                  step="1"
                   min="0"
-                  value={form.express_rate_usd}
-                  onChange={(e) => setForm({ ...form, express_rate_usd: e.target.value })}
+                  value={form.express_rate_inr}
+                  onChange={(e) => setForm({ ...form, express_rate_inr: e.target.value })}
                   placeholder="Blank = unavailable"
                   className="w-full px-3.5 py-2.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm font-mono text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
                 />
-                {formErrors.express_rate_usd && (
-                  <p className="text-xs text-[#E5605A]">{formErrors.express_rate_usd}</p>
+                {form.express_rate_inr.trim() !== '' && (
+                  <p className="text-[11px] font-mono text-[#A09FA8]">
+                    ≈ ${((Number(form.express_rate_inr) || 0) / inrRate).toFixed(2)} USD
+                  </p>
+                )}
+                {(formErrors.express_rate_inr || formErrors.express_rate_usd) && (
+                  <p className="text-xs text-[#E5605A]">
+                    {formErrors.express_rate_inr || formErrors.express_rate_usd}
+                  </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="zone-free-threshold" className="block text-sm text-[#F4F2EE]">
-                  Free shipping over (USD)
+                  Free shipping over (₹ INR)
                 </label>
                 <input
                   id="zone-free-threshold"
                   type="number"
-                  step="0.01"
+                  step="1"
                   min="0"
-                  value={form.free_shipping_threshold_usd}
+                  value={form.free_shipping_threshold_inr}
                   onChange={(e) =>
-                    setForm({ ...form, free_shipping_threshold_usd: e.target.value })
+                    setForm({ ...form, free_shipping_threshold_inr: e.target.value })
                   }
                   placeholder="Blank = none"
                   className="w-full px-3.5 py-2.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm font-mono text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
                 />
-                {formErrors.free_shipping_threshold_usd && (
-                  <p className="text-xs text-[#E5605A]">{formErrors.free_shipping_threshold_usd}</p>
+                {form.free_shipping_threshold_inr.trim() !== '' && (
+                  <p className="text-[11px] font-mono text-[#A09FA8]">
+                    ≈ ${((Number(form.free_shipping_threshold_inr) || 0) / inrRate).toFixed(2)} USD
+                  </p>
+                )}
+                {(formErrors.free_shipping_threshold_inr || formErrors.free_shipping_threshold_usd) && (
+                  <p className="text-xs text-[#E5605A]">
+                    {formErrors.free_shipping_threshold_inr || formErrors.free_shipping_threshold_usd}
+                  </p>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="zone-days-min" className="block text-sm text-[#F4F2EE]">
-                  Estimated delivery min (days)
+                <label htmlFor="zone-weeks-min" className="block text-sm text-[#F4F2EE]">
+                  Estimated delivery min (weeks)
                 </label>
                 <input
-                  id="zone-days-min"
+                  id="zone-weeks-min"
                   type="number"
                   min="1"
-                  max="120"
+                  max="52"
                   required
-                  value={form.estimated_days_min}
-                  onChange={(e) => setForm({ ...form, estimated_days_min: e.target.value })}
+                  value={form.estimated_weeks_min}
+                  onChange={(e) => setForm({ ...form, estimated_weeks_min: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm font-mono text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
                 />
-                {formErrors.estimated_days_min && (
-                  <p className="text-xs text-[#E5605A]">{formErrors.estimated_days_min}</p>
+                {formErrors.estimated_weeks_min && (
+                  <p className="text-xs text-[#E5605A]">{formErrors.estimated_weeks_min}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="zone-days-max" className="block text-sm text-[#F4F2EE]">
-                  Estimated delivery max (days)
+                <label htmlFor="zone-weeks-max" className="block text-sm text-[#F4F2EE]">
+                  Estimated delivery max (weeks)
                 </label>
                 <input
-                  id="zone-days-max"
+                  id="zone-weeks-max"
                   type="number"
                   min="1"
-                  max="120"
+                  max="52"
                   required
-                  value={form.estimated_days_max}
-                  onChange={(e) => setForm({ ...form, estimated_days_max: e.target.value })}
+                  value={form.estimated_weeks_max}
+                  onChange={(e) => setForm({ ...form, estimated_weeks_max: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-[6px] bg-[#181818] border border-[#262626] text-sm font-mono text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
                 />
-                {formErrors.estimated_days_max && (
-                  <p className="text-xs text-[#E5605A]">{formErrors.estimated_days_max}</p>
+                {formErrors.estimated_weeks_max && (
+                  <p className="text-xs text-[#E5605A]">{formErrors.estimated_weeks_max}</p>
                 )}
               </div>
             </div>

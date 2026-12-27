@@ -176,11 +176,16 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                         />
                       </div>
                       <div className="flex-1 min-w-0 pr-2">
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
                           <Badge variant="series" series={item.series} />
                           {item.scale && (
                             <span className="font-mono text-xs text-[#E8A03A]">
                               {item.scale}
+                            </span>
+                          )}
+                          {item.version && (
+                            <span className="font-mono text-xs text-[#A09FA8]">
+                              · {item.version}
                             </span>
                           )}
                         </div>

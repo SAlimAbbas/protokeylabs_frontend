@@ -151,6 +151,10 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
     }>;
     estimated_days_min?: number | null;
     estimated_days_max?: number | null;
+    estimated_weeks_min?: number | null;
+    estimated_weeks_max?: number | null;
+    product_estimated_weeks_min?: number | null;
+    product_estimated_weeks_max?: number | null;
     cod_allowed?: boolean | null;
     zone_name?: string | null;
     shipping_method?: "standard" | "express";
@@ -709,12 +713,17 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                       Delivery method
                     </span>
                     {quoteHasShipping &&
-                      serverQuote?.estimated_days_min &&
-                      serverQuote?.estimated_days_max &&
+                      (serverQuote?.estimated_weeks_min || serverQuote?.estimated_days_min) &&
+                      (serverQuote?.estimated_weeks_max || serverQuote?.estimated_days_max) &&
                       !quoteError && (
                         <span className="text-xs font-mono text-[#A09FA8]">
-                          Est. {serverQuote.estimated_days_min}-
-                          {serverQuote.estimated_days_max} business days
+                          Est.{" "}
+                          {serverQuote.estimated_weeks_min ??
+                            Math.max(1, Math.ceil((serverQuote.estimated_days_min || 7) / 7))}
+                          -
+                          {serverQuote.estimated_weeks_max ??
+                            Math.max(1, Math.ceil((serverQuote.estimated_days_max || 14) / 7))}{" "}
+                          weeks
                         </span>
                       )}
                   </div>
@@ -758,11 +767,15 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                                 : money.format(opt.rate_usd)}
                             </span>
                           </div>
-                          {serverQuote?.estimated_days_min &&
-                            serverQuote?.estimated_days_max && (
+                          {(serverQuote?.estimated_weeks_min || serverQuote?.estimated_days_min) &&
+                            (serverQuote?.estimated_weeks_max || serverQuote?.estimated_days_max) && (
                               <span className="text-xs text-[#A09FA8]">
-                                {serverQuote.estimated_days_min}-
-                                {serverQuote.estimated_days_max} business days
+                                {serverQuote.estimated_weeks_min ??
+                                  Math.max(1, Math.ceil((serverQuote.estimated_days_min || 7) / 7))}
+                                -
+                                {serverQuote.estimated_weeks_max ??
+                                  Math.max(1, Math.ceil((serverQuote.estimated_days_max || 14) / 7))}{" "}
+                                weeks
                               </span>
                             )}
                         </button>

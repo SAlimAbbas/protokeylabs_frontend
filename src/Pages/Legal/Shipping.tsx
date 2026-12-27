@@ -15,7 +15,7 @@ export const ShippingPolicy: React.FC = () => {
       <section id="origin" className="space-y-2">
         <h2 className="font-display text-2xl text-[#F4F2EE] uppercase">1. Dispatch Origin & Preparation</h2>
         <p>
-          All figures are hand-crafted and packaged at our studio in Kanpur, Uttar Pradesh, India. In-stock figures are dispatched within 2–3 business days. Custom orders follow their individual 4–6 week production timeline.
+          All figures are hand-crafted and packaged at our studio in Kanpur, Uttar Pradesh, India. Made-to-order and studio figures follow an estimated 4–8 week preparation and delivery window. Custom commissions follow their agreed production timeline.
         </p>
       </section>
 
@@ -33,7 +33,7 @@ export const ShippingPolicy: React.FC = () => {
       <section id="international" className="space-y-2">
         <h2 className="font-display text-2xl text-[#F4F2EE] uppercase">3. International Delivery Timeframes</h2>
         <p>
-          Standard international air shipments typically arrive within 7–21 business days depending on customs processing in your destination country. You will receive an email with your carrier tracking number once dispatched.
+          International air shipments typically arrive within 1–3 weeks after dispatch depending on customs processing in your destination country. Estimated delivery windows are displayed in weeks at checkout, and you will receive an email with your carrier tracking number once dispatched.
         </p>
       </section>
 

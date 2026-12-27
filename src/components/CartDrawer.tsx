@@ -135,6 +135,11 @@ export const CartDrawer: React.FC = () => {
                             {item.scale}
                           </span>
                         )}
+                        {item.version && (
+                          <span className="text-xs font-mono text-[#E8A03A]">
+                            {item.version}
+                          </span>
+                        )}
                       </div>
                       {!item.variation_id &&
                         (variantRequiredIds[item.product_id]?.length || 0) >
