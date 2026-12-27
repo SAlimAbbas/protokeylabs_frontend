@@ -65,6 +65,7 @@ export interface ProductVariation {
   scale: string;
   scale_label?: string;
   version?: string | null;
+  version_extra_inr?: number | null;
   height_cm?: number;
   price: number;
   compare_price?: number | null;
@@ -174,6 +175,7 @@ export interface CartItem {
   variation_id?: number;
   scale?: string;
   version?: string | null;
+  version_extra_inr?: number | null;
   height_cm?: number;
   name: string;
   slug: string;
@@ -219,6 +221,7 @@ export interface OrderItem {
   product_name: string;
   scale?: string | null;
   version?: string | null;
+  version_extra_inr?: number | null;
   product_sku?: string | null;
   product_image: string;
   product_series?: string | null;

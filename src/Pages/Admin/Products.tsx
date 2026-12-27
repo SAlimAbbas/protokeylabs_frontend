@@ -63,7 +63,7 @@ interface AdminScaleOption {
 
 interface AdminVersionOption {
   version: string
-  extra_price_inr: number
+  extra_price_inr: number | string
   is_default: boolean
   image_urls: string[]
 }
@@ -281,15 +281,22 @@ export const AdminProducts: React.FC = () => {
       const scaleBaseByName: Record<string, number> = {}
       const loadedScales: AdminScaleOption[] = orderedScales.map((scaleName, sIdx) => {
         const group = rawVars.filter((v) => v.scale === scaleName)
-        const baseVar = [...group].sort((a, b) => toInr(a.price, a.price_inr) - toInr(b.price, b.price_inr))[0]
-        const sPriceInr = toInr(baseVar.price, baseVar.price_inr)
+        const baseVar = [...group].sort((a, b) => {
+          const aBase = toInr(a.price, a.price_inr) - Number(a.version_extra_inr ?? 0)
+          const bBase = toInr(b.price, b.price_inr) - Number(b.version_extra_inr ?? 0)
+          return aBase - bBase
+        })[0]
+        const rawVarPrice = toInr(baseVar.price, baseVar.price_inr)
+        const rawVarExtra = Number(baseVar.version_extra_inr ?? 0)
+        const sPriceInr = Math.max(0, Number((rawVarPrice - rawVarExtra).toFixed(2)))
         scaleBaseByName[scaleName] = sPriceInr
-        const sCompInr =
+        const rawCompInr =
           baseVar.compare_price_inr !== undefined && baseVar.compare_price_inr !== null
             ? Number(baseVar.compare_price_inr)
             : baseVar.compare_price
             ? Number((Number(baseVar.compare_price) * inrRate).toFixed(2))
             : null
+        const sCompInr = rawCompInr !== null ? Math.max(0, Number((rawCompInr - rawVarExtra).toFixed(2))) : null
 
         return {
           id: orderedVersions.length === 0 ? baseVar.id : undefined,
@@ -314,7 +321,10 @@ export const AdminProducts: React.FC = () => {
         const sample = group[0]
         const sampleBase = scaleBaseByName[sample.scale] ?? 0
         const samplePriceInr = toInr(sample.price, sample.price_inr)
-        const extra = Math.max(0, Number((samplePriceInr - sampleBase).toFixed(2)))
+        const extra =
+          sample.version_extra_inr !== undefined && sample.version_extra_inr !== null && Number(sample.version_extra_inr) > 0
+            ? Number(sample.version_extra_inr)
+            : Math.max(0, Number((samplePriceInr - sampleBase).toFixed(2)))
         const mappedImgs =
           group.find((g) => Array.isArray(g.image_urls) && g.image_urls.length > 0)?.image_urls || []
 
@@ -553,6 +563,7 @@ export const AdminProducts: React.FC = () => {
       scale: string
       scale_label: string
       version: string | null
+      version_extra_inr: number
       height_cm: number
       price_inr: number
       compare_price_inr: number | null
@@ -600,6 +611,7 @@ export const AdminProducts: React.FC = () => {
           scale: s.scale,
           scale_label: `${s.scale} Scale (~${s.height_cm} cm)`,
           version: null,
+          version_extra_inr: 0,
           height_cm: s.height_cm,
           price_inr: priceInr,
           compare_price_inr: compInr,
@@ -617,7 +629,7 @@ export const AdminProducts: React.FC = () => {
         activeVersions.forEach((ver, vIdx) => {
           const verName = ver.version.trim()
           const match = findMatch(s.scale, verName, vIdx === 0)
-          const extra = Number(ver.extra_price_inr || 0)
+          const extra = Math.max(0, Number(ver.extra_price_inr || 0))
           const priceInr = Number(((s.price_inr || 0) + extra).toFixed(2))
           const compInr = s.compare_price_inr
             ? Number((Number(s.compare_price_inr) + extra).toFixed(2))
@@ -628,6 +640,7 @@ export const AdminProducts: React.FC = () => {
             scale: s.scale,
             scale_label: `${s.scale} Scale (~${s.height_cm} cm)`,
             version: verName,
+            version_extra_inr: extra,
             height_cm: s.height_cm,
             price_inr: priceInr,
             compare_price_inr: compInr,
@@ -1515,14 +1528,15 @@ export const AdminProducts: React.FC = () => {
                                   type="number"
                                   min="0"
                                   step="0.01"
-                                  value={ver.extra_price_inr ?? 0}
-                                  onChange={(e) =>
+                                  value={ver.extra_price_inr}
+                                  onChange={(e) => {
+                                    const raw = e.target.value
                                     updateVersionOption(
                                       idx,
                                       'extra_price_inr',
-                                      e.target.value ? Math.max(0, parseFloat(e.target.value)) : 0
+                                      raw === '' ? '' : Math.max(0, parseFloat(raw))
                                     )
-                                  }
+                                  }}
                                   className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#E8A03A] font-mono font-bold focus:border-[#E8A03A] outline-none"
                                 />
                               </div>
@@ -1532,7 +1546,7 @@ export const AdminProducts: React.FC = () => {
                               <span>Applies to all {scaleOptions.length} scales:</span>
                               {scaleOptions.map((s, sI) => (
                                 <span key={sI}>
-                                  {s.scale}: {formatConvertedAmount((s.price_inr || 0) + (ver.extra_price_inr || 0), 'INR')}
+                                  {s.scale}: {formatConvertedAmount((s.price_inr || 0) + (Number(ver.extra_price_inr) || 0), 'INR')}
                                 </span>
                               ))}
                             </div>
