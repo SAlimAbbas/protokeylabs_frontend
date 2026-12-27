@@ -143,10 +143,10 @@ export const customerApi = {
   syncCart: async (items: unknown[]) => (await apiClient.post('/account/cart/sync', { items })).data,
   addToCart: async (data: { product_id: number; qty?: number; scale?: string; variation_id?: number }) =>
     (await apiClient.post('/account/cart/add', data)).data,
-  updateCartQty: async (productId: number, data: { qty: number; scale?: string }) =>
+  updateCartQty: async (productId: number, data: { qty: number; scale?: string; variation_id?: number }) =>
     (await apiClient.put(`/account/cart/${productId}`, data)).data,
-  removeFromCart: async (productId: number, scale?: string) =>
-    (await apiClient.delete(`/account/cart/${productId}`, { params: { scale } })).data,
+  removeFromCart: async (productId: number, scale?: string, variation_id?: number) =>
+    (await apiClient.delete(`/account/cart/${productId}`, { params: { scale, variation_id } })).data,
   clearCart: async () => (await apiClient.delete('/account/cart')).data,
   // Orders
   getOrders: async () => (await apiClient.get('/account/orders')).data,

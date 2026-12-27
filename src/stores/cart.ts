@@ -112,7 +112,7 @@ export const useCartStore = create<CartStore>()(
         });
 
         if (isAuthenticated()) {
-          customerApi.removeFromCart(product_id, scale).catch(() => {
+          customerApi.removeFromCart(product_id, scale, variation_id).catch(() => {
             set({ items: prevItems });
             useUIStore.getState().addToast({
               type: 'error',
@@ -134,7 +134,7 @@ export const useCartStore = create<CartStore>()(
         });
 
         if (isAuthenticated()) {
-          customerApi.updateCartQty(product_id, { qty, scale }).catch(() => {
+          customerApi.updateCartQty(product_id, { qty, scale, variation_id }).catch(() => {
             set({ items: prevItems });
             useUIStore.getState().addToast({
               type: 'error',
