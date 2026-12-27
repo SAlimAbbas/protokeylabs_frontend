@@ -527,6 +527,10 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                 ),
               );
               const currentVersion = (selectedVariation?.version || "").trim();
+              const baseVarForScale =
+                product.variations.find(
+                  (v) => v.scale === currentScale && !(v.version || "").trim(),
+                ) || product.variations.find((v) => !(v.version || "").trim());
 
               return (
                 <div className="space-y-4">
@@ -552,7 +556,8 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                             ? candidates.find(
                                 (v) => (v.version || "").trim() === currentVersion,
                               )
-                            : null) || candidates[0];
+                            : candidates.find((v) => !(v.version || "").trim())) ||
+                          candidates[0];
                         const isSelected = currentScale === scaleName;
                         const minScalePrice = Math.min(
                           ...candidates.map((c) => Number(c.price)),
@@ -590,21 +595,54 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     </div>
                   </div>
 
-                  {/* Separate Version selector (if product has named versions) */}
+                  {/* Separate Version selector (click active version or Standard to deselect) */}
                   {uniqueVersions.length > 0 && (
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-medium text-[#A09FA8]">
-                          Select version
+                          Select version {baseVarForScale ? "(optional)" : ""}
                         </span>
-                        {currentVersion && (
+                        <div className="flex items-center gap-2">
                           <span className="text-sm font-medium text-[#E8A03A]">
-                            {currentVersion}
+                            {currentVersion || "Standard (Base)"}
                           </span>
-                        )}
+                          {currentVersion && baseVarForScale && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedVariation(baseVarForScale)}
+                              className="text-xs font-mono text-[#A09FA8] hover:text-[#F4F2EE] underline cursor-pointer"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {baseVarForScale && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedVariation(baseVarForScale)}
+                            className={`p-3 rounded-[6px] text-left cursor-pointer border min-w-0 flex items-center justify-between gap-2 ${
+                              !currentVersion
+                                ? "bg-[#181818] border-[#E8A03A]"
+                                : "bg-[#121212] border-[#262626] hover:border-[#A09FA8]"
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div
+                                className={`text-sm font-medium truncate ${!currentVersion ? "text-[#E8A03A]" : "text-[#F4F2EE]"}`}
+                              >
+                                Standard (Base)
+                              </div>
+                            </div>
+                            <span
+                              className={`text-sm font-mono tabular-nums font-semibold shrink-0 ${!currentVersion ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
+                            >
+                              {money.format(baseVarForScale.price)}
+                            </span>
+                          </button>
+                        )}
                         {uniqueVersions.map((versionName) => {
                           const matchForScale = product.variations!.find(
                             (v) =>
@@ -621,7 +659,14 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                             <button
                               key={versionName}
                               type="button"
-                              onClick={() => targetVar && setSelectedVariation(targetVar)}
+                              onClick={() => {
+                                if (isSelected && baseVarForScale) {
+                                  setSelectedVariation(baseVarForScale);
+                                } else if (targetVar) {
+                                  setSelectedVariation(targetVar);
+                                }
+                              }}
+                              aria-pressed={isSelected}
                               className={`p-3 rounded-[6px] text-left cursor-pointer border min-w-0 flex items-center justify-between gap-2 ${
                                 isSelected
                                   ? "bg-[#181818] border-[#E8A03A]"

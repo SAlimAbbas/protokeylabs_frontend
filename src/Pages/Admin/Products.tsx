@@ -316,6 +316,7 @@ export const AdminProducts: React.FC = () => {
         loadedScales[0].is_default = true
       }
 
+      const hasBaseRows = rawVars.some((v) => !(v.version || '').trim())
       const loadedVersions: AdminVersionOption[] = orderedVersions.map((verName, vIdx) => {
         const group = rawVars.filter((v) => (v.version || '').trim() === verName)
         const sample = group[0]
@@ -331,12 +332,12 @@ export const AdminProducts: React.FC = () => {
         return {
           version: verName,
           extra_price_inr: extra,
-          is_default: group.some((v) => v.is_default) || (vIdx === 0 && !rawVars.some((v) => v.is_default)),
+          is_default: group.some((v) => v.is_default) || (!hasBaseRows && vIdx === 0 && !rawVars.some((v) => v.is_default)),
           image_urls: mappedImgs,
         }
       })
 
-      if (loadedVersions.length > 0 && !loadedVersions.some((v) => v.is_default)) {
+      if (loadedVersions.length > 0 && !hasBaseRows && !loadedVersions.some((v) => v.is_default)) {
         loadedVersions[0].is_default = true
       }
 
@@ -492,12 +493,13 @@ export const AdminProducts: React.FC = () => {
       if (prev.some((v) => v.version.trim().toLowerCase() === versionName.trim().toLowerCase())) {
         return prev
       }
+      const isOptionalAddonOnly = extraInr > 0 && prev.every((v) => Number(v.extra_price_inr || 0) > 0)
       return [
         ...prev,
         {
           version: versionName,
           extra_price_inr: extraInr,
-          is_default: prev.length === 0,
+          is_default: !isOptionalAddonOnly && prev.length === 0,
           image_urls: [],
         },
       ]
@@ -625,10 +627,41 @@ export const AdminProducts: React.FC = () => {
         })
       })
     } else {
+      // Also automatically keep Base ("Standard", version: null) variations when all named versions are paid add-ons (> 0),
+      // so customers can freely select OR deselect optional versions like "With stand".
+      const needsImplicitBase = activeVersions.every((v) => Number(v.extra_price_inr || 0) > 0)
+      const explicitVersionDefault = activeVersions.some((v) => v.is_default)
+
+      // Claim exact (scale, version) matches FIRST before unversioned fallbacks so IDs/floors stay accurate.
+      if (needsImplicitBase) {
+        activeScales.forEach((s) => {
+          const baseExact = findMatch(s.scale, null, false)
+          const priceInr = Number(s.price_inr || 0)
+          const compInr = s.compare_price_inr ? Number(s.compare_price_inr) : null
+          expanded.push({
+            id: baseExact?.id,
+            scale: s.scale,
+            scale_label: `${s.scale} Scale (~${s.height_cm} cm)`,
+            version: null,
+            version_extra_inr: 0,
+            height_cm: s.height_cm,
+            price_inr: priceInr,
+            compare_price_inr: compInr,
+            price: Number((priceInr / inrRate).toFixed(2)),
+            compare_price: compInr ? Number((compInr / inrRate).toFixed(2)) : null,
+            sku: baseExact?.sku || s.sku,
+            stock_qty: s.stock_qty,
+            is_default: Boolean(s.is_default && !explicitVersionDefault),
+            image_urls: s.image_urls || [],
+            floor_price_inr: baseExact ? toInr(baseExact.price, baseExact.price_inr) : null,
+          })
+        })
+      }
+
       activeScales.forEach((s) => {
-        activeVersions.forEach((ver, vIdx) => {
+        activeVersions.forEach((ver) => {
           const verName = ver.version.trim()
-          const match = findMatch(s.scale, verName, vIdx === 0)
+          const exactMatch = findMatch(s.scale, verName, false)
           const extra = Math.max(0, Number(ver.extra_price_inr || 0))
           const priceInr = Number(((s.price_inr || 0) + extra).toFixed(2))
           const compInr = s.compare_price_inr
@@ -636,7 +669,7 @@ export const AdminProducts: React.FC = () => {
             : null
           const verCode = verName.slice(0, 5).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'VER'
           expanded.push({
-            id: match?.id,
+            id: exactMatch?.id,
             scale: s.scale,
             scale_label: `${s.scale} Scale (~${s.height_cm} cm)`,
             version: verName,
@@ -646,11 +679,11 @@ export const AdminProducts: React.FC = () => {
             compare_price_inr: compInr,
             price: Number((priceInr / inrRate).toFixed(2)),
             compare_price: compInr ? Number((compInr / inrRate).toFixed(2)) : null,
-            sku: match?.sku || `${s.sku || formData.sku || 'PKL'}-${verCode}`,
+            sku: exactMatch?.sku || `${s.sku || formData.sku || 'PKL'}-${verCode}`,
             stock_qty: s.stock_qty,
             is_default: Boolean(s.is_default && ver.is_default),
             image_urls: ver.image_urls.length > 0 ? ver.image_urls : s.image_urls || [],
-            floor_price_inr: match ? toInr(match.price, match.price_inr) : null,
+            floor_price_inr: exactMatch ? toInr(exactMatch.price, exactMatch.price_inr) : null,
           })
         })
       })
@@ -1462,6 +1495,28 @@ export const AdminProducts: React.FC = () => {
                     </div>
                   ) : (
                     <div className="space-y-3">
+                      {versionOptions.every((v) => Number(v.extra_price_inr || 0) > 0) && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-[8px] bg-[#121212] border border-[#262626] text-xs">
+                          <span className="text-[#A09FA8]">
+                            Base figure (without add-on version) is included automatically for every scale so customers can select or deselect versions.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setVersionOptions((prev) => prev.map((v) => ({ ...v, is_default: false })))
+                            }
+                            className={`px-2.5 py-1 rounded border font-mono cursor-pointer ${
+                              !versionOptions.some((v) => v.is_default)
+                                ? 'border-[#E8A03A] text-[#E8A03A] bg-[#181818]'
+                                : 'border-[#262626] text-[#A09FA8] hover:text-[#F4F2EE]'
+                            }`}
+                          >
+                            {!versionOptions.some((v) => v.is_default)
+                              ? 'Default: Base figure'
+                              : 'Set Base as default'}
+                          </button>
+                        </div>
+                      )}
                       {versionOptions.map((ver, idx) => {
                         const mappedCount = ver.image_urls.length
                         const isMappingOpen = mappingTarget?.kind === 'version' && mappingTarget.idx === idx
