@@ -3,6 +3,14 @@ import axios, { AxiosRequestConfig } from 'axios'
 const API_ROOT = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 export const API_BASE_URL = `${API_ROOT}/api`
 
+export function resolveApiMediaUrl(url?: string | null): string {
+  if (!url) return ''
+  if (API_ROOT && url.startsWith('/api/')) {
+    return `${API_ROOT}${url}`
+  }
+  return url
+}
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -251,6 +259,7 @@ export const adminApi = {
 
   getSeries: async () => (await apiClient.get('/admin/series')).data,
   createSeries: async (data: Record<string, unknown>) => (await apiClient.post('/admin/series', data)).data,
+  updateSeries: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/series/${id}`, data)).data,
   deleteSeries: async (id: number) => (await apiClient.delete(`/admin/series/${id}`)).data,
 
   getCategories: async () => (await apiClient.get('/admin/categories')).data,

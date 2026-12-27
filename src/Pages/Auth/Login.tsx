@@ -47,7 +47,8 @@ export const Login: React.FC = () => {
           : "/account/orders";
       navigate(safeRedirect);
     } catch (err: unknown) {
-      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      const apiMsg = (err as { response?: { data?: { message?: string } } })
+        ?.response?.data?.message;
       setCaptchaResetKey((k) => k + 1);
       setError(apiMsg || "Invalid email or password. Please try again.");
     } finally {
@@ -58,7 +59,7 @@ export const Login: React.FC = () => {
   return (
     <AppLayout currentPath="/login">
       <div className="min-h-[80vh] flex items-center justify-center px-4 py-16 bg-[#0A0A0A]">
-        <div className="w-full max-w-md bg-[#121212] border border-[#262626] rounded-[10px] p-8 space-y-6">
+        <div className="w-full max-w-lg bg-[#121212] border border-[#262626] rounded-[10px] p-8 space-y-6">
           <div className="space-y-2">
             <h1 className="font-display text-4xl text-[#F4F2EE] uppercase tracking-wide">
               Sign in
@@ -97,12 +98,18 @@ export const Login: React.FC = () => {
                 rightIcon={
                   <button
                     type="button"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                     title={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword(!showPassword)}
                     className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A03A]"
                   >
-                    {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                    {showPassword ? (
+                      <EyeOffIcon size={18} />
+                    ) : (
+                      <EyeIcon size={18} />
+                    )}
                   </button>
                 }
               />
@@ -126,7 +133,13 @@ export const Login: React.FC = () => {
               idPrefix="login"
             />
 
-            <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isLoading}>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              className="w-full"
+              isLoading={isLoading}
+            >
               Sign in
             </Button>
           </form>
@@ -135,7 +148,11 @@ export const Login: React.FC = () => {
             <p className="text-sm text-[#A09FA8]">
               Need an account?{" "}
               <a
-                href={window.location.search ? `/register${window.location.search}` : "/register"}
+                href={
+                  window.location.search
+                    ? `/register${window.location.search}`
+                    : "/register"
+                }
                 className="text-[#E8A03A] font-medium hover:underline"
               >
                 Register

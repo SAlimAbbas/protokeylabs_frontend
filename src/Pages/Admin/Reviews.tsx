@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { adminApi } from '@/services/api'
+import { adminApi, resolveApiMediaUrl } from '@/services/api'
 import { AdminPagination, PaginationMeta } from '@/components/AdminPagination'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -113,7 +113,7 @@ export const AdminReviews: React.FC = () => {
                   {r.image_url && (
                     <div className="pt-1">
                       <img
-                        src={r.image_url}
+                        src={resolveApiMediaUrl(r.image_url)}
                         alt={r.title || 'Customer review upload'}
                         className="h-28 w-auto rounded-[6px] border border-[#262626] object-contain bg-[#0A0A0A]"
                       />

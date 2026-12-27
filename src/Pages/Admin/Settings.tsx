@@ -539,7 +539,7 @@ export const AdminSettings: React.FC = () => {
                       )}
                     </div>
                     <p className="text-xs text-[#A09FA8]">
-                      Recommended: transparent PNG/WEBP logo, max 4 MB. Public ID:{" "}
+                      Recommended: a single transparent PNG/WEBP logo or wordmark (avoid multi-row grid sheets — use <span className="text-[#F4F2EE]">Repeat across full image &amp; video (tiled)</span> below), max 4 MB. Public ID:{" "}
                       <span className="font-mono text-[#F4F2EE]">
                         {settings.watermark_logo_public_id || "Not set"}
                       </span>
@@ -549,12 +549,13 @@ export const AdminSettings: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs text-[#A09FA8] mb-1">Corner position</label>
+                    <label className="block text-xs text-[#A09FA8] mb-1">Placement</label>
                     <select
                       value={settings.watermark_position}
                       onChange={(e) => setSettings({ ...settings, watermark_position: e.target.value })}
                       className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3 py-2 text-[#F4F2EE] text-xs"
                     >
+                      <option value="tiled">Repeat across full image &amp; video (tiled)</option>
                       <option value="south_east">Bottom right</option>
                       <option value="south_west">Bottom left</option>
                       <option value="north_east">Top right</option>
@@ -580,12 +581,12 @@ export const AdminSettings: React.FC = () => {
 
                   <div>
                     <label className="block text-xs text-[#A09FA8] mb-1">
-                      Logo width ({settings.watermark_scale_pct}% of photo)
+                      Tile / logo width ({settings.watermark_scale_pct}% of photo)
                     </label>
                     <input
                       type="range"
                       min={8}
-                      max={40}
+                      max={100}
                       step={2}
                       value={settings.watermark_scale_pct}
                       onChange={(e) => setSettings({ ...settings, watermark_scale_pct: Number(e.target.value) })}

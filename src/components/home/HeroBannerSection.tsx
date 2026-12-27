@@ -1,17 +1,21 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons'
-import { HomeBanner } from '@/types'
-import { cloudinaryImageUrl } from '@/lib/images'
+import React, { useState, useEffect, useRef } from "react";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { HomeBanner } from "@/types";
+import { cloudinaryImageUrl } from "@/lib/images";
 
 interface HeroBannerSectionProps {
   banners: HomeBanner[];
 }
 
-export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({ banners }) => {
+export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({
+  banners,
+}) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false,
   );
   const touchStartX = useRef<number | null>(null);
 
@@ -20,21 +24,24 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({ banners })
   }, [banners.length]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onChange = () => setPrefersReducedMotion(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   useEffect(() => {
     if (banners.length <= 1 || isPaused || prefersReducedMotion) return;
 
-    let tabVisible = typeof document === 'undefined' ? true : document.visibilityState === 'visible';
+    let tabVisible =
+      typeof document === "undefined"
+        ? true
+        : document.visibilityState === "visible";
     const onVis = () => {
-      tabVisible = document.visibilityState === 'visible';
+      tabVisible = document.visibilityState === "visible";
     };
-    document.addEventListener('visibilitychange', onVis);
+    document.addEventListener("visibilitychange", onVis);
 
     const id = window.setInterval(() => {
       if (tabVisible) {
@@ -44,7 +51,7 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({ banners })
 
     return () => {
       window.clearInterval(id);
-      document.removeEventListener('visibilitychange', onVis);
+      document.removeEventListener("visibilitychange", onVis);
     };
   }, [banners.length, isPaused, prefersReducedMotion]);
 
@@ -52,7 +59,8 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({ banners })
     return null;
   }
 
-  const goPrev = () => setActiveIndex((prev) => (prev - 1 + banners.length) % banners.length);
+  const goPrev = () =>
+    setActiveIndex((prev) => (prev - 1 + banners.length) % banners.length);
   const goNext = () => setActiveIndex((prev) => (prev + 1) % banners.length);
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -81,17 +89,20 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({ banners })
       onTouchEnd={handleTouchEnd}
       aria-label="Featured promotions"
     >
-      <div className="relative w-full aspect-[4/5] md:aspect-[8/3] rounded-[10px] overflow-hidden bg-[#121212] border border-[#262626]">
+      <div className="relative w-full aspect-[4/5] md:aspect-[8/3] rounded-[10px] overflow-hidden bg-[#121212]">
         {banners.map((banner, idx) => {
           const isCurrent = idx === activeIndex;
           const picture = (
             <picture className="block w-full h-full">
-              <source media="(min-width: 768px)" srcSet={cloudinaryImageUrl(banner.desktop_url, 1920)} />
+              <source
+                media="(min-width: 768px)"
+                srcSet={cloudinaryImageUrl(banner.desktop_url, 1920)}
+              />
               <img
                 src={cloudinaryImageUrl(banner.mobile_url, 1080)}
                 alt={banner.alt || banner.title}
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                loading={idx === 0 ? "eager" : "lazy"}
+                fetchPriority={idx === 0 ? "high" : "auto"}
                 decoding="async"
                 className="w-full h-full object-cover"
               />
@@ -103,14 +114,14 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({ banners })
               key={banner.id}
               aria-hidden={!isCurrent}
               className={`absolute inset-0 w-full h-full ${
-                prefersReducedMotion ? '' : 'transition-opacity duration-400'
-              } ${isCurrent ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}`}
+                prefersReducedMotion ? "" : "transition-opacity duration-400"
+              } ${isCurrent ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"}`}
             >
               {banner.href ? (
                 <a
                   href={banner.href}
-                  target={banner.open_in_new_tab ? '_blank' : undefined}
-                  rel={banner.external ? 'noopener noreferrer' : undefined}
+                  target={banner.open_in_new_tab ? "_blank" : undefined}
+                  rel={banner.external ? "noopener noreferrer" : undefined}
                   tabIndex={isCurrent ? 0 : -1}
                   className="block w-full h-full"
                 >
@@ -126,7 +137,11 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({ banners })
 
       {banners.length > 1 && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2 flex-1 max-w-sm" role="tablist" aria-label="Banner slides">
+          <div
+            className="flex items-center gap-2 flex-1 max-w-sm"
+            role="tablist"
+            aria-label="Banner slides"
+          >
             {banners.map((b, idx) => {
               const active = idx === activeIndex;
               return (
@@ -141,7 +156,9 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({ banners })
                 >
                   <span
                     className={`block w-full h-1 rounded-[6px] ${
-                      active ? 'bg-[#E8A03A]' : 'bg-[#262626] hover:bg-[#A09FA8]'
+                      active
+                        ? "bg-[#E8A03A]"
+                        : "bg-[#262626] hover:bg-[#A09FA8]"
                     }`}
                   />
                 </button>

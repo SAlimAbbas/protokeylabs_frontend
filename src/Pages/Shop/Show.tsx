@@ -27,7 +27,7 @@ import {
 import { useCartStore } from "@/stores/cart";
 import { useWishlistStore } from "@/stores/wishlist";
 import { useUIStore } from "@/stores/ui";
-import { customerApi, storefrontApi } from "@/services/api";
+import { customerApi, resolveApiMediaUrl, storefrontApi } from "@/services/api";
 import { useMoney } from "@/lib/money";
 
 export interface ShopShowProps {
@@ -945,7 +945,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     {rev.image_url && (
                       <div className="pt-1">
                         <img
-                          src={rev.image_url}
+                          src={resolveApiMediaUrl(rev.image_url)}
                           alt={rev.title || "Collector review photo"}
                           loading="lazy"
                           className="max-h-56 w-auto rounded-[8px] border border-[#262626] object-contain bg-[#0A0A0A]"
