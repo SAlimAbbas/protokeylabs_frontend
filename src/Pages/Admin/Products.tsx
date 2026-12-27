@@ -126,9 +126,9 @@ export const AdminProducts: React.FC = () => {
   }, [])
 
   const toInr = (usd?: number | null, savedInr?: number | null) => {
-    if (savedInr !== undefined && savedInr !== null) return Number(savedInr)
+    if (savedInr !== undefined && savedInr !== null) return Number(Number(savedInr).toFixed(2))
     if (usd === undefined || usd === null) return 0
-    return Math.round(Number(usd) * inrRate)
+    return Number((Number(usd) * inrRate).toFixed(2))
   }
 
   const openCreateModal = () => {
@@ -392,6 +392,36 @@ export const AdminProducts: React.FC = () => {
       copy.splice(toIdx, 0, moved)
       return copy.map((m, i) => ({ ...m, is_primary: i === 0, sort_order: i }))
     })
+  }
+
+  const addVersionPreset = (versionName: string, extraInr = 0) => {
+    const defaultVar = variationsList.find((v) => v.is_default) || variationsList[0]
+    const baseScale = defaultVar?.scale || '1/6'
+    const baseHeight = defaultVar?.height_cm || 31.5
+    const baseInr = Number(defaultVar?.price_inr ?? (parseFloat(formData.price_inr) || 7500))
+    const baseCompInr = defaultVar?.compare_price_inr ?? (formData.compare_price_inr ? parseFloat(formData.compare_price_inr) : null)
+    const nextPriceInr = Number((baseInr + extraInr).toFixed(2))
+    const nextCompInr = baseCompInr ? Number((Number(baseCompInr) + extraInr).toFixed(2)) : null
+    const verCode = versionName.slice(0, 5).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'VER'
+
+    setVariationsList((prev) => [
+      ...prev,
+      {
+        scale: baseScale,
+        scale_label: `${baseScale} Scale (~${baseHeight} cm)`,
+        version: versionName,
+        height_cm: baseHeight,
+        price: Number((nextPriceInr / inrRate).toFixed(2)),
+        compare_price: nextCompInr ? Number((nextCompInr / inrRate).toFixed(2)) : null,
+        price_inr: nextPriceInr,
+        compare_price_inr: nextCompInr,
+        sku: `${formData.sku || 'PKL'}-${baseScale.replace('/', '')}-${verCode}`,
+        stock_qty: 5,
+        is_default: prev.length === 0,
+        sort_order: prev.length,
+        image_urls: [],
+      },
+    ])
   }
 
   const setPrimaryMedia = (idx: number) => {
@@ -1003,50 +1033,93 @@ export const AdminProducts: React.FC = () => {
               </div>
 
               <div className="border-t border-[#262626] pt-5 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="space-y-3">
                   <div>
-                    <h3 className="text-base font-semibold text-[#F4F2EE]">Scale & version variations (INR pricing)</h3>
+                    <h3 className="text-base font-semibold text-[#F4F2EE]">Variations: Scale & Version (INR pricing)</h3>
                     <p className="text-xs text-[#A09FA8] mt-0.5">
-                      Add scales or versions (e.g. With Mask, Double Character), enter INR prices (converted to USD for storefront), and map product photos per variation.
+                      Manage scale tiers and figure versions separately, enter INR prices (converted to USD for storefront), and map photos directly to each option.
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => addVariationPreset('1/8', 21.0, 1.0)}
-                      className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
-                    >
-                      + 1/8 (21cm)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => addVariationPreset('1/6', 31.5, 1.6)}
-                      className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
-                    >
-                      + 1/6 (31.5cm)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => addVariationPreset('1/4', 48.0, 3.2)}
-                      className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
-                    >
-                      + 1/4 (48cm)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => addVariationPreset('1/6', 30.0, 1.0, 'With Mask')}
-                      className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
-                    >
-                      + Version preset
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => addVariationPreset('Custom', 25.0, 1.0, 'Custom Edition')}
-                      className="px-2.5 py-1 rounded-[6px] bg-[#181818] border border-[#E8A03A] text-[#E8A03A] text-xs font-mono cursor-pointer"
-                    >
-                      + Custom
-                    </button>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 rounded-[8px] bg-[#0A0A0A] border border-[#262626]">
+                    <div className="space-y-2">
+                      <span className="text-xs font-mono uppercase tracking-wider text-[#E8A03A] block">
+                        1. Add Scale Option
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => addVariationPreset('1/8', 21.0, 1.0)}
+                          className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
+                        >
+                          + 1/8 (21cm)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addVariationPreset('1/6', 31.5, 1.6)}
+                          className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
+                        >
+                          + 1/6 (31.5cm)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addVariationPreset('1/4', 48.0, 3.2)}
+                          className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
+                        >
+                          + 1/4 (48cm)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addVariationPreset('Custom', 25.0, 1.0)}
+                          className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#E8A03A] text-[#E8A03A] text-xs font-mono cursor-pointer"
+                        >
+                          + Custom scale
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <span className="text-xs font-mono uppercase tracking-wider text-[#E8A03A] block">
+                        2. Add Version Option (uses default scale)
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => addVersionPreset('Without Mask', 0)}
+                          className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs cursor-pointer"
+                        >
+                          + Without Mask
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addVersionPreset('With Mask', 1500)}
+                          className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs cursor-pointer"
+                        >
+                          + With Mask
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addVersionPreset('Single Character', 0)}
+                          className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs cursor-pointer"
+                        >
+                          + Single Character
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addVersionPreset('Double Character', 4000)}
+                          className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs cursor-pointer"
+                        >
+                          + Double Character
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addVersionPreset('Custom Edition', 1000)}
+                          className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#E8A03A] text-[#E8A03A] text-xs cursor-pointer"
+                        >
+                          + Custom version
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -1059,196 +1132,209 @@ export const AdminProducts: React.FC = () => {
                   <option value="Custom Edition" />
                 </datalist>
 
-                <div className="border border-[#262626] rounded-[6px] overflow-x-auto bg-[#0A0A0A]">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-[#181818] text-[#A09FA8] border-b border-[#262626]">
-                      <tr>
-                        <th className="py-2.5 px-3">Default</th>
-                        <th className="py-2.5 px-3">Scale</th>
-                        <th className="py-2.5 px-3">Version</th>
-                        <th className="py-2.5 px-3">Height (cm)</th>
-                        <th className="py-2.5 px-3">Price (₹ INR)</th>
-                        <th className="py-2.5 px-3">Compare (₹ INR)</th>
-                        <th className="py-2.5 px-3">Stock</th>
-                        <th className="py-2.5 px-3">SKU</th>
-                        <th className="py-2.5 px-3">Photos</th>
-                        <th className="py-2.5 px-3 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#262626]">
-                      {variationsList.map((v, idx) => {
-                        const vInr = Number(v.price_inr ?? 0)
-                        const usdHint = (vInr / inrRate).toFixed(2)
-                        const mappedCount = (v.image_urls || []).length
-                        return (
-                          <React.Fragment key={idx}>
-                            <tr>
-                              <td className="py-2 px-3">
-                                <input
-                                  type="radio"
-                                  name="defaultVariation"
-                                  checked={Boolean(v.is_default)}
-                                  onChange={() => updateVariation(idx, 'is_default', true)}
-                                  className="accent-[#E8A03A] cursor-pointer"
-                                />
-                              </td>
-                              <td className="py-2 px-3">
-                                <input
-                                  type="text"
-                                  value={v.scale}
-                                  onChange={(e) => updateVariation(idx, 'scale', e.target.value)}
-                                  className="w-16 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
-                                />
-                              </td>
-                              <td className="py-2 px-3">
-                                <input
-                                  type="text"
-                                  list="pkl-version-suggestions"
-                                  placeholder="e.g. With Mask"
-                                  value={v.version || ''}
-                                  onChange={(e) => updateVariation(idx, 'version', e.target.value)}
-                                  className="w-32 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE]"
-                                />
-                              </td>
-                              <td className="py-2 px-3">
-                                <input
-                                  type="number"
-                                  step="0.5"
-                                  value={v.height_cm || ''}
-                                  onChange={(e) => updateVariation(idx, 'height_cm', parseFloat(e.target.value))}
-                                  className="w-16 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
-                                />
-                              </td>
-                              <td className="py-2 px-3">
-                                <input
-                                  type="number"
-                                  step="1"
-                                  min={v.floor_price_inr ?? 0}
-                                  value={v.price_inr ?? ''}
-                                  onChange={(e) =>
-                                    updateVariation(idx, 'price_inr', e.target.value ? parseFloat(e.target.value) : 0)
-                                  }
-                                  className="w-24 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#E8A03A] font-mono font-bold"
-                                />
-                                <div className="text-[10px] font-mono text-[#A09FA8] mt-0.5">
-                                  ≈ ${usdHint} USD
-                                  {v.floor_price_inr ? ` · Min ₹${Math.round(v.floor_price_inr)}` : ''}
-                                </div>
-                              </td>
-                              <td className="py-2 px-3">
-                                <input
-                                  type="number"
-                                  step="1"
-                                  value={v.compare_price_inr || ''}
-                                  onChange={(e) =>
-                                    updateVariation(
-                                      idx,
-                                      'compare_price_inr',
-                                      e.target.value ? parseFloat(e.target.value) : null
-                                    )
-                                  }
-                                  className="w-24 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#A09FA8] font-mono"
-                                />
-                              </td>
-                              <td className="py-2 px-3">
-                                <input
-                                  type="number"
-                                  value={v.stock_qty || 0}
-                                  onChange={(e) => updateVariation(idx, 'stock_qty', parseInt(e.target.value, 10))}
-                                  className="w-16 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
-                                />
-                              </td>
-                              <td className="py-2 px-3">
-                                <input
-                                  type="text"
-                                  value={v.sku || ''}
-                                  onChange={(e) => updateVariation(idx, 'sku', e.target.value)}
-                                  className="w-24 bg-[#181818] border border-[#262626] rounded-[6px] px-2 py-1 text-xs text-[#F4F2EE] font-mono"
-                                />
-                              </td>
-                              <td className="py-2 px-3">
-                                <button
-                                  type="button"
-                                  onClick={() => setMappingVarIdx(mappingVarIdx === idx ? null : idx)}
-                                  className={`px-2 py-1 rounded-[6px] border text-[11px] font-mono cursor-pointer ${
-                                    mappedCount > 0 || mappingVarIdx === idx
-                                      ? 'border-[#E8A03A] text-[#E8A03A] bg-[#181818]'
-                                      : 'border-[#262626] text-[#A09FA8] bg-[#121212]'
-                                  }`}
-                                >
-                                  {mappedCount > 0 ? `Mapped (${mappedCount})` : 'Map photos'}
-                                </button>
-                              </td>
-                              <td className="py-2 px-3 text-right">
-                                {variationsList.length > 1 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => removeVariation(idx)}
-                                    className="text-[#E5605A] hover:underline cursor-pointer"
-                                  >
-                                    Remove
-                                  </button>
-                                )}
-                              </td>
-                            </tr>
-                            {mappingVarIdx === idx && (
-                              <tr className="bg-[#121212]">
-                                <td colSpan={10} className="p-3">
-                                  <div className="flex items-center justify-between mb-2">
-                                    <span className="text-xs font-medium text-[#F4F2EE]">
-                                      Select gallery photos for {v.scale}
-                                      {v.version ? ` · ${v.version}` : ''}:
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => setMappingVarIdx(null)}
-                                      className="text-xs text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
-                                    >
-                                      Done
-                                    </button>
-                                  </div>
-                                  {mediaList.length === 0 ? (
-                                    <div className="text-xs text-[#A09FA8]">
-                                      Upload product images above first to map them to this variation.
-                                    </div>
-                                  ) : (
-                                    <div className="flex flex-wrap gap-2">
-                                      {mediaList.map((m, mIdx) => {
-                                        const selected = (v.image_urls || []).includes(m.url)
-                                        return (
-                                          <button
-                                            key={`${m.url}-${mIdx}`}
-                                            type="button"
-                                            onClick={() => toggleVariationImage(idx, m.url)}
-                                            className={`relative w-14 h-16 rounded-[6px] border overflow-hidden cursor-pointer ${
-                                              selected
-                                                ? 'border-[#E8A03A] ring-1 ring-[#E8A03A]'
-                                                : 'border-[#262626] opacity-65 hover:opacity-100'
-                                            }`}
-                                          >
-                                            <img
-                                              src={m.thumbnail_url || m.url}
-                                              alt={`Media ${mIdx + 1}`}
-                                              className="w-full h-full object-cover"
-                                            />
-                                            {selected && (
-                                              <span className="absolute bottom-0.5 right-0.5 bg-[#E8A03A] text-[#0A0A0A] text-[9px] font-mono font-bold px-1 rounded">
-                                                ON
-                                              </span>
-                                            )}
-                                          </button>
-                                        )
-                                      })}
-                                    </div>
-                                  )}
-                                </td>
-                              </tr>
+                <div className="space-y-3">
+                  {variationsList.map((v, idx) => {
+                    const vInr = Number(v.price_inr ?? 0)
+                    const usdHint = (vInr / inrRate).toFixed(2)
+                    const mappedCount = (v.image_urls || []).length
+                    const isMappingOpen = mappingVarIdx === idx
+                    return (
+                      <div
+                        key={idx}
+                        className={`rounded-[8px] border p-4 space-y-3 bg-[#0A0A0A] ${
+                          v.is_default ? 'border-[#E8A03A]/70' : 'border-[#262626]'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#262626]">
+                          <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-[#F4F2EE]">
+                            <input
+                              type="radio"
+                              name="defaultVariation"
+                              checked={Boolean(v.is_default)}
+                              onChange={() => updateVariation(idx, 'is_default', true)}
+                              className="accent-[#E8A03A] cursor-pointer"
+                            />
+                            <span>Default option</span>
+                            {v.scale && (
+                              <span className="px-2 py-0.5 rounded bg-[#181818] border border-[#262626] font-mono text-[#E8A03A]">
+                                {v.scale}
+                              </span>
                             )}
-                          </React.Fragment>
-                        )
-                      })}
-                    </tbody>
-                  </table>
+                            {v.version && (
+                              <span className="px-2 py-0.5 rounded bg-[#181818] border border-[#262626] text-[#F4F2EE]">
+                                {v.version}
+                              </span>
+                            )}
+                          </label>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setMappingVarIdx(isMappingOpen ? null : idx)}
+                              className={`px-2.5 py-1 rounded-[6px] border text-xs font-mono cursor-pointer ${
+                                mappedCount > 0 || isMappingOpen
+                                  ? 'border-[#E8A03A] text-[#E8A03A] bg-[#181818]'
+                                  : 'border-[#262626] text-[#A09FA8] bg-[#121212] hover:border-[#A09FA8]'
+                              }`}
+                            >
+                              {mappedCount > 0 ? `Mapped photos (${mappedCount})` : 'Map photos'}
+                            </button>
+                            {variationsList.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => removeVariation(idx)}
+                                className="px-2.5 py-1 rounded-[6px] border border-[#262626] text-xs text-[#E5605A] hover:border-[#E5605A] cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-xs">
+                          <div>
+                            <label className="block text-[#A09FA8] mb-1">Scale</label>
+                            <input
+                              type="text"
+                              value={v.scale}
+                              onChange={(e) => updateVariation(idx, 'scale', e.target.value)}
+                              className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] font-mono focus:border-[#E8A03A] outline-none"
+                            />
+                          </div>
+
+                          <div className="sm:col-span-2 lg:col-span-1">
+                            <label className="block text-[#A09FA8] mb-1">Version</label>
+                            <input
+                              type="text"
+                              list="pkl-version-suggestions"
+                              placeholder="Optional (e.g. With Mask)"
+                              value={v.version || ''}
+                              onChange={(e) => updateVariation(idx, 'version', e.target.value)}
+                              className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[#A09FA8] mb-1">Height (cm)</label>
+                            <input
+                              type="number"
+                              step="0.5"
+                              value={v.height_cm || ''}
+                              onChange={(e) => updateVariation(idx, 'height_cm', parseFloat(e.target.value))}
+                              className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] font-mono focus:border-[#E8A03A] outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[#A09FA8] mb-1">Price (₹ INR)</label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min={v.floor_price_inr ?? 0}
+                              value={v.price_inr ?? ''}
+                              onChange={(e) =>
+                                updateVariation(idx, 'price_inr', e.target.value ? parseFloat(e.target.value) : 0)
+                              }
+                              className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#E8A03A] font-mono font-bold focus:border-[#E8A03A] outline-none"
+                            />
+                            <div className="text-[10px] font-mono text-[#A09FA8] mt-1">
+                              ≈ ${usdHint} USD
+                              {v.floor_price_inr ? ` · Min ₹${v.floor_price_inr}` : ''}
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[#A09FA8] mb-1">Compare (₹ INR)</label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={v.compare_price_inr || ''}
+                              onChange={(e) =>
+                                updateVariation(
+                                  idx,
+                                  'compare_price_inr',
+                                  e.target.value ? parseFloat(e.target.value) : null
+                                )
+                              }
+                              className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#A09FA8] font-mono focus:border-[#E8A03A] outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[#A09FA8] mb-1">Stock</label>
+                            <input
+                              type="number"
+                              value={v.stock_qty || 0}
+                              onChange={(e) => updateVariation(idx, 'stock_qty', parseInt(e.target.value, 10))}
+                              className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] font-mono focus:border-[#E8A03A] outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[#A09FA8] mb-1">SKU</label>
+                            <input
+                              type="text"
+                              value={v.sku || ''}
+                              onChange={(e) => updateVariation(idx, 'sku', e.target.value)}
+                              className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] font-mono focus:border-[#E8A03A] outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        {isMappingOpen && (
+                          <div className="pt-3 border-t border-[#262626] space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-medium text-[#F4F2EE]">
+                                Select gallery photos for {v.scale}
+                                {v.version ? ` · ${v.version}` : ''}:
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setMappingVarIdx(null)}
+                                className="text-xs text-[#E8A03A] hover:underline cursor-pointer"
+                              >
+                                Done
+                              </button>
+                            </div>
+                            {mediaList.length === 0 ? (
+                              <div className="text-xs text-[#A09FA8]">
+                                Upload product images above first to map them to this variation.
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {mediaList.map((m, mIdx) => {
+                                  const selected = (v.image_urls || []).includes(m.url)
+                                  return (
+                                    <button
+                                      key={`${m.url}-${mIdx}`}
+                                      type="button"
+                                      onClick={() => toggleVariationImage(idx, m.url)}
+                                      className={`relative w-14 h-16 rounded-[6px] border overflow-hidden cursor-pointer ${
+                                        selected
+                                          ? 'border-[#E8A03A] ring-1 ring-[#E8A03A]'
+                                          : 'border-[#262626] opacity-65 hover:opacity-100'
+                                      }`}
+                                    >
+                                      <img
+                                        src={m.thumbnail_url || m.url}
+                                        alt={`Media ${mIdx + 1}`}
+                                        className="w-full h-full object-cover"
+                                      />
+                                      {selected && (
+                                        <span className="absolute bottom-0.5 right-0.5 bg-[#E8A03A] text-[#0A0A0A] text-[9px] font-mono font-bold px-1 rounded">
+                                          ON
+                                        </span>
+                                      )}
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
 

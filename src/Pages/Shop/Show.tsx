@@ -515,61 +515,147 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               )}
             </div>
 
-            {product.variations && product.variations.length > 0 && (
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-[#A09FA8]">
-                    Select option
-                  </span>
-                  <span className="text-sm font-mono text-[#E8A03A] font-semibold">
-                    {selectedVariation?.scale_label || `${currentScale} (${currentHeight} cm)`}
-                    {selectedVariation?.version ? ` · ${selectedVariation.version}` : ""}
-                  </span>
-                </div>
+            {product.variations && product.variations.length > 0 && (() => {
+              const uniqueScales = Array.from(
+                new Set(product.variations.map((v) => v.scale).filter(Boolean)),
+              );
+              const uniqueVersions = Array.from(
+                new Set(
+                  product.variations
+                    .map((v) => (v.version || "").trim())
+                    .filter((ver) => ver.length > 0),
+                ),
+              );
+              const currentVersion = (selectedVariation?.version || "").trim();
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {product.variations.map((v) => {
-                    const isSelected = selectedVariation?.id
-                      ? selectedVariation.id === v.id
-                      : selectedVariation?.scale === v.scale &&
-                        (selectedVariation?.version || "") === (v.version || "");
-                    return (
-                      <button
-                        key={v.id || `${v.scale}-${v.version || ""}`}
-                        type="button"
-                        onClick={() => setSelectedVariation(v)}
-                        className={`p-3 rounded-[6px] text-left cursor-pointer border min-w-0 ${
-                          isSelected
-                            ? "bg-[#181818] border-[#E8A03A]"
-                            : "bg-[#121212] border-[#262626] hover:border-[#A09FA8] text-[#A09FA8]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1 mb-0.5">
-                          <span
-                            className={`text-sm font-mono font-semibold truncate ${isSelected ? "text-[#E8A03A]" : "text-[#F4F2EE]"}`}
+              return (
+                <div className="space-y-4">
+                  {/* Scale selector */}
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-[#A09FA8]">
+                        Select scale
+                      </span>
+                      <span className="text-sm font-mono text-[#E8A03A] font-semibold">
+                        {selectedVariation?.scale_label ||
+                          `${currentScale} (${currentHeight} cm)`}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      {uniqueScales.map((scaleName) => {
+                        const candidates = product.variations!.filter(
+                          (v) => v.scale === scaleName,
+                        );
+                        const preferred =
+                          (currentVersion
+                            ? candidates.find(
+                                (v) => (v.version || "").trim() === currentVersion,
+                              )
+                            : null) || candidates[0];
+                        const isSelected = currentScale === scaleName;
+                        const minScalePrice = Math.min(
+                          ...candidates.map((c) => Number(c.price)),
+                        );
+
+                        return (
+                          <button
+                            key={scaleName}
+                            type="button"
+                            onClick={() => preferred && setSelectedVariation(preferred)}
+                            className={`p-3 rounded-[6px] text-left cursor-pointer border min-w-0 ${
+                              isSelected
+                                ? "bg-[#181818] border-[#E8A03A]"
+                                : "bg-[#121212] border-[#262626] hover:border-[#A09FA8] text-[#A09FA8]"
+                            }`}
                           >
-                            {v.scale}
+                            <div
+                              className={`text-sm font-mono font-semibold truncate ${isSelected ? "text-[#E8A03A]" : "text-[#F4F2EE]"}`}
+                            >
+                              {scaleName}
+                            </div>
+                            <div className="text-xs text-[#A09FA8] font-mono">
+                              ~{preferred?.height_cm || 25} cm
+                            </div>
+                            <div
+                              className={`text-sm font-mono tabular-nums font-semibold mt-1 truncate ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
+                            >
+                              {candidates.length > 1
+                                ? `From ${money.format(minScalePrice)}`
+                                : money.format(preferred?.price ?? minScalePrice)}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Separate Version selector (if product has named versions) */}
+                  {uniqueVersions.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-medium text-[#A09FA8]">
+                          Select version
+                        </span>
+                        {currentVersion && (
+                          <span className="text-sm font-medium text-[#E8A03A]">
+                            {currentVersion}
                           </span>
-                        </div>
-                        {v.version && (
-                          <div className="text-xs font-medium text-[#F4F2EE] truncate mb-0.5">
-                            {v.version}
-                          </div>
                         )}
-                        <div className="text-xs text-[#A09FA8] font-mono">
-                          ~{v.height_cm || 25} cm
-                        </div>
-                        <div
-                          className={`text-sm font-mono tabular-nums font-semibold mt-1 truncate ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
-                        >
-                          {money.format(v.price)}
-                        </div>
-                      </button>
-                    );
-                  })}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {uniqueVersions.map((versionName) => {
+                          const matchForScale = product.variations!.find(
+                            (v) =>
+                              v.scale === currentScale &&
+                              (v.version || "").trim() === versionName,
+                          );
+                          const fallbackMatch = product.variations!.find(
+                            (v) => (v.version || "").trim() === versionName,
+                          );
+                          const targetVar = matchForScale || fallbackMatch;
+                          const isSelected = currentVersion === versionName;
+
+                          return (
+                            <button
+                              key={versionName}
+                              type="button"
+                              onClick={() => targetVar && setSelectedVariation(targetVar)}
+                              className={`p-3 rounded-[6px] text-left cursor-pointer border min-w-0 flex items-center justify-between gap-2 ${
+                                isSelected
+                                  ? "bg-[#181818] border-[#E8A03A]"
+                                  : "bg-[#121212] border-[#262626] hover:border-[#A09FA8]"
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div
+                                  className={`text-sm font-medium truncate ${isSelected ? "text-[#E8A03A]" : "text-[#F4F2EE]"}`}
+                                >
+                                  {versionName}
+                                </div>
+                                {!matchForScale && targetVar?.scale && (
+                                  <div className="text-[11px] font-mono text-[#A09FA8]">
+                                    Available in {targetVar.scale}
+                                  </div>
+                                )}
+                              </div>
+                              {targetVar && (
+                                <span
+                                  className={`text-sm font-mono tabular-nums font-semibold shrink-0 ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
+                                >
+                                  {money.format(targetVar.price)}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-2.5 sm:p-3 text-center min-w-0">
