@@ -13,6 +13,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [mfaToken, setMfaToken] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState("");
+  const [rememberDevice, setRememberDevice] = useState(true);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -20,11 +21,21 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
     setError("");
     try {
       if (mfaToken) {
-        await verifyAdminMfa({ mfa_token: mfaToken, code: mfaCode });
+        await verifyAdminMfa({
+          mfa_token: mfaToken,
+          code: mfaCode,
+          remember: rememberDevice,
+          remember_device: rememberDevice,
+        });
         onNavigate("/admin");
         return;
       }
-      const result = await loginAdmin({ email, password });
+      const result = await loginAdmin({
+        email,
+        password,
+        remember: rememberDevice,
+        remember_device: rememberDevice,
+      });
       if (result?.mfa_required && result.mfa_token) {
         setMfaToken(result.mfa_token);
         return;
@@ -133,6 +144,18 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onNavigate }) => {
               </button>
             </div>
           )}
+
+          <label className="flex items-start gap-2.5 text-sm text-[#A09FA8] cursor-pointer select-none pt-1">
+            <input
+              type="checkbox"
+              checked={rememberDevice}
+              onChange={(e) => setRememberDevice(e.target.checked)}
+              className="mt-0.5 accent-[#E8A03A] cursor-pointer"
+            />
+            <span>
+              Keep me signed in & remember this device for 30 days (skip authenticator prompt on this browser)
+            </span>
+          </label>
 
           <button
             type="submit"

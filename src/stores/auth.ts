@@ -66,7 +66,7 @@ interface AuthState {
 
   // Admin actions
   loginAdmin: (data: Record<string, unknown>) => Promise<{ mfa_required?: boolean; mfa_token?: string }>
-  verifyAdminMfa: (data: { mfa_token: string; code: string }) => Promise<void>
+  verifyAdminMfa: (data: { mfa_token: string; code: string; remember?: boolean; remember_device?: boolean }) => Promise<void>
   logoutAdmin: () => Promise<void>
   fetchAdmin: () => Promise<void>
 }
@@ -249,12 +249,14 @@ export const useAuthStore = create<AuthState>()((set) => ({
   loginAdmin: async (data) => {
     set({ isLoading: true })
     try {
+      await refreshCsrfCookie().catch(() => undefined)
       const res = await adminApi.login(data)
       if (res.mfa_required) {
         set({ isLoading: false })
         return { mfa_required: true, mfa_token: res.mfa_token }
       }
       set({ admin: res.admin, adminAuthStatus: 'authenticated', isLoading: false })
+      await refreshCsrfCookie().catch(() => undefined)
       return { mfa_required: false }
     } catch (err) {
       set({ isLoading: false })
@@ -267,6 +269,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
     try {
       const res = await adminApi.verifyMfa(data)
       set({ admin: res.admin, adminAuthStatus: 'authenticated', isLoading: false })
+      await refreshCsrfCookie().catch(() => undefined)
     } catch (err) {
       set({ isLoading: false })
       throw err

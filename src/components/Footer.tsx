@@ -1,24 +1,24 @@
-import React, { useState } from 'react'
-import { Button } from '@/components/Button'
-import { useUIStore } from '@/stores/ui'
-import { useCurrencyStore } from '@/stores/currency'
+import React, { useState } from "react";
+import { Button } from "@/components/Button";
+import { useUIStore } from "@/stores/ui";
+import { useCurrencyStore } from "@/stores/currency";
 
 export const Footer: React.FC = () => {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
   const [isSubscribed, setIsSubscribed] = useState(false);
   const { addToast } = useUIStore();
   const { currency, supportedCurrencies, setCurrency } = useCurrencyStore();
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !email.includes('@')) return;
+    if (!email || !email.includes("@")) return;
     setIsSubscribed(true);
     addToast({
-      type: 'success',
-      title: 'Subscribed',
-      message: 'You are added to release updates.',
+      type: "success",
+      title: "Subscribed",
+      message: "You are added to release updates.",
     });
-    setEmail('');
+    setEmail("");
   };
 
   return (
@@ -26,18 +26,30 @@ export const Footer: React.FC = () => {
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pb-10 border-b border-[#262626]">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div className="p-5 rounded-[10px] bg-[#121212] border border-[#262626]">
-            <h4 className="text-base font-semibold text-[#F4F2EE]">Hand-painted resin</h4>
-            <p className="text-sm text-[#A09FA8] mt-1">8K UV resin printing and multi-layer acrylic finishes.</p>
+            <h4 className="text-base font-semibold text-[#F4F2EE]">
+              Hand-painted resin
+            </h4>
+            <p className="text-sm text-[#A09FA8] mt-1">
+              8K UV resin printing and multi-layer acrylic finishes.
+            </p>
           </div>
 
           <div className="p-5 rounded-[10px] bg-[#121212] border border-[#262626]">
-            <h4 className="text-base font-semibold text-[#F4F2EE]">Tracked shipping</h4>
-            <p className="text-sm text-[#A09FA8] mt-1">Protective foam packaging shipped from Kanpur, India.</p>
+            <h4 className="text-base font-semibold text-[#F4F2EE]">
+              Tracked shipping
+            </h4>
+            <p className="text-sm text-[#A09FA8] mt-1">
+              Protective foam packaging shipped from Kanpur, India.
+            </p>
           </div>
 
           <div className="p-5 rounded-[10px] bg-[#121212] border border-[#262626]">
-            <h4 className="text-base font-semibold text-[#F4F2EE]">Verified checkout</h4>
-            <p className="text-sm text-[#A09FA8] mt-1">Encrypted Razorpay payments and cash on delivery options.</p>
+            <h4 className="text-base font-semibold text-[#F4F2EE]">
+              Verified checkout
+            </h4>
+            <p className="text-sm text-[#A09FA8] mt-1">
+              Encrypted Razorpay payments and cash on delivery options.
+            </p>
           </div>
         </div>
       </div>
@@ -45,11 +57,14 @@ export const Footer: React.FC = () => {
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           <div className="md:col-span-4 space-y-4">
-            <a href="/" className="font-display text-2xl tracking-wider text-[#F4F2EE] inline-block">
+            <a
+              href="/"
+              className="font-display text-2xl tracking-wider text-[#F4F2EE] inline-block"
+            >
               PROTOKEYLABS
             </a>
             <p className="text-base text-[#A09FA8] leading-relaxed max-w-sm">
-              Hand-painted 8K resin anime and gaming figures sculpted in Kanpur, India.
+              Hand-painted 16K resin anime and gaming figures.
             </p>
             <div className="flex items-center gap-4 text-sm">
               <a
@@ -61,19 +76,21 @@ export const Footer: React.FC = () => {
                 Instagram
               </a>
               <a
-                href="https://etsy.com/shop/ProtoKeyLabs"
+                href="https://www.youtube.com/@ProtokeyLabs"
                 target="_blank"
                 rel="noreferrer"
                 className="text-[#A09FA8] hover:text-[#E8A03A]"
               >
-                Etsy
+                Youtube
               </a>
             </div>
           </div>
 
           <div className="md:col-span-4 grid grid-cols-2 gap-6">
             <div>
-              <h5 className="text-sm font-semibold text-[#F4F2EE] mb-4">Catalog</h5>
+              <h5 className="text-sm font-semibold text-[#F4F2EE] mb-4">
+                Catalog
+              </h5>
               <ul className="space-y-2.5 text-base">
                 <li>
                   <a href="/shop" className="hover:text-[#E8A03A]">
@@ -81,22 +98,34 @@ export const Footer: React.FC = () => {
                   </a>
                 </li>
                 <li>
-                  <a href="/shop?series=demon-slayer" className="hover:text-[#E8A03A]">
+                  <a
+                    href="/shop?series=demon-slayer"
+                    className="hover:text-[#E8A03A]"
+                  >
                     Demon Slayer
                   </a>
                 </li>
                 <li>
-                  <a href="/shop?series=valorant" className="hover:text-[#E8A03A]">
+                  <a
+                    href="/shop?series=valorant"
+                    className="hover:text-[#E8A03A]"
+                  >
                     Valorant
                   </a>
                 </li>
                 <li>
-                  <a href="/shop?series=zenless-zone-zero" className="hover:text-[#E8A03A]">
+                  <a
+                    href="/shop?series=zenless-zone-zero"
+                    className="hover:text-[#E8A03A]"
+                  >
                     Zenless Zone Zero
                   </a>
                 </li>
                 <li>
-                  <a href="/custom-order" className="text-[#E8A03A] hover:underline">
+                  <a
+                    href="/custom-order"
+                    className="text-[#E8A03A] hover:underline"
+                  >
                     Custom commission
                   </a>
                 </li>
@@ -104,7 +133,9 @@ export const Footer: React.FC = () => {
             </div>
 
             <div>
-              <h5 className="text-sm font-semibold text-[#F4F2EE] mb-4">Information</h5>
+              <h5 className="text-sm font-semibold text-[#F4F2EE] mb-4">
+                Information
+              </h5>
               <ul className="space-y-2.5 text-base">
                 <li>
                   <a href="/about" className="hover:text-[#E8A03A]">
@@ -141,7 +172,9 @@ export const Footer: React.FC = () => {
           </div>
 
           <div className="md:col-span-4 space-y-3">
-            <h5 className="text-sm font-semibold text-[#F4F2EE]">Release updates</h5>
+            <h5 className="text-sm font-semibold text-[#F4F2EE]">
+              Release updates
+            </h5>
             <p className="text-base text-[#A09FA8]">
               Receive restock alerts and commission slot announcements.
             </p>
@@ -159,7 +192,9 @@ export const Footer: React.FC = () => {
               </Button>
             </form>
             {isSubscribed && (
-              <p className="text-sm text-[#4CAF7D]">Subscribed to studio updates.</p>
+              <p className="text-sm text-[#4CAF7D]">
+                Subscribed to studio updates.
+              </p>
             )}
           </div>
         </div>

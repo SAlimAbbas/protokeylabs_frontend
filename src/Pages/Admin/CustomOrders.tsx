@@ -114,7 +114,7 @@ export const AdminCustomOrders: React.FC = () => {
                 <h3 className="text-lg font-semibold text-[#F4F2EE]">{c.character_name}</h3>
                 <div className="text-sm text-[#A09FA8]">{c.series_reference || 'Original character'}</div>
                 <div className="text-xs font-mono text-[#A09FA8] pt-1 space-y-0.5">
-                  <div>Scale: {c.size_preference}</div>
+                  <div>Scale: {c.size_preference === 'life_size' ? 'Life size' : c.size_preference}</div>
                   <div>Client: {c.name}</div>
                   {c.quoted_price && <div className="text-[#4CAF7D]">Quoted: ${Number(c.quoted_price).toFixed(2)} USD</div>}
                 </div>
@@ -160,8 +160,10 @@ export const AdminCustomOrders: React.FC = () => {
             <div className="p-3.5 rounded-[6px] bg-[#181818] border border-[#262626] space-y-1 text-[#F4F2EE]">
               <div><span className="text-[#A09FA8]">Client:</span> {selectedCommission.name} ({selectedCommission.email})</div>
               <div><span className="text-[#A09FA8]">Series:</span> {selectedCommission.series_reference || 'N/A'}</div>
-              <div><span className="text-[#A09FA8]">Size:</span> {selectedCommission.size_preference}</div>
-              <div><span className="text-[#A09FA8]">Budget:</span> {selectedCommission.budget_range || 'Unspecified'}</div>
+              <div><span className="text-[#A09FA8]">Size:</span> {selectedCommission.size_preference === 'life_size' ? 'Life size' : selectedCommission.size_preference}</div>
+              {selectedCommission.budget_range && (
+                <div><span className="text-[#A09FA8]">Budget:</span> {selectedCommission.budget_range}</div>
+              )}
               {selectedCommission.notes && <div className="pt-1 text-[#A09FA8]">{selectedCommission.notes}</div>}
             </div>
 

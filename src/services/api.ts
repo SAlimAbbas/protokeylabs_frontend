@@ -187,7 +187,7 @@ export const customerApi = {
 
 export const adminApi = {
   login: async (data: Record<string, unknown>) => (await apiClient.post('/admin/auth/login', data)).data,
-  verifyMfa: async (data: { mfa_token: string; code: string }) =>
+  verifyMfa: async (data: { mfa_token: string; code: string; remember?: boolean; remember_device?: boolean }) =>
     (await apiClient.post('/admin/auth/mfa/verify', data)).data,
   mfaSetup: async (data: { current_password: string; current_code?: string }) =>
     (await apiClient.post('/admin/auth/mfa/setup', data)).data,
@@ -211,7 +211,8 @@ export const adminApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     })).data,
 
-  getProducts: async (page = 1) => (await apiClient.get('/admin/products', { params: { page } })).data,
+  getProducts: async (page = 1, perPage = 24) =>
+    (await apiClient.get('/admin/products', { params: { page, per_page: perPage } })).data,
   createProduct: async (data: Record<string, unknown>) => (await apiClient.post('/admin/products', data)).data,
   updateProduct: async (id: number, data: Record<string, unknown>) => (await apiClient.put(`/admin/products/${id}`, data)).data,
   deleteProduct: async (id: number) => (await apiClient.delete(`/admin/products/${id}`)).data,
@@ -231,6 +232,10 @@ export const adminApi = {
   deleteCoupon: async (id: number) => (await apiClient.delete(`/admin/coupons/${id}`)).data,
 
   getReviews: async (page = 1) => (await apiClient.get('/admin/reviews', { params: { page } })).data,
+  createReview: async (formData: FormData) =>
+    (await apiClient.post('/admin/reviews', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })).data,
   toggleReviewApproved: async (id: number) => (await apiClient.patch(`/admin/reviews/${id}/toggle-approved`)).data,
   replyReview: async (id: number, reply: string) => (await apiClient.post(`/admin/reviews/${id}/reply`, { admin_reply: reply })).data,
   deleteReview: async (id: number) => (await apiClient.delete(`/admin/reviews/${id}`)).data,
