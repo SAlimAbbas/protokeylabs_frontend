@@ -15,7 +15,8 @@ interface CustomOrderRow {
   email: string
   notes?: string
   status: string
-  quoted_price?: number
+  quoted_price?: number | null
+  quoted_price_inr?: number | null
   admin_notes?: string
   reference_images?: string[]
   created_at: string
@@ -28,7 +29,8 @@ export const AdminCustomOrders: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [selectedCommission, setSelectedCommission] = useState<CustomOrderRow | null>(null)
   const [status, setStatus] = useState('')
-  const [quotedPrice, setQuotedPrice] = useState('')
+  const [quotedPriceInr, setQuotedPriceInr] = useState('')
+  const [inrRate, setInrRate] = useState(83.5)
   const [notes, setNotes] = useState('')
   const [updating, setUpdating] = useState(false)
   const [msg, setMsg] = useState('')
@@ -38,6 +40,9 @@ export const AdminCustomOrders: React.FC = () => {
       setLoading(true)
       const res = await adminApi.getCustomOrders(targetPage)
       setCommissions(res.customOrders || [])
+      if (typeof res.inr_rate === 'number' && res.inr_rate > 0) {
+        setInrRate(res.inr_rate)
+      }
       setPagination(res.pagination || null)
       setPage(targetPage)
     } catch (e) {
@@ -54,7 +59,7 @@ export const AdminCustomOrders: React.FC = () => {
   const openModal = (c: CustomOrderRow) => {
     setSelectedCommission(c)
     setStatus(c.status || 'new')
-    setQuotedPrice(c.quoted_price ? String(c.quoted_price) : '')
+    setQuotedPriceInr(c.quoted_price_inr != null ? String(c.quoted_price_inr) : '')
     setNotes(c.admin_notes || '')
   }
 
@@ -64,9 +69,12 @@ export const AdminCustomOrders: React.FC = () => {
     try {
       const res = await adminApi.updateCustomOrder(selectedCommission.id, {
         status,
-        quoted_price: quotedPrice ? parseFloat(quotedPrice) : null,
+        quoted_price_inr: quotedPriceInr !== '' ? parseFloat(quotedPriceInr) : null,
         admin_notes: notes,
       })
+      if (typeof res.inr_rate === 'number' && res.inr_rate > 0) {
+        setInrRate(res.inr_rate)
+      }
       setSelectedCommission(res.customOrder)
       setMsg('Custom order updated.')
       loadCommissions()
@@ -116,7 +124,18 @@ export const AdminCustomOrders: React.FC = () => {
                 <div className="text-xs font-mono text-[#A09FA8] pt-1 space-y-0.5">
                   <div>Scale: {c.size_preference === 'life_size' ? 'Life size' : c.size_preference}</div>
                   <div>Client: {c.name}</div>
-                  {c.quoted_price && <div className="text-[#4CAF7D]">Quoted: ${Number(c.quoted_price).toFixed(2)} USD</div>}
+                  {c.quoted_price_inr != null ? (
+                    <div className="text-[#4CAF7D]">
+                      Quoted: ₹{Number(c.quoted_price_inr).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} INR
+                      {c.quoted_price != null && (
+                        <span className="text-[#A09FA8]"> (~${Number(c.quoted_price).toFixed(2)} USD)</span>
+                      )}
+                    </div>
+                  ) : (
+                    c.quoted_price != null && (
+                      <div className="text-[#4CAF7D]">Quoted: ${Number(c.quoted_price).toFixed(2)} USD</div>
+                    )
+                  )}
                 </div>
               </div>
 
@@ -205,14 +224,26 @@ export const AdminCustomOrders: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#A09FA8] mb-1">Quote price</label>
+                <label className="block text-sm font-medium text-[#A09FA8] mb-1">Quote price (₹ INR)</label>
                 <input
                   type="number"
                   step="0.01"
-                  value={quotedPrice}
-                  onChange={(e) => setQuotedPrice(e.target.value)}
+                  placeholder="e.g. 5500"
+                  value={quotedPriceInr}
+                  onChange={(e) => setQuotedPriceInr(e.target.value)}
                   className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3 py-2 text-base font-mono text-[#F4F2EE]"
                 />
+                {quotedPriceInr !== '' && !Number.isNaN(Number(quotedPriceInr)) ? (
+                  <p className="text-xs font-mono text-[#A09FA8] mt-1">
+                    = approx. ${(Number(quotedPriceInr) / inrRate).toFixed(2)} USD (rate 1 USD = ₹{inrRate.toFixed(2)})
+                  </p>
+                ) : (
+                  selectedCommission.quoted_price_inr == null && selectedCommission.quoted_price != null && (
+                    <p className="text-xs font-mono text-[#E8A03A] mt-1">
+                      Previous entry saved as ${Number(selectedCommission.quoted_price).toFixed(2)} USD — enter exact INR quote above.
+                    </p>
+                  )
+                )}
               </div>
 
               <div>
