@@ -69,12 +69,30 @@ export function useMoney() {
   const rate = currency === 'USD' ? 1 : rates[currency] || 1
   const activeCurrency = currency !== 'USD' && rates[currency] > 0 ? currency : 'USD'
 
-  const format = (usdAmount: number | string): string => {
+  const format = (usdAmount: number | string, inrAmount?: number | string | null): string => {
+    if (
+      activeCurrency === 'INR' &&
+      inrAmount !== undefined &&
+      inrAmount !== null &&
+      inrAmount !== '' &&
+      Number.isFinite(Number(inrAmount))
+    ) {
+      return getFormatter('INR').format(Number(inrAmount))
+    }
     const num = Number(usdAmount) || 0
     return getFormatter(activeCurrency).format(num * (activeCurrency === 'USD' ? 1 : rate))
   }
 
-  const convert = (usdAmount: number | string): number => {
+  const convert = (usdAmount: number | string, inrAmount?: number | string | null): number => {
+    if (
+      activeCurrency === 'INR' &&
+      inrAmount !== undefined &&
+      inrAmount !== null &&
+      inrAmount !== '' &&
+      Number.isFinite(Number(inrAmount))
+    ) {
+      return Number(inrAmount)
+    }
     const num = Number(usdAmount) || 0
     return num * (activeCurrency === 'USD' ? 1 : rate)
   }

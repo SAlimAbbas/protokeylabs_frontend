@@ -14,7 +14,7 @@ import { CartIcon2, CloseIcon, Trash2Icon } from "./icons";
 export const CartDrawer: React.FC = () => {
   const navigate = useNavigate();
   const { cartDrawerOpen, closeCartDrawer } = useUIStore();
-  const { items, updateQty, removeItem, subtotal, total, itemCount } =
+  const { items, updateQty, removeItem, subtotal, inrSubtotal, discount, total, itemCount } =
     useCartStore();
   const gatewayCurrency = useCurrencyStore((s) => s.gatewayCurrency);
   const currencyRates = useCurrencyStore((s) => s.rates);
@@ -50,6 +50,13 @@ export const CartDrawer: React.FC = () => {
   );
 
   const currentSubtotal = subtotal();
+  const exactInrSubtotal = inrSubtotal();
+  const currentTotalUsd = total();
+  const exactInrTotal = exactInrSubtotal !== null && discount() === 0 ? exactInrSubtotal : null;
+  const gatewayConvertedAmount =
+    gatewayCurrency === "INR" && exactInrTotal !== null
+      ? exactInrTotal
+      : currentTotalUsd * (currencyRates[gatewayCurrency] || 1);
 
   if (!cartDrawerOpen) return null;
 
@@ -130,7 +137,7 @@ export const CartDrawer: React.FC = () => {
                         <span className="text-xs text-[#E8A03A]">
                           {item.series}
                         </span>
-                        {item.scale && (
+                        {item.scale && item.has_scales !== false && item.scale !== "Standard" && (
                           <span className="text-xs font-mono text-[#A09FA8]">
                             {item.scale}
                           </span>
@@ -172,7 +179,10 @@ export const CartDrawer: React.FC = () => {
                         className="font-mono tabular-nums text-base font-semibold text-[#F4F2EE]"
                         title={money.rateTitle}
                       >
-                        {money.format(item.price * item.qty)}
+                        {money.format(
+                          item.price * item.qty,
+                          item.price_inr != null ? Number(item.price_inr) * item.qty : null,
+                        )}
                       </span>
                     </div>
                   </div>
@@ -190,7 +200,7 @@ export const CartDrawer: React.FC = () => {
                     className="font-mono tabular-nums text-[#F4F2EE]"
                     title={money.rateTitle}
                   >
-                    {money.format(currentSubtotal)}
+                    {money.format(currentSubtotal, exactInrSubtotal)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-xs text-[#A09FA8]">
@@ -203,7 +213,7 @@ export const CartDrawer: React.FC = () => {
                     className="font-mono tabular-nums text-lg text-[#E8A03A]"
                     title={money.rateTitle}
                   >
-                    {money.format(total())}
+                    {money.format(currentTotalUsd, exactInrTotal)}
                   </span>
                 </div>
                 {gatewayCurrency !== "USD" &&
@@ -211,16 +221,16 @@ export const CartDrawer: React.FC = () => {
                   <p className="text-xs text-[#A09FA8]">
                     Online checkout processes in {gatewayCurrency} (
                     {formatConvertedAmount(
-                      total() * currencyRates[gatewayCurrency],
+                      gatewayConvertedAmount,
                       gatewayCurrency,
                     )}
-                    ; catalog base {money.formatUsd(total())} USD).
+                    ; catalog base {money.formatUsd(currentTotalUsd)} USD).
                   </p>
                 ) : (
                   money.currency !== "USD" && (
                     <p className="text-xs text-[#A09FA8]">
-                      Charged as {money.formatUsd(total())} USD; approximate
-                      local total {money.format(total())}.
+                      Charged as {money.formatUsd(currentTotalUsd)} USD; approximate
+                      local total {money.format(currentTotalUsd, exactInrTotal)}.
                     </p>
                   )
                 )}

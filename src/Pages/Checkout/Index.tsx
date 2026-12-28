@@ -84,7 +84,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
-  const { items, coupon, removeCoupon, subtotal, discount, clearCart } =
+  const { items, coupon, removeCoupon, subtotal, inrSubtotal, discount, clearCart } =
     useCartStore();
   const { addToast } = useUIStore();
   const storeGatewayCurrency = useCurrencyStore((s) => s.gatewayCurrency);
@@ -132,6 +132,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
 
   const [serverQuote, setServerQuote] = useState<{
     subtotal: number;
+    subtotal_inr?: number | null;
     discount_amount: number;
     shipping_required?: boolean;
     shipping_charge: number | null;
@@ -285,6 +286,10 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
     codEnabled &&
     (serverQuote ? serverQuote.cod_allowed !== false : false);
   const currentSubtotal = serverQuote ? serverQuote.subtotal : subtotal();
+  const currentSubtotalInr =
+    serverQuote?.subtotal_inr !== undefined
+      ? serverQuote.subtotal_inr
+      : inrSubtotal();
   const currentDiscount = serverQuote
     ? serverQuote.discount_amount
     : discount();
@@ -295,6 +300,12 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
   const grandTotal = quoteHasShipping
     ? serverQuote!.total
     : Math.max(0, currentSubtotal - currentDiscount);
+  const grandTotalInr =
+    serverQuote?.display_currency === "INR" && serverQuote?.display_total != null
+      ? serverQuote.display_total
+      : !serverQuote && currentDiscount === 0 && currentSubtotalInr != null
+        ? currentSubtotalInr
+        : null;
   const displayCollectibleTotal =
     quoteHasShipping &&
     serverQuote?.display_currency === money.currency &&
@@ -914,11 +925,11 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                     onClick={handleFinalPayment}
                   >
                     {paymentMethod === "cod"
-                      ? `Place COD order ${money.format(grandTotal)}`
+                      ? `Place COD order ${money.format(grandTotal, grandTotalInr)}`
                       : hasGatewayConvertedAmount
                         ? money.currency === effectiveGatewayCurrency
                           ? `Pay ${formatConvertedAmount(gatewayTotal, effectiveGatewayCurrency)}`
-                          : `Pay ${formatConvertedAmount(gatewayTotal, effectiveGatewayCurrency)} (${money.format(grandTotal)})`
+                          : `Pay ${formatConvertedAmount(gatewayTotal, effectiveGatewayCurrency)} (${money.format(grandTotal, grandTotalInr)})`
                         : `Pay ${formatUsd(grandTotal)} USD`}
                   </Button>
                 </div>
@@ -962,9 +973,14 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                     </h5>
                     <div className="flex items-center gap-2 mt-0.5 text-xs text-[#A09FA8]">
                       <span>Qty: {it.qty}</span>
-                      {it.scale && (
+                      {it.scale && it.has_scales !== false && it.scale !== "Standard" && (
                         <span className="font-mono text-[#E8A03A]">
                           Scale: {it.scale}
+                        </span>
+                      )}
+                      {it.version && (
+                        <span className="font-mono text-[#A09FA8]">
+                          · {it.version}
                         </span>
                       )}
                     </div>
@@ -973,7 +989,10 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                     className="font-mono tabular-nums text-xs font-bold text-[#E8A03A]"
                     title={money.rateTitle}
                   >
-                    {money.format(it.price * it.qty)}
+                    {money.format(
+                      it.price * it.qty,
+                      it.price_inr != null ? Number(it.price_inr) * it.qty : null,
+                    )}
                   </span>
                 </div>
               ))}
@@ -986,7 +1005,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                   className="font-mono tabular-nums font-bold text-[#F4F2EE]"
                   title={money.rateTitle}
                 >
-                  {money.format(currentSubtotal)}
+                  {money.format(currentSubtotal, currentSubtotalInr)}
                 </span>
               </div>
               {currentDiscount > 0 && (
@@ -1030,7 +1049,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                   className="font-mono tabular-nums text-xl font-bold text-[#E8A03A]"
                   title={money.rateTitle}
                 >
-                  {quoteError ? "—" : money.format(grandTotal)}
+                  {quoteError ? "—" : money.format(grandTotal, grandTotalInr)}
                 </span>
               </div>
               {!quoteError && (
@@ -1040,7 +1059,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                       money.currency !== "USD" && (
                         <p>
                           Charged as {formatUsd(grandTotal)} USD; approximate
-                          local price {money.format(grandTotal)}.
+                          local price {money.format(grandTotal, grandTotalInr)}.
                         </p>
                       )
                     ) : hasGatewayConvertedAmount ? (
@@ -1066,7 +1085,7 @@ export const CheckoutIndex: React.FC<CheckoutIndexProps> = ({
                     money.currency !== "USD" && (
                       <p>
                         Charged as {formatUsd(grandTotal)} USD; approximate
-                        local price {money.format(grandTotal)}.
+                        local price {money.format(grandTotal, grandTotalInr)}.
                       </p>
                     )
                   )}

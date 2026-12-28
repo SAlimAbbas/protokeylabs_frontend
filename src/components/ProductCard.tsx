@@ -173,17 +173,26 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     addItem({
       product_id: product.id,
       variation_id: defaultVar?.id,
+      has_scales: product.has_scales,
       scale: defaultVar?.scale,
       height_cm: defaultVar?.height_cm,
       name: product.name,
       slug: product.slug,
       image: currentImg,
       price: defaultVar ? Number(defaultVar.price) : Number(product.price),
-      compare_price: defaultVar?.compare_price
-        ? Number(defaultVar.compare_price)
+      compare_price: defaultVar
+        ? defaultVar.compare_price
+          ? Number(defaultVar.compare_price)
+          : null
         : product.compare_price
           ? Number(product.compare_price)
           : null,
+      price_inr: defaultVar
+        ? defaultVar.price_inr ?? product.price_inr ?? null
+        : product.price_inr ?? null,
+      compare_price_inr: defaultVar
+        ? defaultVar.compare_price_inr ?? null
+        : product.compare_price_inr ?? null,
       qty: 1,
       stock_qty: effectiveStock,
       series: product.series?.name || "ProtoKeyLabs",
@@ -293,11 +302,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <span
               className={`font-mono tabular-nums text-sm sm:text-base font-semibold ${isOnSale ? "text-[#E5605A]" : "text-[#F4F2EE]"}`}
             >
-              {money.format(product.price)}
+              {money.format(product.price, product.price_inr)}
             </span>
             {isOnSale && (
               <span className="font-mono tabular-nums text-xs text-[#A09FA8] line-through">
-                {money.format(product.compare_price ?? 0)}
+                {money.format(product.compare_price ?? 0, product.compare_price_inr)}
               </span>
             )}
             {product.stock_qty <= 5 && product.stock_qty > 0 && (

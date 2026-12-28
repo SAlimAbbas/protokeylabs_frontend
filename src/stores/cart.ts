@@ -20,6 +20,7 @@ interface CartStore {
   syncWithBackend: () => Promise<void>;
   itemCount: () => number;
   subtotal: () => number;
+  inrSubtotal: () => number | null;
   discount: () => number;
   total: () => number;
 }
@@ -161,6 +162,8 @@ export const useCartStore = create<CartStore>()(
                   height_cm: variation.height_cm,
                   price: Number(variation.price),
                   compare_price: variation.compare_price ? Number(variation.compare_price) : item.compare_price,
+                  price_inr: variation.price_inr !== undefined ? variation.price_inr : item.price_inr,
+                  compare_price_inr: variation.compare_price_inr !== undefined ? variation.compare_price_inr : item.compare_price_inr,
                   stock_qty: variation.stock_qty,
                   qty: Math.min(item.qty, Math.max(1, variation.stock_qty)),
                 }
@@ -214,6 +217,15 @@ export const useCartStore = create<CartStore>()(
 
       subtotal: () => {
         return get().items.reduce((sum, item) => sum + item.price * item.qty, 0);
+      },
+
+      inrSubtotal: () => {
+        const list = get().items;
+        if (list.length === 0) return null;
+        if (list.some((item) => item.price_inr === undefined || item.price_inr === null)) {
+          return null;
+        }
+        return list.reduce((sum, item) => sum + Number(item.price_inr) * item.qty, 0);
       },
 
       discount: () => {

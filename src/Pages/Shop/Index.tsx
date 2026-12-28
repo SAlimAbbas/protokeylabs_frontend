@@ -189,6 +189,10 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
     apiMinPrice,
     Number(data?.max_price ?? 250) || 250,
   );
+  const apiMinPriceInr: number | null =
+    data?.min_price_inr != null ? Number(data.min_price_inr) : null;
+  const apiMaxPriceInr: number | null =
+    data?.max_price_inr != null ? Number(data.max_price_inr) : null;
 
   const totalPages: number = data?.products?.last_page || 1;
   const totalCount: number = data?.products?.total ?? productsList.length;
@@ -403,11 +407,11 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
                   Price{" "}
                   {priceMin !== null
                     ? money.format(priceMin)
-                    : money.format(apiMinPrice)}
+                    : money.format(apiMinPrice, apiMinPriceInr)}
                   –
                   {priceMax !== null
                     ? money.format(priceMax)
-                    : money.format(apiMaxPrice)}
+                    : money.format(apiMaxPrice, apiMaxPriceInr)}
                 </span>
                 <CloseIcon className="w-3 h-3 shrink-0" />
               </button>
@@ -579,7 +583,9 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
                       className="font-mono font-semibold text-[#E8A03A]"
                       title={money.rateTitle}
                     >
-                      {money.format(effectiveMaxSlider)}
+                      {priceMax !== null && priceMax < apiMaxPrice
+                        ? money.format(effectiveMaxSlider)
+                        : money.format(apiMaxPrice, apiMaxPriceInr)}
                     </span>
                   </div>
                   <input
@@ -599,8 +605,8 @@ export const ShopIndex: React.FC<ShopIndexProps> = ({
                     className="w-full accent-[#E8A03A] cursor-pointer"
                   />
                   <div className="flex items-center justify-between text-[11px] font-mono text-[#A09FA8]">
-                    <span>{money.format(apiMinPrice)}</span>
-                    <span>{money.format(apiMaxPrice)}</span>
+                    <span>{money.format(apiMinPrice, apiMinPriceInr)}</span>
+                    <span>{money.format(apiMaxPrice, apiMaxPriceInr)}</span>
                   </div>
                 </div>
               )}

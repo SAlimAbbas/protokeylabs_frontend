@@ -118,6 +118,8 @@ export interface Product {
   weight_kg?: number;
   height_cm?: number;
   material?: string;
+  has_scales?: boolean;
+  custom_fields?: Array<{ label: string; value: string }>;
   stock_qty: number;
   estimated_weeks_min?: number;
   estimated_weeks_max?: number;
@@ -173,6 +175,7 @@ export interface ReviewStats {
 export interface CartItem {
   product_id: number;
   variation_id?: number;
+  has_scales?: boolean;
   scale?: string;
   version?: string | null;
   version_extra_inr?: number | null;
@@ -182,6 +185,8 @@ export interface CartItem {
   image: string;
   price: number;
   compare_price: number | null;
+  price_inr?: number | null;
+  compare_price_inr?: number | null;
   qty: number;
   stock_qty: number;
   series: string;

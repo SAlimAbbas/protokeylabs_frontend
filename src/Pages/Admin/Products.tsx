@@ -38,6 +38,8 @@ interface AdminProductRow {
   material?: string
   height_cm?: number | null
   weight_kg?: number | null
+  has_scales?: boolean
+  custom_fields?: Array<{ label: string; value: string }>
   is_active: boolean
   is_featured?: boolean
   is_new_arrival?: boolean
@@ -51,14 +53,18 @@ interface AdminProductRow {
 interface AdminScaleOption {
   id?: number
   scale: string
-  height_cm: number
-  price_inr: number
-  compare_price_inr: number | null
-  floor_price_inr?: number | null
-  stock_qty: number
+  height_cm: number | string
+  price_inr: number | string
+  compare_price_inr: number | string | null
+  stock_qty: number | string
   sku: string
   is_default: boolean
   image_urls: string[]
+}
+
+interface AdminCustomField {
+  label: string
+  value: string
 }
 
 interface AdminVersionOption {
@@ -86,6 +92,7 @@ export const AdminProducts: React.FC = () => {
   const [draggingMediaIdx, setDraggingMediaIdx] = useState<number | null>(null)
   const [scaleOptions, setScaleOptions] = useState<AdminScaleOption[]>([])
   const [versionOptions, setVersionOptions] = useState<AdminVersionOption[]>([])
+  const [customFields, setCustomFields] = useState<AdminCustomField[]>([])
   const [existingRawVariations, setExistingRawVariations] = useState<ProductVariation[]>([])
   const [mappingTarget, setMappingTarget] = useState<{ kind: 'scale' | 'version'; idx: number } | null>(null)
   const [customMediaUrl, setCustomMediaUrl] = useState('')
@@ -96,18 +103,19 @@ export const AdminProducts: React.FC = () => {
     name: '',
     series_id: '',
     category_id: '',
-    price_inr: '7500',
-    compare_price_inr: '9000',
+    has_scales: true,
+    price_inr: '',
+    compare_price_inr: '',
     sku: '',
-    stock_qty: '10',
+    stock_qty: '',
     estimated_weeks_min: '4',
     estimated_weeks_max: '8',
     short_description: '',
     description: '',
     materials_and_finish: '',
-    material: '8K UV Resin & Hand-Painted Acrylics',
-    height_cm: '25.0',
-    weight_kg: '0.8',
+    material: '',
+    height_cm: '',
+    weight_kg: '',
     is_active: true,
     is_featured: false,
     is_new_arrival: true,
@@ -154,57 +162,38 @@ export const AdminProducts: React.FC = () => {
     setMappingTarget(null)
     setExistingRawVariations([])
     setErrMsg('')
-    const code = Math.floor(100 + Math.random() * 900)
     setFormData({
       name: '',
       series_id: seriesList[0]?.id ? String(seriesList[0].id) : '',
       category_id: categories[0]?.id ? String(categories[0].id) : '',
-      price_inr: '7500',
-      compare_price_inr: '9000',
-      sku: `PKL-ART-${code}`,
-      stock_qty: '10',
+      has_scales: true,
+      price_inr: '',
+      compare_price_inr: '',
+      sku: '',
+      stock_qty: '',
       estimated_weeks_min: '4',
       estimated_weeks_max: '8',
       short_description: '',
       description: '',
       materials_and_finish: '',
-      material: '8K UV Resin & Hand-Painted Acrylics',
-      height_cm: '25.0',
-      weight_kg: '0.8',
+      material: '',
+      height_cm: '',
+      weight_kg: '',
       is_active: true,
       is_featured: false,
       is_new_arrival: true,
     })
     setMediaList([])
+    setCustomFields([])
     setScaleOptions([
       {
-        scale: '1/8',
-        height_cm: 21.0,
-        price_inr: 7500,
-        compare_price_inr: 9000,
-        stock_qty: 6,
-        sku: `PKL-ART-${code}-18`,
-        is_default: false,
-        image_urls: [],
-      },
-      {
-        scale: '1/6',
-        height_cm: 31.5,
-        price_inr: 12500,
-        compare_price_inr: 15000,
-        stock_qty: 5,
-        sku: `PKL-ART-${code}-16`,
+        scale: '',
+        height_cm: '',
+        price_inr: '',
+        compare_price_inr: null,
+        stock_qty: '',
+        sku: '',
         is_default: true,
-        image_urls: [],
-      },
-      {
-        scale: '1/4',
-        height_cm: 48.0,
-        price_inr: 24000,
-        compare_price_inr: 28500,
-        stock_qty: 2,
-        sku: `PKL-ART-${code}-14`,
-        is_default: false,
         image_urls: [],
       },
     ])
@@ -216,22 +205,50 @@ export const AdminProducts: React.FC = () => {
     setEditingProduct(p)
     setMappingTarget(null)
     setErrMsg('')
+    const prodHasScales = p.has_scales !== false
     const baseInr = toInr(p.price, p.price_inr)
     const compareInr =
-      p.compare_price_inr !== undefined && p.compare_price_inr !== null
+      p.compare_price_inr !== undefined && p.compare_price_inr !== null && Number(p.compare_price_inr) > 0
         ? Number(p.compare_price_inr)
-        : p.compare_price
+        : p.compare_price && Number(p.compare_price) > 0
         ? Number((Number(p.compare_price) * inrRate).toFixed(2))
+        : null
+
+    setCustomFields(
+      Array.isArray(p.custom_fields)
+        ? p.custom_fields.map((cf) => ({ label: cf?.label || '', value: cf?.value || '' }))
+        : []
+    )
+
+    const rawVars = p.variations || []
+    setExistingRawVariations(rawVars)
+
+    const firstDirectVar = rawVars.find((v) => !(v.version || '').trim()) || rawVars[0]
+    const directVarExtra = firstDirectVar ? Number(firstDirectVar.version_extra_inr ?? 0) : 0
+    const directPriceInr = firstDirectVar
+      ? Math.max(0, Number((toInr(firstDirectVar.price, firstDirectVar.price_inr) - directVarExtra).toFixed(2)))
+      : baseInr
+    const rawDirectCompare = firstDirectVar
+      ? firstDirectVar.compare_price_inr !== undefined && firstDirectVar.compare_price_inr !== null && Number(firstDirectVar.compare_price_inr) > 0
+        ? Number(firstDirectVar.compare_price_inr)
+        : firstDirectVar.compare_price && Number(firstDirectVar.compare_price) > 0
+        ? Number((Number(firstDirectVar.compare_price) * inrRate).toFixed(2))
+        : null
+      : compareInr
+    const directCompareInr =
+      rawDirectCompare !== null && rawDirectCompare > 0
+        ? Math.max(0, Number((rawDirectCompare - directVarExtra).toFixed(2)))
         : null
 
     setFormData({
       name: p.name || '',
       series_id: p.series_id ? String(p.series_id) : '',
       category_id: p.category_id ? String(p.category_id) : '',
-      price_inr: String(baseInr || ''),
-      compare_price_inr: compareInr ? String(compareInr) : '',
+      has_scales: prodHasScales,
+      price_inr: String((!prodHasScales ? directPriceInr : baseInr) || ''),
+      compare_price_inr: (!prodHasScales ? directCompareInr : compareInr) ? String(!prodHasScales ? directCompareInr : compareInr) : '',
       sku: p.sku || '',
-      stock_qty: String(p.stock_qty || 0),
+      stock_qty: String(firstDirectVar ? firstDirectVar.stock_qty : (p.stock_qty || 0)),
       estimated_weeks_min: String(p.estimated_weeks_min ?? 4),
       estimated_weeks_max: String(p.estimated_weeks_max ?? 8),
       short_description: p.short_description || '',
@@ -269,9 +286,6 @@ export const AdminProducts: React.FC = () => {
       setMediaList([])
     }
 
-    const rawVars = p.variations || []
-    setExistingRawVariations(rawVars)
-
     if (rawVars.length > 0) {
       const orderedScales = Array.from(new Set(rawVars.map((v) => v.scale).filter(Boolean)))
       const orderedVersions = Array.from(
@@ -291,22 +305,21 @@ export const AdminProducts: React.FC = () => {
         const sPriceInr = Math.max(0, Number((rawVarPrice - rawVarExtra).toFixed(2)))
         scaleBaseByName[scaleName] = sPriceInr
         const rawCompInr =
-          baseVar.compare_price_inr !== undefined && baseVar.compare_price_inr !== null
+          baseVar.compare_price_inr !== undefined && baseVar.compare_price_inr !== null && Number(baseVar.compare_price_inr) > 0
             ? Number(baseVar.compare_price_inr)
-            : baseVar.compare_price
+            : baseVar.compare_price && Number(baseVar.compare_price) > 0
             ? Number((Number(baseVar.compare_price) * inrRate).toFixed(2))
             : null
-        const sCompInr = rawCompInr !== null ? Math.max(0, Number((rawCompInr - rawVarExtra).toFixed(2))) : null
+        const sCompInr = rawCompInr !== null && rawCompInr > 0 ? Math.max(0, Number((rawCompInr - rawVarExtra).toFixed(2))) : null
 
         return {
           id: orderedVersions.length === 0 ? baseVar.id : undefined,
           scale: scaleName,
-          height_cm: Number(baseVar.height_cm ?? p.height_cm ?? 25),
+          height_cm: baseVar.height_cm ?? p.height_cm ?? '',
           price_inr: sPriceInr,
           compare_price_inr: sCompInr,
-          floor_price_inr: sPriceInr,
-          stock_qty: Number(baseVar.stock_qty ?? 5),
-          sku: baseVar.sku || `${p.sku || 'PKL'}-${scaleName.replace('/', '')}`,
+          stock_qty: Number(baseVar.stock_qty ?? 0),
+          sku: baseVar.sku || (p.sku ? `${p.sku}-${scaleName.replace('/', '')}` : ''),
           is_default: group.some((v) => v.is_default) || (sIdx === 0 && !rawVars.some((v) => v.is_default)),
           image_urls: orderedVersions.length === 0 && Array.isArray(baseVar.image_urls) ? baseVar.image_urls : [],
         }
@@ -346,12 +359,11 @@ export const AdminProducts: React.FC = () => {
     } else {
       setScaleOptions([
         {
-          scale: '1/6',
-          height_cm: Number(p.height_cm) || 26.0,
-          price_inr: baseInr || 8500,
+          scale: prodHasScales ? '1/6' : 'Standard',
+          height_cm: p.height_cm ?? '',
+          price_inr: baseInr || '',
           compare_price_inr: compareInr,
-          floor_price_inr: baseInr || null,
-          stock_qty: p.stock_qty || 5,
+          stock_qty: p.stock_qty ?? 0,
           sku: p.sku || '',
           is_default: true,
           image_urls: [],
@@ -447,26 +459,40 @@ export const AdminProducts: React.FC = () => {
     reorderMedia(idx, 0)
   }
 
-  const addScalePreset = (scaleName: string, approxHeight: number, priceMultiplier: number) => {
-    const firstScale = scaleOptions[0]
-    const baseInr = firstScale?.price_inr || parseFloat(formData.price_inr) || 7500
-    const baseCompInr = firstScale?.compare_price_inr ?? (formData.compare_price_inr ? parseFloat(formData.compare_price_inr) : null)
-    const nextPriceInr = Math.round(baseInr * priceMultiplier)
-    const nextCompInr = baseCompInr ? Math.round(baseCompInr * priceMultiplier) : null
+  const addScalePreset = (scaleName: string, approxHeight: number) => {
+    const newRow: AdminScaleOption = {
+      scale: scaleName,
+      height_cm: approxHeight || '',
+      price_inr: '',
+      compare_price_inr: null,
+      stock_qty: '',
+      sku: formData.sku ? `${formData.sku}-${scaleName.replace('/', '')}` : '',
+      is_default: false,
+      image_urls: [],
+    }
 
-    setScaleOptions((prev) => [
-      ...prev,
-      {
-        scale: scaleName,
-        height_cm: approxHeight,
-        price_inr: nextPriceInr,
-        compare_price_inr: nextCompInr,
-        stock_qty: 5,
-        sku: `${formData.sku || 'PKL'}-${scaleName.replace('/', '')}`,
-        is_default: prev.length === 0,
-        image_urls: [],
-      },
-    ])
+    setScaleOptions((prev) => {
+      const onlyBlankPlaceholder =
+        prev.length === 1 &&
+        !String(prev[0].scale || '').trim() &&
+        String(prev[0].price_inr ?? '').trim() === ''
+      if (onlyBlankPlaceholder) {
+        return [{ ...newRow, is_default: true }]
+      }
+      return [...prev, { ...newRow, is_default: prev.length === 0 }]
+    })
+  }
+
+  const addCustomField = () => {
+    setCustomFields((prev) => [...prev, { label: '', value: '' }])
+  }
+
+  const updateCustomField = (index: number, key: 'label' | 'value', val: string) => {
+    setCustomFields((prev) => prev.map((row, idx) => (idx === index ? { ...row, [key]: val } : row)))
+  }
+
+  const removeCustomField = (index: number) => {
+    setCustomFields((prev) => prev.filter((_, idx) => idx !== index))
   }
 
   const updateScaleOption = (index: number, field: keyof AdminScaleOption, value: unknown) => {
@@ -546,18 +572,23 @@ export const AdminProducts: React.FC = () => {
   }
 
   const buildExpandedVariations = () => {
-    const activeScales = scaleOptions.length > 0 ? scaleOptions : [
-      {
-        scale: '1/6',
-        height_cm: parseFloat(formData.height_cm) || 26,
-        price_inr: parseFloat(formData.price_inr) || 7500,
-        compare_price_inr: formData.compare_price_inr ? parseFloat(formData.compare_price_inr) : null,
-        stock_qty: parseInt(formData.stock_qty, 10) || 5,
-        sku: formData.sku || 'PKL-VAR',
-        is_default: true,
-        image_urls: [],
-      },
-    ]
+    const activeScales = formData.has_scales
+      ? scaleOptions
+      : [
+          {
+            scale: 'Standard',
+            height_cm: formData.height_cm ? parseFloat(formData.height_cm) : '',
+            price_inr: formData.price_inr !== '' ? parseFloat(formData.price_inr) : 0,
+            compare_price_inr:
+              formData.compare_price_inr !== '' && parseFloat(formData.compare_price_inr) > 0
+                ? parseFloat(formData.compare_price_inr)
+                : null,
+            stock_qty: formData.stock_qty !== '' ? parseInt(formData.stock_qty, 10) : 0,
+            sku: formData.sku || '',
+            is_default: true,
+            image_urls: [],
+          },
+        ]
 
     const activeVersions = versionOptions.filter((v) => v.version.trim() !== '')
     const expanded: Array<{
@@ -566,7 +597,7 @@ export const AdminProducts: React.FC = () => {
       scale_label: string
       version: string | null
       version_extra_inr: number
-      height_cm: number
+      height_cm: number | null
       price_inr: number
       compare_price_inr: number | null
       price: number
@@ -575,7 +606,6 @@ export const AdminProducts: React.FC = () => {
       stock_qty: number
       is_default: boolean
       image_urls: string[]
-      floor_price_inr?: number | null
     }> = []
 
     const usedRawIds = new Set<number>()
@@ -603,87 +633,113 @@ export const AdminProducts: React.FC = () => {
       return undefined
     }
 
+    const resolveComp = (rawComp: number | string | null | undefined) => {
+      if (rawComp === null || rawComp === undefined || rawComp === '') return null
+      const num = Number(rawComp)
+      return Number.isFinite(num) && num > 0 ? num : null
+    }
+
+    const resolveHeight = (rawH: number | string | null | undefined) => {
+      if (rawH === null || rawH === undefined || rawH === '') return null
+      const num = Number(rawH)
+      return Number.isFinite(num) && num > 0 ? num : null
+    }
+
     if (activeVersions.length === 0) {
       activeScales.forEach((s, sIdx) => {
-        const match = findMatch(s.scale, null, true)
+        const scaleName = (s.scale || '').trim() || 'Standard'
+        const match = findMatch(scaleName, null, true)
         const priceInr = Number(s.price_inr || 0)
-        const compInr = s.compare_price_inr ? Number(s.compare_price_inr) : null
+        const compInr = resolveComp(s.compare_price_inr)
+        const heightNum = resolveHeight(s.height_cm)
         expanded.push({
           id: s.id ?? match?.id,
-          scale: s.scale,
-          scale_label: `${s.scale} Scale (~${s.height_cm} cm)`,
+          scale: scaleName,
+          scale_label:
+            scaleName === 'Standard'
+              ? 'Standard'
+              : heightNum
+              ? `${scaleName} Scale (~${heightNum} cm)`
+              : `${scaleName} Scale`,
           version: null,
           version_extra_inr: 0,
-          height_cm: s.height_cm,
+          height_cm: heightNum,
           price_inr: priceInr,
           compare_price_inr: compInr,
           price: Number((priceInr / inrRate).toFixed(2)),
           compare_price: compInr ? Number((compInr / inrRate).toFixed(2)) : null,
           sku: s.sku,
-          stock_qty: s.stock_qty,
+          stock_qty: Number(s.stock_qty || 0),
           is_default: Boolean(s.is_default || (sIdx === 0 && !activeScales.some((x) => x.is_default))),
           image_urls: s.image_urls || [],
-          floor_price_inr: match ? toInr(match.price, match.price_inr) : s.floor_price_inr,
         })
       })
     } else {
-      // Also automatically keep Base ("Standard", version: null) variations when all named versions are paid add-ons (> 0),
-      // so customers can freely select OR deselect optional versions like "With stand".
       const needsImplicitBase = activeVersions.every((v) => Number(v.extra_price_inr || 0) > 0)
       const explicitVersionDefault = activeVersions.some((v) => v.is_default)
 
-      // Claim exact (scale, version) matches FIRST before unversioned fallbacks so IDs/floors stay accurate.
       if (needsImplicitBase) {
         activeScales.forEach((s) => {
-          const baseExact = findMatch(s.scale, null, false)
+          const scaleName = (s.scale || '').trim() || 'Standard'
+          const baseExact = findMatch(scaleName, null, false)
           const priceInr = Number(s.price_inr || 0)
-          const compInr = s.compare_price_inr ? Number(s.compare_price_inr) : null
+          const compInr = resolveComp(s.compare_price_inr)
+          const heightNum = resolveHeight(s.height_cm)
           expanded.push({
             id: baseExact?.id,
-            scale: s.scale,
-            scale_label: `${s.scale} Scale (~${s.height_cm} cm)`,
+            scale: scaleName,
+            scale_label:
+              scaleName === 'Standard'
+                ? 'Standard'
+                : heightNum
+                ? `${scaleName} Scale (~${heightNum} cm)`
+                : `${scaleName} Scale`,
             version: null,
             version_extra_inr: 0,
-            height_cm: s.height_cm,
+            height_cm: heightNum,
             price_inr: priceInr,
             compare_price_inr: compInr,
             price: Number((priceInr / inrRate).toFixed(2)),
             compare_price: compInr ? Number((compInr / inrRate).toFixed(2)) : null,
             sku: baseExact?.sku || s.sku,
-            stock_qty: s.stock_qty,
+            stock_qty: Number(s.stock_qty || 0),
             is_default: Boolean(s.is_default && !explicitVersionDefault),
             image_urls: s.image_urls || [],
-            floor_price_inr: baseExact ? toInr(baseExact.price, baseExact.price_inr) : null,
           })
         })
       }
 
       activeScales.forEach((s) => {
         activeVersions.forEach((ver) => {
+          const scaleName = (s.scale || '').trim() || 'Standard'
           const verName = ver.version.trim()
-          const exactMatch = findMatch(s.scale, verName, false)
+          const exactMatch = findMatch(scaleName, verName, false)
           const extra = Math.max(0, Number(ver.extra_price_inr || 0))
-          const priceInr = Number(((s.price_inr || 0) + extra).toFixed(2))
-          const compInr = s.compare_price_inr
-            ? Number((Number(s.compare_price_inr) + extra).toFixed(2))
-            : null
+          const priceInr = Number((Number(s.price_inr || 0) + extra).toFixed(2))
+          const baseComp = resolveComp(s.compare_price_inr)
+          const compInr = baseComp ? Number((baseComp + extra).toFixed(2)) : null
+          const heightNum = resolveHeight(s.height_cm)
           const verCode = verName.slice(0, 5).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'VER'
           expanded.push({
             id: exactMatch?.id,
-            scale: s.scale,
-            scale_label: `${s.scale} Scale (~${s.height_cm} cm)`,
+            scale: scaleName,
+            scale_label:
+              scaleName === 'Standard'
+                ? 'Standard'
+                : heightNum
+                ? `${scaleName} Scale (~${heightNum} cm)`
+                : `${scaleName} Scale`,
             version: verName,
             version_extra_inr: extra,
-            height_cm: s.height_cm,
+            height_cm: heightNum,
             price_inr: priceInr,
             compare_price_inr: compInr,
             price: Number((priceInr / inrRate).toFixed(2)),
             compare_price: compInr ? Number((compInr / inrRate).toFixed(2)) : null,
-            sku: exactMatch?.sku || `${s.sku || formData.sku || 'PKL'}-${verCode}`,
-            stock_qty: s.stock_qty,
+            sku: exactMatch?.sku || (s.sku || formData.sku ? `${s.sku || formData.sku}-${verCode}` : ''),
+            stock_qty: Number(s.stock_qty || 0),
             is_default: Boolean(s.is_default && ver.is_default),
             image_urls: ver.image_urls.length > 0 ? ver.image_urls : s.image_urls || [],
-            floor_price_inr: exactMatch ? toInr(exactMatch.price, exactMatch.price_inr) : null,
           })
         })
       })
@@ -701,10 +757,28 @@ export const AdminProducts: React.FC = () => {
       setErrMsg('Full description is required.')
       return
     }
-    if (scaleOptions.length === 0) {
-      setErrMsg('Add at least one scale option.')
-      return
+    if (formData.has_scales) {
+      if (scaleOptions.length === 0) {
+        setErrMsg('Add at least one scale option, or switch off scale options for a non-scale product.')
+        return
+      }
+      for (const s of scaleOptions) {
+        if (!String(s.scale || '').trim()) {
+          setErrMsg('Each scale row needs a scale name (e.g. 1/8, 1/6, 1/4).')
+          return
+        }
+        if (s.price_inr === '' || Number(s.price_inr) <= 0) {
+          setErrMsg(`Enter a valid INR price for scale "${s.scale}".`)
+          return
+        }
+      }
+    } else {
+      if (formData.price_inr === '' || Number(formData.price_inr) <= 0) {
+        setErrMsg('Enter a valid INR base price.')
+        return
+      }
     }
+
     const wMin = parseInt(formData.estimated_weeks_min || '4', 10)
     const wMax = parseInt(formData.estimated_weeks_max || '8', 10)
     if (wMin < 1 || wMax < wMin) {
@@ -713,42 +787,43 @@ export const AdminProducts: React.FC = () => {
     }
 
     const expandedVariations = buildExpandedVariations()
-    for (const v of expandedVariations) {
-      if (v.floor_price_inr && v.price_inr + 1.0 < v.floor_price_inr) {
-        setErrMsg(
-          `Option "${v.scale}${v.version ? ' · ' + v.version : ''}" cannot be priced below ${formatConvertedAmount(
-            v.floor_price_inr,
-            'INR'
-          )} (saved prices can only stay the same or increase).`
-        )
-        return
-      }
-    }
 
     setSaving(true)
     setErrMsg('')
     try {
       const defaultVar = expandedVariations.find((v) => v.is_default) || expandedVariations[0]
       const basePriceInr = defaultVar ? defaultVar.price_inr : parseFloat(formData.price_inr) || 0
-      const baseCompareInr =
-        defaultVar?.compare_price_inr ??
-        (formData.compare_price_inr ? parseFloat(formData.compare_price_inr) : null)
+      const baseCompareInr = defaultVar
+        ? defaultVar.compare_price_inr
+        : formData.compare_price_inr && parseFloat(formData.compare_price_inr) > 0
+        ? parseFloat(formData.compare_price_inr)
+        : null
+
+      const totalStock = formData.has_scales
+        ? scaleOptions.reduce((sum, s) => sum + (Number(s.stock_qty) || 0), 0)
+        : parseInt(formData.stock_qty || '0', 10) || 0
+
+      const cleanCustomFields = customFields
+        .map((cf) => ({ label: cf.label.trim(), value: cf.value.trim() }))
+        .filter((cf) => cf.label !== '' && cf.value !== '')
 
       const payload = {
         ...formData,
+        has_scales: formData.has_scales,
+        custom_fields: cleanCustomFields,
         price_inr: basePriceInr,
         compare_price_inr: baseCompareInr,
         price: Number((basePriceInr / inrRate).toFixed(2)),
         compare_price: baseCompareInr ? Number((baseCompareInr / inrRate).toFixed(2)) : null,
         estimated_weeks_min: wMin,
         estimated_weeks_max: wMax,
-        stock_qty: scaleOptions.reduce((sum, s) => sum + (s.stock_qty || 0), 0) || parseInt(formData.stock_qty, 10),
+        stock_qty: totalStock,
         height_cm: defaultVar?.height_cm ?? (formData.height_cm ? parseFloat(formData.height_cm) : null),
         weight_kg: formData.weight_kg ? parseFloat(formData.weight_kg) : null,
         series_id: formData.series_id ? parseInt(formData.series_id, 10) : null,
         category_id: formData.category_id ? parseInt(formData.category_id, 10) : null,
         images: mediaList.map((m, idx) => ({ ...m, is_primary: idx === 0, sort_order: idx })),
-        variations: expandedVariations.map(({ floor_price_inr: _ignored, ...rest }) => rest),
+        variations: expandedVariations,
       }
 
       if (editingProduct) {
@@ -1217,40 +1292,77 @@ export const AdminProducts: React.FC = () => {
               </div>
 
               <div className="border-t border-[#262626] pt-5 space-y-5">
-                {/* 1. Scale Options */}
+                {/* Scale toggle */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-[8px] bg-[#0A0A0A] border border-[#262626]">
+                  <div>
+                    <div className="text-sm font-semibold text-[#F4F2EE]">
+                      Scale options toggle
+                    </div>
+                    <div className="text-xs text-[#A09FA8] mt-0.5">
+                      Choose whether this catalogue item uses scale sizes (1/8, 1/6, 1/4) or single direct pricing with custom text fields.
+                    </div>
+                  </div>
+                  <div className="inline-flex rounded-[6px] border border-[#262626] bg-[#121212] p-0.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, has_scales: true }))}
+                      className={`px-3 py-1.5 rounded-[5px] text-xs font-medium cursor-pointer ${
+                        formData.has_scales
+                          ? 'bg-[#E8A03A] text-[#0A0A0A] font-semibold'
+                          : 'text-[#A09FA8] hover:text-[#F4F2EE]'
+                      }`}
+                    >
+                      Uses scales
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, has_scales: false }))}
+                      className={`px-3 py-1.5 rounded-[5px] text-xs font-medium cursor-pointer ${
+                        !formData.has_scales
+                          ? 'bg-[#E8A03A] text-[#0A0A0A] font-semibold'
+                          : 'text-[#A09FA8] hover:text-[#F4F2EE]'
+                      }`}
+                    >
+                      No scale (Direct)
+                    </button>
+                  </div>
+                </div>
+
+                {/* 1. Scale Options OR Direct Pricing */}
+                {formData.has_scales ? (
                 <div className="space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <h3 className="text-base font-semibold text-[#F4F2EE]">1. Scale options (INR base pricing)</h3>
                       <p className="text-xs text-[#A09FA8] mt-0.5">
-                        Define size tiers and base INR prices for each scale.
+                        Define size tiers and exact INR prices. Leave Compare blank unless running a sale.
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
-                        onClick={() => addScalePreset('1/8', 21.0, 1.0)}
+                        onClick={() => addScalePreset('1/8', 21.0)}
                         className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
                       >
                         + 1/8 (21cm)
                       </button>
                       <button
                         type="button"
-                        onClick={() => addScalePreset('1/6', 31.5, 1.6)}
+                        onClick={() => addScalePreset('1/6', 31.5)}
                         className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
                       >
                         + 1/6 (31.5cm)
                       </button>
                       <button
                         type="button"
-                        onClick={() => addScalePreset('1/4', 48.0, 3.2)}
+                        onClick={() => addScalePreset('1/4', 48.0)}
                         className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE] text-xs font-mono cursor-pointer"
                       >
                         + 1/4 (48cm)
                       </button>
                       <button
                         type="button"
-                        onClick={() => addScalePreset('Custom', 25.0, 1.0)}
+                        onClick={() => addScalePreset('', 0)}
                         className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#E8A03A] text-[#E8A03A] text-xs font-mono cursor-pointer"
                       >
                         + Custom scale
@@ -1260,7 +1372,7 @@ export const AdminProducts: React.FC = () => {
 
                   <div className="space-y-3">
                     {scaleOptions.map((s, idx) => {
-                      const sInr = Number(s.price_inr ?? 0)
+                      const sInr = Number(s.price_inr || 0)
                       const usdHint = (sInr / inrRate).toFixed(2)
                       const mappedCount = s.image_urls.length
                       const isMappingOpen = mappingTarget?.kind === 'scale' && mappingTarget.idx === idx
@@ -1318,6 +1430,7 @@ export const AdminProducts: React.FC = () => {
                               <label className="block text-[#A09FA8] mb-1">Scale</label>
                               <input
                                 type="text"
+                                placeholder="e.g. 1/6"
                                 value={s.scale}
                                 onChange={(e) => updateScaleOption(idx, 'scale', e.target.value)}
                                 className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] font-mono focus:border-[#E8A03A] outline-none"
@@ -1327,9 +1440,17 @@ export const AdminProducts: React.FC = () => {
                               <label className="block text-[#A09FA8] mb-1">Height (cm)</label>
                               <input
                                 type="number"
+                                min="0"
                                 step="0.5"
-                                value={s.height_cm || ''}
-                                onChange={(e) => updateScaleOption(idx, 'height_cm', parseFloat(e.target.value) || 0)}
+                                placeholder="e.g. 31.5"
+                                value={s.height_cm}
+                                onChange={(e) =>
+                                  updateScaleOption(
+                                    idx,
+                                    'height_cm',
+                                    e.target.value === '' ? '' : parseFloat(e.target.value)
+                                  )
+                                }
                                 className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] font-mono focus:border-[#E8A03A] outline-none"
                               />
                             </div>
@@ -1338,24 +1459,32 @@ export const AdminProducts: React.FC = () => {
                               <input
                                 type="number"
                                 step="0.01"
-                                min={s.floor_price_inr ?? 0}
-                                value={s.price_inr ?? ''}
+                                min="0"
+                                placeholder="e.g. 15000"
+                                value={s.price_inr}
                                 onChange={(e) =>
-                                  updateScaleOption(idx, 'price_inr', e.target.value ? parseFloat(e.target.value) : 0)
+                                  updateScaleOption(
+                                    idx,
+                                    'price_inr',
+                                    e.target.value === '' ? '' : parseFloat(e.target.value)
+                                  )
                                 }
                                 className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#E8A03A] font-mono font-bold focus:border-[#E8A03A] outline-none"
                               />
-                              <div className="text-[10px] font-mono text-[#A09FA8] mt-1">
-                                ≈ ${usdHint} USD
-                                {s.floor_price_inr ? ` · Min ₹${s.floor_price_inr}` : ''}
-                              </div>
+                              {sInr > 0 && (
+                                <div className="text-[10px] font-mono text-[#A09FA8] mt-1">
+                                  ≈ ${usdHint} USD
+                                </div>
+                              )}
                             </div>
                             <div>
                               <label className="block text-[#A09FA8] mb-1">Compare (₹ INR)</label>
                               <input
                                 type="number"
                                 step="0.01"
-                                value={s.compare_price_inr || ''}
+                                min="0"
+                                placeholder="None"
+                                value={s.compare_price_inr ?? ''}
                                 onChange={(e) =>
                                   updateScaleOption(
                                     idx,
@@ -1370,8 +1499,16 @@ export const AdminProducts: React.FC = () => {
                               <label className="block text-[#A09FA8] mb-1">Stock</label>
                               <input
                                 type="number"
-                                value={s.stock_qty || 0}
-                                onChange={(e) => updateScaleOption(idx, 'stock_qty', parseInt(e.target.value, 10) || 0)}
+                                min="0"
+                                placeholder="0"
+                                value={s.stock_qty}
+                                onChange={(e) =>
+                                  updateScaleOption(
+                                    idx,
+                                    'stock_qty',
+                                    e.target.value === '' ? '' : parseInt(e.target.value, 10)
+                                  )
+                                }
                                 className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] font-mono focus:border-[#E8A03A] outline-none"
                               />
                             </div>
@@ -1379,6 +1516,7 @@ export const AdminProducts: React.FC = () => {
                               <label className="block text-[#A09FA8] mb-1">SKU</label>
                               <input
                                 type="text"
+                                placeholder="Optional SKU"
                                 value={s.sku || ''}
                                 onChange={(e) => updateScaleOption(idx, 'sku', e.target.value)}
                                 className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] font-mono focus:border-[#E8A03A] outline-none"
@@ -1429,16 +1567,141 @@ export const AdminProducts: React.FC = () => {
                     })}
                   </div>
                 </div>
+                ) : (
+                  <div className="space-y-3 rounded-[8px] border border-[#262626] p-4 bg-[#0A0A0A]">
+                    <div>
+                      <h3 className="text-base font-semibold text-[#F4F2EE]">1. Direct pricing (No scale)</h3>
+                      <p className="text-xs text-[#A09FA8] mt-0.5">
+                        Fixed INR pricing for products without scale tiers (e.g. keycaps, stands, accessories). Leave Compare blank unless running a sale.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                      <div>
+                        <label className="block text-[#A09FA8] mb-1">Base Price (₹ INR)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="e.g. 24000"
+                          value={formData.price_inr}
+                          onChange={(e) => setFormData({ ...formData, price_inr: e.target.value })}
+                          className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#E8A03A] font-mono font-bold focus:border-[#E8A03A] outline-none"
+                        />
+                        {Number(formData.price_inr || 0) > 0 && (
+                          <div className="text-[10px] font-mono text-[#A09FA8] mt-1">
+                            ≈ ${(Number(formData.price_inr) / inrRate).toFixed(2)} USD
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <label className="block text-[#A09FA8] mb-1">Compare (₹ INR)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="None"
+                          value={formData.compare_price_inr}
+                          onChange={(e) => setFormData({ ...formData, compare_price_inr: e.target.value })}
+                          className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#A09FA8] font-mono focus:border-[#E8A03A] outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[#A09FA8] mb-1">Stock</label>
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="0"
+                          value={formData.stock_qty}
+                          onChange={(e) => setFormData({ ...formData, stock_qty: e.target.value })}
+                          className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] font-mono focus:border-[#E8A03A] outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[#A09FA8] mb-1">Height / Size (cm, optional)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.5"
+                          placeholder="Optional"
+                          value={formData.height_cm}
+                          onChange={(e) => setFormData({ ...formData, height_cm: e.target.value })}
+                          className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] font-mono focus:border-[#E8A03A] outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
 
-                {/* 2. Version Options (Applies automatically to ALL scales above!) */}
+                {/* Custom specification text fields (useful for non-scale products or custom attributes) */}
                 <div className="space-y-3 pt-2 border-t border-[#262626]/70">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <h3 className="text-base font-semibold text-[#F4F2EE]">
-                        2. Version options (applies automatically to all scales)
+                        Custom text fields (optional)
                       </h3>
                       <p className="text-xs text-[#A09FA8] mt-0.5">
-                        Add versions once (e.g. With Mask, Without Mask, Double Character) and map their photos — they apply to every scale above automatically.
+                        Add custom labels and text values shown on the product page (e.g. Profile: OEM R1, Switch Fit: MX Stem, Edition: Desk Decor).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={addCustomField}
+                      className="px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#E8A03A] text-[#E8A03A] text-xs font-mono cursor-pointer w-fit"
+                    >
+                      + Add custom field
+                    </button>
+                  </div>
+
+                  {customFields.length > 0 && (
+                    <div className="space-y-2">
+                      {customFields.map((cf, cfIdx) => (
+                        <div key={cfIdx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-[#0A0A0A] border border-[#262626] rounded-[8px] p-3">
+                          <div className="sm:col-span-5">
+                            <input
+                              type="text"
+                              placeholder="Field label (e.g. Keycap Profile)"
+                              value={cf.label}
+                              onChange={(e) => updateCustomField(cfIdx, 'label', e.target.value)}
+                              className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#F4F2EE] focus:border-[#E8A03A] outline-none"
+                            />
+                          </div>
+                          <div className="sm:col-span-5">
+                            <input
+                              type="text"
+                              placeholder="Text value (e.g. OEM R1 · 1.5 cm)"
+                              value={cf.value}
+                              onChange={(e) => updateCustomField(cfIdx, 'value', e.target.value)}
+                              className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-2.5 py-1.5 text-xs text-[#E8A03A] focus:border-[#E8A03A] outline-none"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 text-right">
+                            <button
+                              type="button"
+                              onClick={() => removeCustomField(cfIdx)}
+                              className="px-2.5 py-1.5 rounded-[6px] border border-[#262626] text-xs text-[#E5605A] hover:border-[#E5605A] cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. Version Options (Applies automatically to ALL scales or base price!) */}
+                <div className="space-y-3 pt-2 border-t border-[#262626]/70">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-base font-semibold text-[#F4F2EE]">
+                        {formData.has_scales
+                          ? '2. Version options (applies automatically to all scales)'
+                          : '2. Version / edition options (optional)'}
+                      </h3>
+                      <p className="text-xs text-[#A09FA8] mt-0.5">
+                        {formData.has_scales
+                          ? 'Add versions once (e.g. With Mask, Without Mask, Double Character) and map their photos — they apply to every scale above automatically.'
+                          : 'Add optional finish or edition choices (e.g. Single Cap, Full Set, Matte) with photo mapping.'}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -1598,12 +1861,20 @@ export const AdminProducts: React.FC = () => {
                             </div>
 
                             <div className="text-[11px] font-mono text-[#A09FA8] flex flex-wrap gap-x-4 gap-y-1">
-                              <span>Applies to all {scaleOptions.length} scales:</span>
-                              {scaleOptions.map((s, sI) => (
-                                <span key={sI}>
-                                  {s.scale}: {formatConvertedAmount((s.price_inr || 0) + (Number(ver.extra_price_inr) || 0), 'INR')}
+                              {formData.has_scales ? (
+                                <>
+                                  <span>Applies to all {scaleOptions.length} scales:</span>
+                                  {scaleOptions.map((s, sI) => (
+                                    <span key={sI}>
+                                      {s.scale || 'Scale'}: {formatConvertedAmount((Number(s.price_inr) || 0) + (Number(ver.extra_price_inr) || 0), 'INR')}
+                                    </span>
+                                  ))}
+                                </>
+                              ) : (
+                                <span>
+                                  Total with version: {formatConvertedAmount((Number(formData.price_inr) || 0) + (Number(ver.extra_price_inr) || 0), 'INR')}
                                 </span>
-                              ))}
+                              )}
                             </div>
 
                             {isMappingOpen && (

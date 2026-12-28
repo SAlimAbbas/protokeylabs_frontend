@@ -23,6 +23,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
     assignVariation,
     clearCart,
     subtotal,
+    inrSubtotal,
     discount,
     total,
     itemCount,
@@ -71,8 +72,14 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
   const hasUnresolvedVariants = unresolvedVariantItems.length > 0;
 
   const currentSubtotal = subtotal();
+  const exactInrSubtotal = inrSubtotal();
   const currentDiscount = discount();
   const currentTotal = total();
+  const exactInrTotal = exactInrSubtotal !== null && currentDiscount === 0 ? exactInrSubtotal : null;
+  const gatewayConvertedTotal =
+    gatewayCurrency === "INR" && exactInrTotal !== null
+      ? exactInrTotal
+      : currentTotal * (currencyRates[gatewayCurrency] || 1);
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,7 +185,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                       <div className="flex-1 min-w-0 pr-2">
                         <div className="flex flex-wrap items-center gap-2 mb-1">
                           <Badge variant="series" series={item.series} />
-                          {item.scale && (
+                          {item.scale && item.has_scales !== false && item.scale !== "Standard" && (
                             <span className="font-mono text-xs text-[#E8A03A]">
                               {item.scale}
                             </span>
@@ -201,7 +208,10 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                           className="font-mono tabular-nums text-sm text-[#A09FA8] block mt-1"
                           title={money.rateTitle}
                         >
-                          {money.format(item.price)}{" "}
+                          {money.format(
+                            item.price,
+                            item.price_inr != null ? Number(item.price_inr) : null,
+                          )}{" "}
                           {item.height_cm ? `(${item.height_cm} cm)` : ""}
                         </span>
                         {needsVariationSelection && (
@@ -238,7 +248,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                                   value={v.id}
                                   disabled={v.stock_qty <= 0}
                                 >
-                                  {v.scale} - {money.format(v.price)} (
+                                  {v.scale && v.scale !== "Standard" ? `${v.scale}${v.version ? ` · ${v.version}` : ""} - ` : v.version ? `${v.version} - ` : ""}{money.format(v.price, v.price_inr)} (
                                   {v.stock_qty > 0
                                     ? `${v.stock_qty} in stock`
                                     : "Out of stock"}
@@ -275,7 +285,10 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                         className="font-mono tabular-nums text-base font-semibold text-[#E8A03A] whitespace-nowrap text-right min-w-[75px]"
                         title={money.rateTitle}
                       >
-                        {money.format(item.price * item.qty)}
+                        {money.format(
+                          item.price * item.qty,
+                          item.price_inr != null ? Number(item.price_inr) * item.qty : null,
+                        )}
                       </span>
 
                       <button
@@ -328,7 +341,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                     className="font-mono tabular-nums text-[#F4F2EE]"
                     title={money.rateTitle}
                   >
-                    {money.format(currentSubtotal)}
+                    {money.format(currentSubtotal, exactInrSubtotal)}
                   </span>
                 </div>
 
@@ -355,7 +368,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                     className="font-mono tabular-nums text-2xl text-[#E8A03A]"
                     title={money.rateTitle}
                   >
-                    {money.format(currentTotal)}
+                    {money.format(currentTotal, exactInrTotal)}
                   </span>
                 </div>
                 {gatewayCurrency !== "USD" &&
@@ -363,7 +376,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                   <p className="text-xs text-[#A09FA8]">
                     Online checkout processes in {gatewayCurrency} (
                     {formatConvertedAmount(
-                      currentTotal * currencyRates[gatewayCurrency],
+                      gatewayConvertedTotal,
                       gatewayCurrency,
                     )}
                     ; catalog base {money.formatUsd(currentTotal)} USD).
@@ -372,7 +385,7 @@ export const CartIndex: React.FC<{ user?: User | null }> = ({ user }) => {
                   money.currency !== "USD" && (
                     <p className="text-xs text-[#A09FA8]">
                       Charged as {money.formatUsd(currentTotal)} USD;
-                      approximate local price {money.format(currentTotal)}.
+                      approximate local price {money.format(currentTotal, exactInrTotal)}.
                     </p>
                   )
                 )}

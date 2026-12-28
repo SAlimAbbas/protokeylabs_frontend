@@ -65,27 +65,40 @@ export const ShopShow: React.FC<ShopShowProps> = ({
   const [isAdded, setIsAdded] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Dynamic calculated attributes based on selected scale
+  // Dynamic calculated attributes based on selected option
+  const hasScales = product.has_scales !== false;
   const currentPrice = selectedVariation
     ? Number(selectedVariation.price)
     : Number(product.price);
-  const currentComparePrice = selectedVariation?.compare_price
-    ? Number(selectedVariation.compare_price)
+  const currentComparePrice = selectedVariation
+    ? selectedVariation.compare_price
+      ? Number(selectedVariation.compare_price)
+      : null
     : product.compare_price
       ? Number(product.compare_price)
       : null;
+  const currentPriceInr = selectedVariation
+    ? selectedVariation.price_inr ?? product.price_inr ?? null
+    : product.price_inr ?? null;
+  const currentCompareInr = selectedVariation
+    ? selectedVariation.compare_price_inr ?? null
+    : product.compare_price_inr ?? null;
   const currentHeight =
-    selectedVariation?.height_cm || product.height_cm || 25.0;
+    selectedVariation?.height_cm || product.height_cm || null;
   const currentStock = selectedVariation
     ? selectedVariation.stock_qty
     : product.stock_qty;
-  const currentScale = selectedVariation?.scale || "1/6";
+  const currentScale = selectedVariation?.scale || (hasScales ? "1/6" : "Standard");
 
   const isOnSale =
     currentComparePrice !== null && currentComparePrice > currentPrice;
   const savingsUsd = isOnSale
     ? Math.max(0, currentComparePrice! - currentPrice)
     : 0;
+  const savingsInr =
+    isOnSale && currentCompareInr != null && currentPriceInr != null
+      ? Math.max(0, Number(currentCompareInr) - Number(currentPriceInr))
+      : null;
 
   // Review Form state
   const [reviewsList, setReviewsList] = useState<Review[]>(
@@ -195,18 +208,28 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     const primaryImg =
       product.primary_image_url || product.images?.[0]?.url || "";
 
-    const currentVersion = selectedVariation?.version || undefined;
+    const currentVersion = (selectedVariation?.version || "").trim();
+    const showScaleBadge = hasScales && currentScale && currentScale !== "Standard";
+    const optionSummary = [
+      showScaleBadge ? `${currentScale} Scale` : "",
+      currentVersion,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     addItem({
       product_id: product.id,
       variation_id: selectedVariation?.id,
+      has_scales: hasScales,
       scale: currentScale,
-      version: currentVersion,
-      height_cm: currentHeight,
-      name: `${product.name} [${currentScale} Scale${currentVersion ? ` · ${currentVersion}` : ""}]`,
+      version: currentVersion || undefined,
+      height_cm: currentHeight ?? undefined,
+      name: optionSummary ? `${product.name} [${optionSummary}]` : product.name,
       slug: product.slug,
       image: selectedVariation?.image_urls?.[0] || primaryImg,
       price: currentPrice,
       compare_price: currentComparePrice,
+      price_inr: currentPriceInr,
+      compare_price_inr: currentCompareInr,
       qty,
       stock_qty: currentStock,
       series: product.series?.name || "Resin Figure",
@@ -216,7 +239,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
     addToast({
       type: "success",
       title: "Added to cart",
-      message: `${qty}x ${product.name} (${currentScale}${currentVersion ? `, ${currentVersion}` : ""}) added to your cart.`,
+      message: `${qty}x ${product.name}${optionSummary ? ` (${optionSummary})` : ""} added to your cart.`,
     });
     openCartDrawer();
 
@@ -432,7 +455,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                           </div>
                         </div>
                         <span className="text-xs font-mono font-semibold text-[#E8A03A] shrink-0">
-                          {money.format(item.price)}
+                          {money.format(item.price, item.price_inr)}
                         </span>
                       </a>
                     ))}
@@ -495,22 +518,22 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                 {isOnSale ? (
                   <>
                     <span className="font-mono tabular-nums text-2xl sm:text-3xl lg:text-4xl font-bold text-[#E8A03A]">
-                      {money.format(currentPrice)}
+                      {money.format(currentPrice, currentPriceInr)}
                     </span>
                     <span className="font-mono tabular-nums text-base sm:text-lg text-[#706E7A] line-through">
-                      {money.format(currentComparePrice ?? 0)}
+                      {money.format(currentComparePrice ?? 0, currentCompareInr)}
                     </span>
                   </>
                 ) : (
                   <span className="font-mono tabular-nums text-2xl sm:text-3xl lg:text-4xl font-bold text-[#F4F2EE]">
-                    {money.format(currentPrice)}
+                    {money.format(currentPrice, currentPriceInr)}
                   </span>
                 )}
               </div>
 
               {isOnSale && (
                 <span className="bg-[#E8A03A]/15 text-[#E8A03A] font-mono tabular-nums text-xs font-bold px-3 py-1 rounded-full border border-[#E8A03A]/30 whitespace-nowrap shrink-0">
-                  Save {money.format(savingsUsd)}
+                  Save {money.format(savingsUsd, savingsInr)}
                 </span>
               )}
             </div>
@@ -519,6 +542,8 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               const uniqueScales = Array.from(
                 new Set(product.variations.map((v) => v.scale).filter(Boolean)),
               );
+              const showScaleSelector =
+                hasScales && uniqueScales.some((s) => s !== "Standard");
               const uniqueVersions = Array.from(
                 new Set(
                   product.variations
@@ -532,68 +557,79 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                   (v) => v.scale === currentScale && !(v.version || "").trim(),
                 ) || product.variations.find((v) => !(v.version || "").trim());
 
+              if (!showScaleSelector && uniqueVersions.length === 0) {
+                return null;
+              }
+
               return (
                 <div className="space-y-4">
-                  {/* Scale selector */}
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-[#A09FA8]">
-                        Select scale
-                      </span>
-                      <span className="text-sm font-mono text-[#E8A03A] font-semibold">
-                        {selectedVariation?.scale_label ||
-                          `${currentScale} (${currentHeight} cm)`}
-                      </span>
-                    </div>
+                  {/* Scale selector (shown only when product uses scale sizes) */}
+                  {showScaleSelector && (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-medium text-[#A09FA8]">
+                          Select scale
+                        </span>
+                        <span className="text-sm font-mono text-[#E8A03A] font-semibold">
+                          {selectedVariation?.scale_label ||
+                            `${currentScale}${currentHeight ? ` (${currentHeight} cm)` : ""}`}
+                        </span>
+                      </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                      {uniqueScales.map((scaleName) => {
-                        const candidates = product.variations!.filter(
-                          (v) => v.scale === scaleName,
-                        );
-                        const preferred =
-                          (currentVersion
-                            ? candidates.find(
-                                (v) => (v.version || "").trim() === currentVersion,
-                              )
-                            : candidates.find((v) => !(v.version || "").trim())) ||
-                          candidates[0];
-                        const isSelected = currentScale === scaleName;
-                        const minScalePrice = Math.min(
-                          ...candidates.map((c) => Number(c.price)),
-                        );
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        {uniqueScales.map((scaleName) => {
+                          const candidates = product.variations!.filter(
+                            (v) => v.scale === scaleName,
+                          );
+                          const preferred =
+                            (currentVersion
+                              ? candidates.find(
+                                  (v) => (v.version || "").trim() === currentVersion,
+                                )
+                              : candidates.find((v) => !(v.version || "").trim())) ||
+                            candidates[0];
+                          const isSelected = currentScale === scaleName;
+                          const minScaleVar = [...candidates].sort(
+                            (a, b) => Number(a.price) - Number(b.price),
+                          )[0];
 
-                        return (
-                          <button
-                            key={scaleName}
-                            type="button"
-                            onClick={() => preferred && setSelectedVariation(preferred)}
-                            className={`p-3 rounded-[6px] text-left cursor-pointer border min-w-0 ${
-                              isSelected
-                                ? "bg-[#181818] border-[#E8A03A]"
-                                : "bg-[#121212] border-[#262626] hover:border-[#A09FA8] text-[#A09FA8]"
-                            }`}
-                          >
-                            <div
-                              className={`text-sm font-mono font-semibold truncate ${isSelected ? "text-[#E8A03A]" : "text-[#F4F2EE]"}`}
+                          return (
+                            <button
+                              key={scaleName}
+                              type="button"
+                              onClick={() => preferred && setSelectedVariation(preferred)}
+                              className={`p-3 rounded-[6px] text-left cursor-pointer border min-w-0 ${
+                                isSelected
+                                  ? "bg-[#181818] border-[#E8A03A]"
+                                  : "bg-[#121212] border-[#262626] hover:border-[#A09FA8] text-[#A09FA8]"
+                              }`}
                             >
-                              {scaleName}
-                            </div>
-                            <div className="text-xs text-[#A09FA8] font-mono">
-                              ~{preferred?.height_cm || 25} cm
-                            </div>
-                            <div
-                              className={`text-sm font-mono tabular-nums font-semibold mt-1 truncate ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
-                            >
-                              {candidates.length > 1
-                                ? `From ${money.format(minScalePrice)}`
-                                : money.format(preferred?.price ?? minScalePrice)}
-                            </div>
-                          </button>
-                        );
-                      })}
+                              <div
+                                className={`text-sm font-mono font-semibold truncate ${isSelected ? "text-[#E8A03A]" : "text-[#F4F2EE]"}`}
+                              >
+                                {scaleName}
+                              </div>
+                              {preferred?.height_cm ? (
+                                <div className="text-xs text-[#A09FA8] font-mono">
+                                  ~{preferred.height_cm} cm
+                                </div>
+                              ) : null}
+                              <div
+                                className={`text-sm font-mono tabular-nums font-semibold mt-1 truncate ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
+                              >
+                                {candidates.length > 1
+                                  ? `From ${money.format(minScaleVar.price, minScaleVar.price_inr)}`
+                                  : money.format(
+                                      preferred?.price ?? minScaleVar.price,
+                                      preferred?.price_inr ?? minScaleVar.price_inr,
+                                    )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Separate Version selector (click active version or Standard to deselect) */}
                   {uniqueVersions.length > 0 && (
@@ -639,7 +675,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                             <span
                               className={`text-sm font-mono tabular-nums font-semibold shrink-0 ${!currentVersion ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
                             >
-                              {money.format(baseVarForScale.price)}
+                              {money.format(baseVarForScale.price, baseVarForScale.price_inr)}
                             </span>
                           </button>
                         )}
@@ -679,7 +715,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                                 >
                                   {versionName}
                                 </div>
-                                {!matchForScale && targetVar?.scale && (
+                                {showScaleSelector && !matchForScale && targetVar?.scale && (
                                   <div className="text-[11px] font-mono text-[#A09FA8]">
                                     Available in {targetVar.scale}
                                   </div>
@@ -689,7 +725,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                                 <span
                                   className={`text-sm font-mono tabular-nums font-semibold shrink-0 ${isSelected ? "text-[#F4F2EE]" : "text-[#A09FA8]"}`}
                                 >
-                                  {money.format(targetVar.price)}
+                                  {money.format(targetVar.price, targetVar.price_inr)}
                                 </span>
                               )}
                             </button>
@@ -702,32 +738,47 @@ export const ShopShow: React.FC<ShopShowProps> = ({
               );
             })()}
 
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-2.5 sm:p-3 text-center min-w-0">
-                <span className="text-[11px] sm:text-xs text-[#A09FA8] block">
-                  Scale
-                </span>
-                <span className="font-mono text-xs sm:text-base font-semibold text-[#E8A03A] block mt-0.5 truncate">
-                  {currentScale}
-                </span>
-              </div>
-              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-2.5 sm:p-3 text-center min-w-0">
-                <span className="text-[11px] sm:text-xs text-[#A09FA8] block">
-                  Material
-                </span>
-                <span className="text-xs sm:text-base font-semibold text-[#F4F2EE] block mt-0.5 truncate">
-                  {product.material || "8K Resin"}
-                </span>
-              </div>
-              <div className="bg-[#121212] border border-[#262626] rounded-[10px] p-2.5 sm:p-3 text-center min-w-0">
-                <span className="text-[11px] sm:text-xs text-[#A09FA8] block">
-                  Height
-                </span>
-                <span className="font-mono text-xs sm:text-base font-semibold text-[#F4F2EE] block mt-0.5 truncate">
-                  {currentHeight} cm
-                </span>
-              </div>
-            </div>
+            {(() => {
+              const customFieldTiles = (product.custom_fields || []).filter(
+                (f) => f && f.label?.trim() && f.value?.trim(),
+              );
+              const specTiles: Array<{ label: string; value: string; accent?: boolean }> = [];
+              if (hasScales && currentScale && currentScale !== "Standard") {
+                specTiles.push({ label: "Scale", value: currentScale, accent: true });
+              }
+              if (product.material) {
+                specTiles.push({ label: "Material", value: product.material });
+              }
+              if (currentHeight && Number(currentHeight) > 0) {
+                specTiles.push({ label: "Height", value: `${currentHeight} cm` });
+              }
+              customFieldTiles.forEach((f) => {
+                specTiles.push({ label: f.label.trim(), value: f.value.trim() });
+              });
+              if (specTiles.length === 0) return null;
+
+              return (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+                  {specTiles.map((tile, tIdx) => (
+                    <div
+                      key={`${tile.label}-${tIdx}`}
+                      className="bg-[#121212] border border-[#262626] rounded-[10px] p-2.5 sm:p-3 text-center min-w-0"
+                    >
+                      <span className="text-[11px] sm:text-xs text-[#A09FA8] block truncate">
+                        {tile.label}
+                      </span>
+                      <span
+                        className={`font-mono text-xs sm:text-sm font-semibold block mt-0.5 truncate ${
+                          tile.accent ? "text-[#E8A03A]" : "text-[#F4F2EE]"
+                        }`}
+                      >
+                        {tile.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
 
             <div className="text-sm text-[#A09FA8] bg-[#121212] border border-[#262626] px-3.5 py-2.5 rounded-[8px] flex items-center justify-between">
               <span>Estimated production & delivery</span>
@@ -767,7 +818,7 @@ export const ShopShow: React.FC<ShopShowProps> = ({
                     ? "Added to cart"
                     : currentStock <= 0
                       ? "Out of stock"
-                      : `Add to cart - ${money.format(currentPrice * qty)}`}
+                      : `Add to cart - ${money.format(currentPrice * qty, currentPriceInr != null ? Number(currentPriceInr) * qty : null)}`}
                 </Button>
 
                 <div className="flex flex-wrap sm:flex-nowrap gap-3">
