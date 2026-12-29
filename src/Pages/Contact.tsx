@@ -211,11 +211,11 @@ export const Contact: React.FC = () => {
 
               <div className="space-y-3 text-sm">
                 <a
-                  href="mailto:orders@protokeylab.com"
+                  href="mailto:protokeylabs@gmail.com"
                   className="block p-3 rounded-[6px] bg-[#181818] border border-[#262626] hover:border-[#E8A03A] text-[#F4F2EE]"
                 >
                   <span className="font-medium block">Email</span>
-                  <span className="text-[#A09FA8]">orders@protokeylab.com</span>
+                  <span className="text-[#A09FA8]">protokeylabs@gmail.com</span>
                 </a>
 
                 <a

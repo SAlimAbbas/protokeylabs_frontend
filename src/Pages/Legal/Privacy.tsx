@@ -44,7 +44,7 @@ export const PrivacyPolicy: React.FC = () => {
       <section id="rights" className="space-y-2">
         <h2 className="font-display text-2xl text-[#F4F2EE] uppercase">5. Your Rights & Data Requests</h2>
         <p>
-          You may request an export of your personal order history or request account deletion at any time by emailing us at <a href="mailto:orders@protokeylab.com" className="text-[#E8A03A]">orders@protokeylab.com</a>.
+          You may request an export of your personal order history or request account deletion at any time by emailing us at <a href="mailto:protokeylabs@gmail.com" className="text-[#E8A03A]">protokeylabs@gmail.com</a>.
         </p>
       </section>
     </LegalLayout>

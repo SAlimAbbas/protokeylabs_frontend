@@ -15,7 +15,7 @@ export const RefundPolicy: React.FC = () => {
       <section id="transit-damage" className="space-y-2">
         <h2 className="font-display text-2xl text-[#F4F2EE] uppercase">1. Transit Damage Guarantee</h2>
         <p>
-          Every collectible figure is packed in high-density custom foam. In the rare event a figure is damaged in transit, contact us at <a href="mailto:orders@protokeylab.com" className="text-[#E8A03A]">orders@protokeylab.com</a> within 48 hours of delivery with photos of the damaged box and piece. We will ship an immediate replacement or issue a 100% full refund.
+          Every collectible figure is packed in high-density custom foam. In the rare event a figure is damaged in transit, contact us at <a href="mailto:protokeylabs@gmail.com" className="text-[#E8A03A]">protokeylabs@gmail.com</a> within 48 hours of delivery with photos of the damaged box and piece. We will ship an immediate replacement or issue a 100% full refund.
         </p>
       </section>
 
