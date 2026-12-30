@@ -206,6 +206,10 @@ export const adminApi = {
     (await apiClient.post('/admin/media/watermark-logo', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })).data,
+  uploadSeoAsset: async (formData: FormData) =>
+    (await apiClient.post('/admin/media/seo-asset', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })).data,
   uploadShortVideo: async (formData: FormData) =>
     (await apiClient.post('/admin/media/short-video', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },

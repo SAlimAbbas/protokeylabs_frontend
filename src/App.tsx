@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useCallback } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { API_BASE_URL, storefrontApi } from '@/services/api'
-import { applyRouteSeo, applySeo } from '@/lib/seo'
+import { applyRouteSeo, applySeo, setSeoDefaults } from '@/lib/seo'
 import { hasCustomerSessionHint, useAuthStore } from '@/stores/auth'
 import { useCurrencyStore } from '@/stores/currency'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -224,6 +224,19 @@ export const App: React.FC = () => {
   useEffect(() => {
     void initCurrency()
   }, [initCurrency])
+
+  const { data: homeSeoData } = useQuery({
+    queryKey: ['home'],
+    queryFn: () => storefrontApi.getHome(),
+    staleTime: 60_000,
+  })
+
+  useEffect(() => {
+    if (homeSeoData?.settings?.seo) {
+      setSeoDefaults(homeSeoData.settings.seo)
+      applyRouteSeo(location.pathname)
+    }
+  }, [homeSeoData?.settings?.seo, location.pathname])
 
   const navigate = useCallback((path: string) => {
     routerNavigate(path)

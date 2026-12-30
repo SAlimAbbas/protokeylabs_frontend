@@ -1,8 +1,35 @@
-const SITE_URL = 'https://protokeylabs.com'
-const DEFAULT_TITLE = 'ProtoKeyLabs — Hand-Painted Anime Collectible Figures'
-const DEFAULT_DESCRIPTION =
-  'Shop 8K UV resin and hand-painted anime & gaming collectible figures crafted by ProtoKeyLabs Studio. Worldwide shipping, custom commissions, and collector-grade packaging.'
-const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`
+export interface PublicSeoSettings {
+  site_url?: string
+  title?: string
+  description?: string
+  keywords?: string
+  og_title?: string
+  og_description?: string
+  og_image?: string
+  og_image_alt?: string
+  twitter_card?: 'summary_large_image' | 'summary' | string
+  twitter_handle?: string
+  favicon_url?: string
+  google_site_verification?: string
+  robots_index?: boolean
+}
+
+let runtimeDefaults = {
+  siteUrl: 'https://protokeylabs.com',
+  title: 'ProtoKeyLabs — Hand-Painted Anime Collectible Figures',
+  description:
+    'Shop 8K UV resin and hand-painted anime & gaming collectible figures crafted by ProtoKeyLabs Studio. Worldwide shipping, custom commissions, and collector-grade packaging.',
+  keywords: '',
+  ogTitle: '',
+  ogDescription: '',
+  ogImage: 'https://protokeylabs.com/og-image.png',
+  ogImageAlt: 'ProtoKeyLabs — Hand-Painted Anime Collectible Figures Studio',
+  twitterCard: 'summary_large_image',
+  twitterHandle: '',
+  faviconUrl: '/favicon.svg',
+  googleSiteVerification: '',
+  robotsIndex: true,
+}
 
 export interface SeoConfig {
   title?: string
@@ -22,6 +49,10 @@ function setMetaByName(name: string, content: string): void {
     document.head.appendChild(el)
   }
   el.setAttribute('content', content)
+}
+
+function removeMetaByName(name: string): void {
+  document.querySelectorAll(`meta[name="${name}"]`).forEach((el) => el.remove())
 }
 
 function setMetaByProperty(property: string, content: string): void {
@@ -44,44 +75,110 @@ function setCanonical(url: string): void {
   el.setAttribute('href', url)
 }
 
+function detectIconMime(url: string): string {
+  const clean = url.split('?')[0].toLowerCase()
+  if (clean.endsWith('.svg')) return 'image/svg+xml'
+  if (clean.endsWith('.ico')) return 'image/x-icon'
+  if (clean.endsWith('.webp')) return 'image/webp'
+  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg'
+  return 'image/png'
+}
+
+function setFavicon(url: string): void {
+  if (!url) return
+  let el = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+  if (!el) {
+    el = document.createElement('link')
+    el.setAttribute('rel', 'icon')
+    document.head.appendChild(el)
+  }
+  el.setAttribute('type', detectIconMime(url))
+  el.setAttribute('href', url)
+}
+
+export function setSeoDefaults(seo?: PublicSeoSettings | null): void {
+  if (!seo || typeof document === 'undefined') return
+
+  const siteUrl = seo.site_url?.replace(/\/$/, '') || runtimeDefaults.siteUrl
+  const resolveUrl = (val?: string, fallback?: string): string => {
+    const trimmed = (val || '').trim()
+    if (!trimmed) return fallback || ''
+    if (/^https:\/\//i.test(trimmed)) return trimmed
+    return `${siteUrl}/${trimmed.replace(/^\/+/, '')}`
+  }
+
+  runtimeDefaults = {
+    siteUrl,
+    title: seo.title?.trim() || runtimeDefaults.title,
+    description: seo.description?.trim() || runtimeDefaults.description,
+    keywords: seo.keywords?.trim() || '',
+    ogTitle: seo.og_title?.trim() || '',
+    ogDescription: seo.og_description?.trim() || '',
+    ogImage: resolveUrl(seo.og_image, runtimeDefaults.ogImage),
+    ogImageAlt: seo.og_image_alt?.trim() || runtimeDefaults.ogImageAlt,
+    twitterCard: seo.twitter_card === 'summary' ? 'summary' : 'summary_large_image',
+    twitterHandle: seo.twitter_handle?.trim() || '',
+    faviconUrl: (seo.favicon_url || '').trim() || runtimeDefaults.faviconUrl,
+    googleSiteVerification: seo.google_site_verification?.trim() || '',
+    robotsIndex: seo.robots_index !== false,
+  }
+
+  setFavicon(runtimeDefaults.faviconUrl)
+
+  if (runtimeDefaults.googleSiteVerification) {
+    setMetaByName('google-site-verification', runtimeDefaults.googleSiteVerification)
+  }
+}
+
 export function applySeo(config: SeoConfig): void {
   if (typeof document === 'undefined') return
 
-  const title = config.title?.trim() || DEFAULT_TITLE
-  const description = (config.description?.trim() || DEFAULT_DESCRIPTION).slice(0, 160)
+  const isHome = (config.canonicalPath ?? window.location.pathname) === '/'
+  const title = config.title?.trim() || runtimeDefaults.title
+  const ogTitle = isHome && runtimeDefaults.ogTitle ? runtimeDefaults.ogTitle : title
+  const description = (config.description?.trim() || runtimeDefaults.description).slice(0, 160)
+  const ogDescription = isHome && runtimeDefaults.ogDescription ? runtimeDefaults.ogDescription.slice(0, 160) : description
   const rawPath = config.canonicalPath ?? window.location.pathname
   const normalizedPath = rawPath.startsWith('/') ? rawPath : `/${rawPath}`
-  const canonicalUrl = `${SITE_URL}${normalizedPath}`
-  const image = config.image && /^https:\/\//i.test(config.image) ? config.image : DEFAULT_OG_IMAGE
-  const imageAlt = config.imageAlt?.trim() || title
+  const canonicalUrl = `${runtimeDefaults.siteUrl}${normalizedPath}`
+  const image = config.image && /^https:\/\//i.test(config.image) ? config.image : runtimeDefaults.ogImage
+  const imageAlt = config.imageAlt?.trim() || (isHome ? runtimeDefaults.ogImageAlt : title)
   const type = config.type || 'website'
+  const shouldIndex = !config.noindex && runtimeDefaults.robotsIndex
 
   document.title = title
   setCanonical(canonicalUrl)
   setMetaByName('description', description)
-  setMetaByName('robots', config.noindex ? 'noindex, nofollow' : 'index, follow')
+  setMetaByName('robots', shouldIndex ? 'index, follow' : 'noindex, nofollow')
+
+  if (runtimeDefaults.keywords) {
+    setMetaByName('keywords', runtimeDefaults.keywords)
+  } else {
+    removeMetaByName('keywords')
+  }
 
   setMetaByProperty('og:type', type)
   setMetaByProperty('og:site_name', 'ProtoKeyLabs')
-  setMetaByProperty('og:title', title)
-  setMetaByProperty('og:description', description)
+  setMetaByProperty('og:title', ogTitle)
+  setMetaByProperty('og:description', ogDescription)
   setMetaByProperty('og:url', canonicalUrl)
   setMetaByProperty('og:image', image)
   setMetaByProperty('og:image:alt', imageAlt)
 
-  setMetaByName('twitter:card', 'summary_large_image')
-  setMetaByName('twitter:title', title)
-  setMetaByName('twitter:description', description)
+  setMetaByName('twitter:card', runtimeDefaults.twitterCard)
+  setMetaByName('twitter:title', ogTitle)
+  setMetaByName('twitter:description', ogDescription)
   setMetaByName('twitter:image', image)
   setMetaByName('twitter:image:alt', imageAlt)
+
+  if (runtimeDefaults.twitterHandle) {
+    setMetaByName('twitter:site', runtimeDefaults.twitterHandle)
+  } else {
+    removeMetaByName('twitter:site')
+  }
 }
 
 const ROUTE_SEO_MAP: Record<string, SeoConfig> = {
-  '/': {
-    title: DEFAULT_TITLE,
-    description: DEFAULT_DESCRIPTION,
-    canonicalPath: '/',
-  },
   '/shop': {
     title: 'Shop Anime & Gaming Collectible Figures — ProtoKeyLabs',
     description:
@@ -145,6 +242,11 @@ const NOINDEX_PREFIXES = [
 ]
 
 export function applyRouteSeo(pathname: string): void {
+  if (pathname === '/') {
+    applySeo({ canonicalPath: '/' })
+    return
+  }
+
   const exact = ROUTE_SEO_MAP[pathname]
   if (exact) {
     applySeo(exact)
@@ -173,9 +275,6 @@ export function applyRouteSeo(pathname: string): void {
   }
 
   if (!pathname.startsWith('/shop/')) {
-    applySeo({
-      title: DEFAULT_TITLE,
-      canonicalPath: pathname,
-    })
+    applySeo({ canonicalPath: pathname })
   }
 }

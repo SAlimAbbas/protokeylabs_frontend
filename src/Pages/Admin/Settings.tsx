@@ -39,6 +39,19 @@ export const AdminSettings: React.FC = () => {
     home_short_video_cta_label: string;
     home_short_video_cta_href: string;
     home_short_video_delay_ms: number;
+    seo_title: string;
+    seo_description: string;
+    seo_keywords: string;
+    seo_canonical_url: string;
+    seo_og_title: string;
+    seo_og_description: string;
+    seo_og_image: string;
+    seo_og_image_alt: string;
+    seo_twitter_card: string;
+    seo_twitter_handle: string;
+    seo_favicon_url: string;
+    seo_google_site_verification: string;
+    seo_robots_index: boolean;
     integrations?: IntegrationsStatus;
   }>({
     store_name: "ProtoKeyLabs",
@@ -66,13 +79,30 @@ export const AdminSettings: React.FC = () => {
     home_short_video_cta_label: "",
     home_short_video_cta_href: "/shop",
     home_short_video_delay_ms: 5500,
+    seo_title: "ProtoKeyLabs — Hand-Painted Anime Collectible Figures",
+    seo_description: "",
+    seo_keywords: "",
+    seo_canonical_url: "https://protokeylabs.com",
+    seo_og_title: "",
+    seo_og_description: "",
+    seo_og_image: "/og-image.png",
+    seo_og_image_alt: "",
+    seo_twitter_card: "summary_large_image",
+    seo_twitter_handle: "",
+    seo_favicon_url: "/favicon.svg",
+    seo_google_site_verification: "",
+    seo_robots_index: true,
     integrations: {},
   });
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadingOgImage, setUploadingOgImage] = useState(false);
+  const [uploadingFavicon, setUploadingFavicon] = useState(false);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
+  const ogImageInputRef = useRef<HTMLInputElement | null>(null);
+  const faviconInputRef = useRef<HTMLInputElement | null>(null);
   const [msg, setMsg] = useState("");
   const [errMsg, setErrMsg] = useState("");
 
@@ -145,6 +175,42 @@ export const AdminSettings: React.FC = () => {
     } finally {
       setUploadingVideo(false);
       if (videoInputRef.current) videoInputRef.current.value = "";
+    }
+  };
+
+  const handleSeoAssetUpload = async (
+    kind: "og_image" | "favicon",
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (kind === "og_image") setUploadingOgImage(true);
+    else setUploadingFavicon(true);
+    setErrMsg("");
+    try {
+      const fd = new FormData();
+      fd.append("kind", kind);
+      fd.append("file", file);
+      const res = await adminApi.uploadSeoAsset(fd);
+      if (kind === "og_image") {
+        setSettings((prev) => ({ ...prev, seo_og_image: res.url || prev.seo_og_image }));
+        setMsg("OG share image uploaded and synced to site HTML.");
+      } else {
+        setSettings((prev) => ({ ...prev, seo_favicon_url: res.url || prev.seo_favicon_url }));
+        setMsg("Favicon uploaded and synced to site HTML.");
+      }
+      setTimeout(() => setMsg(""), 4000);
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string; errors?: { file?: string[] } } } })?.response?.data;
+      setErrMsg(apiMsg?.errors?.file?.[0] || apiMsg?.message || "SEO image upload failed.");
+    } finally {
+      if (kind === "og_image") {
+        setUploadingOgImage(false);
+        if (ogImageInputRef.current) ogImageInputRef.current.value = "";
+      } else {
+        setUploadingFavicon(false);
+        if (faviconInputRef.current) faviconInputRef.current.value = "";
+      }
     }
   };
 
@@ -258,6 +324,7 @@ export const AdminSettings: React.FC = () => {
           { id: "shipping", label: "Shipping fees" },
           { id: "payments", label: "Payments & COD" },
           { id: "media", label: "Watermark & video" },
+          { id: "seo", label: "SEO & sharing" },
           { id: "social", label: "Social & integrations" },
           { id: "security", label: "Admin MFA" },
         ].map((tab) => (
@@ -737,6 +804,310 @@ export const AdminSettings: React.FC = () => {
                         />
                       </div>
                     </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "seo" && (
+            <div className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-4 border-b border-[#262626] pb-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-[#F4F2EE]">Search engine basics</h2>
+                    <p className="text-xs text-[#A09FA8] mt-1">
+                      Saved changes sync to both the live SPA and static <span className="font-mono">index.html</span> so Google, WhatsApp, X, Facebook, and Discord see updates immediately.
+                    </p>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-[#F4F2EE] cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settings.seo_robots_index)}
+                      onChange={(e) => setSettings({ ...settings, seo_robots_index: e.target.checked })}
+                      className="accent-[#E8A03A]"
+                    />
+                    Allow indexing
+                  </label>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-sm text-[#A09FA8]">Default meta title</label>
+                    <span className="text-xs font-mono text-[#A09FA8]">{settings.seo_title.length}/60 recommended</span>
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={settings.seo_title}
+                    onChange={(e) => setSettings({ ...settings, seo_title: e.target.value })}
+                    placeholder="ProtoKeyLabs — Hand-Painted Anime Collectible Figures"
+                    className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-sm text-[#A09FA8]">Default meta description</label>
+                    <span className="text-xs font-mono text-[#A09FA8]">{settings.seo_description.length}/160 recommended</span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    maxLength={320}
+                    value={settings.seo_description}
+                    onChange={(e) => setSettings({ ...settings, seo_description: e.target.value })}
+                    placeholder="Shop 8K UV resin and hand-painted anime & gaming collectible figures crafted by ProtoKeyLabs Studio."
+                    className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm text-[#A09FA8] mb-1">Keywords (optional, comma-separated)</label>
+                    <input
+                      type="text"
+                      maxLength={500}
+                      value={settings.seo_keywords}
+                      onChange={(e) => setSettings({ ...settings, seo_keywords: e.target.value })}
+                      placeholder="anime figures, resin statues, custom 3D figures"
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm text-[#A09FA8] mb-1">Canonical site URL</label>
+                    <input
+                      type="url"
+                      maxLength={255}
+                      value={settings.seo_canonical_url}
+                      onChange={(e) => setSettings({ ...settings, seo_canonical_url: e.target.value })}
+                      placeholder="https://protokeylabs.com"
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 font-mono text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm text-[#A09FA8] mb-1">Google Search Console verification code</label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={settings.seo_google_site_verification}
+                    onChange={(e) => setSettings({ ...settings, seo_google_site_verification: e.target.value })}
+                    placeholder="Paste only the content value from the google-site-verification meta tag"
+                    className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 font-mono text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-5 border-t border-[#262626]">
+                <div>
+                  <h2 className="text-base font-semibold text-[#F4F2EE]">Open Graph &amp; Twitter / X card</h2>
+                  <p className="text-xs text-[#A09FA8] mt-1">
+                    Controls how your link looks when shared on WhatsApp, Instagram DMs, X/Twitter, Facebook, Discord, and LinkedIn.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-start gap-4 p-4 rounded-[8px] bg-[#181818] border border-[#262626]">
+                  <div className="w-full sm:w-[240px] aspect-[1200/630] rounded-[6px] border border-[#262626] bg-[#0A0A0A] overflow-hidden flex items-center justify-center shrink-0">
+                    {settings.seo_og_image ? (
+                      <img
+                        src={settings.seo_og_image}
+                        alt={settings.seo_og_image_alt || "OG preview"}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="font-mono text-[11px] text-[#A09FA8]">1200 × 630</span>
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-3 w-full">
+                    <input
+                      ref={ogImageInputRef}
+                      type="file"
+                      accept="image/png,image/webp,image/jpeg"
+                      onChange={(e) => handleSeoAssetUpload("og_image", e)}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={uploadingOgImage}
+                        onClick={() => ogImageInputRef.current?.click()}
+                        className="px-4 py-2 rounded-[6px] bg-[#E8A03A] hover:bg-[#C4821E] text-[#0A0A0A] font-semibold text-xs cursor-pointer disabled:opacity-50"
+                      >
+                        {uploadingOgImage ? "Uploading..." : settings.seo_og_image ? "Replace OG image" : "Upload OG image"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSettings({ ...settings, seo_og_image: "/og-image.png" })}
+                        className="px-3 py-2 rounded-[6px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-xs text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+                      >
+                        Reset default
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-[#A09FA8]">
+                      Recommended: <span className="font-mono text-[#F4F2EE]">1200 × 630 px</span> PNG / JPG / WEBP (max 4 MB). Uploaded without watermark.
+                    </p>
+                    <input
+                      type="text"
+                      maxLength={500}
+                      value={settings.seo_og_image}
+                      onChange={(e) => setSettings({ ...settings, seo_og_image: e.target.value })}
+                      placeholder="/og-image.png or https://..."
+                      className="w-full bg-[#121212] border border-[#262626] rounded-[6px] px-3 py-2 text-xs font-mono text-[#F4F2EE]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm text-[#A09FA8] mb-1">OG / Share title (optional)</label>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={settings.seo_og_title}
+                      onChange={(e) => setSettings({ ...settings, seo_og_title: e.target.value })}
+                      placeholder="Defaults to meta title"
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm text-[#A09FA8] mb-1">OG image alt text</label>
+                    <input
+                      type="text"
+                      maxLength={160}
+                      value={settings.seo_og_image_alt}
+                      onChange={(e) => setSettings({ ...settings, seo_og_image_alt: e.target.value })}
+                      placeholder="ProtoKeyLabs Studio banner"
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm text-[#A09FA8] mb-1">OG / Share description (optional)</label>
+                  <textarea
+                    rows={2}
+                    maxLength={320}
+                    value={settings.seo_og_description}
+                    onChange={(e) => setSettings({ ...settings, seo_og_description: e.target.value })}
+                    placeholder="Defaults to meta description"
+                    className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm text-[#A09FA8] mb-1">Twitter / X card type</label>
+                    <select
+                      value={settings.seo_twitter_card}
+                      onChange={(e) => setSettings({ ...settings, seo_twitter_card: e.target.value })}
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                    >
+                      <option value="summary_large_image">Large image card (recommended)</option>
+                      <option value="summary">Compact summary card</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm text-[#A09FA8] mb-1">Twitter / X handle (optional)</label>
+                    <input
+                      type="text"
+                      maxLength={32}
+                      value={settings.seo_twitter_handle}
+                      onChange={(e) => setSettings({ ...settings, seo_twitter_handle: e.target.value })}
+                      placeholder="@protokeylabs"
+                      className="w-full bg-[#181818] border border-[#262626] rounded-[6px] px-3.5 py-2.5 font-mono text-[#F4F2EE] focus:outline-none focus:border-[#E8A03A]"
+                    />
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-[8px] bg-[#0A0A0A] border border-[#262626] space-y-2">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#A09FA8]">Live link share preview</div>
+                  <div className="max-w-md rounded-[8px] overflow-hidden border border-[#262626] bg-[#121212]">
+                    {settings.seo_og_image && settings.seo_twitter_card === "summary_large_image" && (
+                      <div className="aspect-[1200/630] bg-[#0A0A0A] overflow-hidden">
+                        <img
+                          src={settings.seo_og_image}
+                          alt={settings.seo_og_image_alt || "Share preview"}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="p-3 space-y-1">
+                      <div className="text-[11px] font-mono text-[#A09FA8] truncate">
+                        {(settings.seo_canonical_url || "https://protokeylabs.com").replace(/^https?:\/\//i, "")}
+                      </div>
+                      <div className="text-sm font-semibold text-[#F4F2EE] line-clamp-1">
+                        {settings.seo_og_title || settings.seo_title || "ProtoKeyLabs"}
+                      </div>
+                      <div className="text-xs text-[#A09FA8] line-clamp-2">
+                        {settings.seo_og_description || settings.seo_description || "Hand-painted anime collectible figures."}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-5 border-t border-[#262626]">
+                <div>
+                  <h2 className="text-base font-semibold text-[#F4F2EE]">Favicon (browser tab icon)</h2>
+                  <p className="text-xs text-[#A09FA8] mt-1">
+                    Shown on browser tabs, bookmarks, and Google search results next to your domain.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-start gap-4 p-4 rounded-[8px] bg-[#181818] border border-[#262626]">
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="w-16 h-16 rounded-[8px] border border-[#262626] bg-[#0A0A0A] flex items-center justify-center p-2">
+                      {settings.seo_favicon_url ? (
+                        <img src={settings.seo_favicon_url} alt="Favicon preview" className="w-full h-full object-contain" />
+                      ) : (
+                        <span className="font-mono text-[10px] text-[#A09FA8]">ICON</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-t-[6px] bg-[#121212] border border-[#262626] text-xs text-[#F4F2EE]">
+                      {settings.seo_favicon_url && (
+                        <img src={settings.seo_favicon_url} alt="" className="w-4 h-4 object-contain rounded-[2px]" />
+                      )}
+                      <span className="max-w-[110px] truncate">{settings.store_name || "ProtoKeyLabs"}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 space-y-3 w-full">
+                    <input
+                      ref={faviconInputRef}
+                      type="file"
+                      accept="image/png,image/webp,image/jpeg"
+                      onChange={(e) => handleSeoAssetUpload("favicon", e)}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={uploadingFavicon}
+                        onClick={() => faviconInputRef.current?.click()}
+                        className="px-4 py-2 rounded-[6px] bg-[#E8A03A] hover:bg-[#C4821E] text-[#0A0A0A] font-semibold text-xs cursor-pointer disabled:opacity-50"
+                      >
+                        {uploadingFavicon ? "Uploading..." : "Upload favicon"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSettings({ ...settings, seo_favicon_url: "/favicon.svg" })}
+                        className="px-3 py-2 rounded-[6px] bg-[#121212] border border-[#262626] hover:border-[#E8A03A] text-xs text-[#A09FA8] hover:text-[#F4F2EE] cursor-pointer"
+                      >
+                        Reset default
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-[#A09FA8]">
+                      Recommended: square <span className="font-mono text-[#F4F2EE]">512 × 512 px</span> PNG / WEBP / JPG (max 4 MB). Uploaded without watermark.
+                    </p>
+                    <input
+                      type="text"
+                      maxLength={500}
+                      value={settings.seo_favicon_url}
+                      onChange={(e) => setSettings({ ...settings, seo_favicon_url: e.target.value })}
+                      placeholder="/favicon.svg or https://..."
+                      className="w-full bg-[#121212] border border-[#262626] rounded-[6px] px-3 py-2 text-xs font-mono text-[#F4F2EE]"
+                    />
                   </div>
                 </div>
               </div>
