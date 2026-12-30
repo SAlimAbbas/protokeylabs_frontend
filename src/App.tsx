@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useCallback } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { API_BASE_URL, storefrontApi } from '@/services/api'
+import { applyRouteSeo, applySeo } from '@/lib/seo'
 import { hasCustomerSessionHint, useAuthStore } from '@/stores/auth'
 import { useCurrencyStore } from '@/stores/currency'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -78,6 +79,26 @@ const ShopShowRoute: React.FC = () => {
     queryFn: () => storefrontApi.getProduct(slug),
     enabled: Boolean(slug),
   })
+
+  useEffect(() => {
+    const product = data?.product
+    if (product?.name) {
+      applySeo({
+        title: `${product.name} — ProtoKeyLabs`,
+        description: product.short_description || `Hand-painted collectible figure: ${product.name} from ProtoKeyLabs Studio.`,
+        canonicalPath: `/shop/${product.slug || slug}`,
+        image: product.primary_image_url || product.images?.[0]?.url || undefined,
+        imageAlt: product.name,
+        type: 'product',
+      })
+    } else if (!isLoading && (isError || !data?.product)) {
+      applySeo({
+        title: 'Figure Not Found — ProtoKeyLabs',
+        canonicalPath: `/shop/${slug}`,
+        noindex: true,
+      })
+    }
+  }, [data, isError, isLoading, slug])
 
   if (isLoading) {
     return <PageFallback />
@@ -243,6 +264,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    applyRouteSeo(location.pathname)
   }, [location.pathname])
 
   return (
